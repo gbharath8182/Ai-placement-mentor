@@ -91,6 +91,10 @@ body:is(.app-page, .auth-premium) {
 .app-page .topic-title { font-size: 14px; font-weight: 500; }
 .app-page :is(.status-badge, .problem-difficulty) { font-size: 10px; border-radius: 4px; font-weight: 400; }
 .app-page .topic-page-layout { width: 100%; grid-template-columns: 155px minmax(0, 1fr) 280px; gap: 20px; padding: 30px 24px 60px; }
+@media (min-width: 1351px) {
+    .app-page .topic-page-layout.ai-panel-collapsed { grid-template-columns: 155px minmax(0, 1fr); }
+    .app-page .topic-page-layout.ai-panel-collapsed .subtopic-viewport { max-width: 88ch; }
+}
 .app-page .subtopics-sidebar { padding: 14px; background: transparent !important; border: 0; }
 .app-page .subtopics-sidebar h2 { font-size: 9px; }
 .app-page .lesson-section-link { font-size: 11px; padding: 10px 8px; }
@@ -268,3 +272,11 @@ body:is(.app-page, .auth-premium) {
 .aptitude-prev-note { font-size: 12px; margin-top: 10px; }
 .aptitude-result.is-visible { display: block; }
 .aptitude-option-item.is-correct-answer { border-color: var(--accent-green); background: rgba(63, 185, 80, 0.08); }
+.ui-status-banner { padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-main); font-size: 13px; line-height: 1.6; }
+.ui-status-banner.is-error { border-color: var(--accent-red); color: var(--accent-red); background: color-mix(in srgb, var(--accent-red) 10%, var(--bg-secondary)); }
+.ui-status-banner.is-info { border-color: var(--accent-primary); color: var(--accent-primary); }
+.workspace-confirm-dialog { max-width: 440px; padding: 24px; }
+.workspace-confirm-dialog h2 { font-size: 18px; font-weight: 500; margin-bottom: 10px; }
+.workspace-confirm-dialog p { font-size: 13px; color: var(--text-muted); line-height: 1.7; margin-bottom: 20px; }
+.workspace-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.workspace-confirm-actions .btn-primary, .workspace-confirm-actions .btn-secondary { width: auto; min-height: 38px; padding: 8px 16px; }

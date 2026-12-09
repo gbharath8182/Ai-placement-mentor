@@ -51,10 +51,18 @@ document.addEventListener("DOMContentLoaded", () => {
         setStatus("Ready for remote execution");
     });
     theme.addEventListener("change", event => applyEditorTheme(event.target.value));
-    document.getElementById("playground-reset-btn").addEventListener("click", () => {
-        if (confirm(`Reset to default ${currentLang} starter code?`)) {
+    document.getElementById("playground-reset-btn").addEventListener("click", async () => {
+        const confirmed = typeof window.workspaceConfirm === "function"
+            ? await window.workspaceConfirm({
+                title: `Reset ${currentLang} code?`,
+                message: `Restore the default ${currentLang} starter template and discard unsaved edits?`,
+                confirmLabel: "Reset code",
+            })
+            : true;
+        if (confirmed) {
             editor.value = templates[currentLang] ?? "";
             editorControl?.refresh();
+            setStatus("Starter code restored.");
         }
     });
     document.getElementById("playground-clear-btn").addEventListener("click", () => {

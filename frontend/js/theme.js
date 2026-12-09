@@ -51,32 +51,39 @@
         const toggle = document.getElementById('ai-panel-toggle');
         const panel = document.getElementById('ai-panel');
         if (!toggle || !panel) return;
+        const layout = document.querySelector('.topic-page-layout');
         const mobile = window.matchMedia(document.body.classList.contains('app-page') ? '(max-width: 1350px)' : '(max-width: 1120px)');
-        let expanded = false;
+        let mobileExpanded = false;
+        let desktopExpanded = true;
 
         function updatePanel() {
-            const visible = !mobile.matches || expanded;
+            const visible = mobile.matches ? mobileExpanded : desktopExpanded;
             if (!visible && panel.contains(document.activeElement)) toggle.focus();
             panel.hidden = !visible;
             panel.classList.toggle('is-open', visible);
+            layout?.classList.toggle('ai-panel-collapsed', !visible);
             toggle.setAttribute('aria-expanded', String(visible));
-            toggle.textContent = visible ? 'Close AI tutor' : 'Open AI tutor';
+            toggle.textContent = visible ? 'Hide AI tutor' : 'Open AI tutor';
         }
 
         toggle.addEventListener('click', function () {
-            expanded = !expanded;
+            if (mobile.matches) {
+                mobileExpanded = !mobileExpanded;
+            } else {
+                desktopExpanded = !desktopExpanded;
+            }
             updatePanel();
-            if (expanded && mobile.matches) panel.scrollIntoView({ behavior: 'auto', block: 'start' });
+            if (mobile.matches && mobileExpanded) panel.scrollIntoView({ behavior: 'auto', block: 'start' });
         });
         panel.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && mobile.matches) {
-                expanded = false;
+                mobileExpanded = false;
                 updatePanel();
                 toggle.focus();
             }
         });
         mobile.addEventListener('change', function () {
-            expanded = false;
+            mobileExpanded = false;
             updatePanel();
         });
         updatePanel();

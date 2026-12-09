@@ -30,6 +30,16 @@ async function fetchJson(url, fallback) {
     }
 }
 
+function chartTheme() {
+    const styles = getComputedStyle(document.body || document.documentElement);
+    const accent = styles.getPropertyValue("--accent-primary").trim() || "#69d9c8";
+    const secondary = styles.getPropertyValue("--accent-secondary").trim() || "#e6a47d";
+    const muted = styles.getPropertyValue("--text-muted").trim() || "#a9b7c6";
+    const textMain = styles.getPropertyValue("--text-main").trim() || "#edf1f4";
+    const border = styles.getPropertyValue("--border-color").trim() || "#304255";
+    return { accent, secondary, muted, textMain, border };
+}
+
 function renderCards(data) {
     const cards = [
         ["Total Study", `${data.total_minutes || 0} min`],
@@ -37,31 +47,67 @@ function renderCards(data) {
         ["Topics Completed", data.problems_solved || 0],
         ["Consistency", `${data.consistency_pct || 0}%`]
     ];
-    document.getElementById("analytics-cards").innerHTML = cards.map(([label, value]) => `<div class="stat-box glass-panel"><div class="stat-info"><span class="stat-val">${value}</span><span class="stat-lbl">${label}</span></div></div>`).join("");
+    const container = document.getElementById("analytics-cards");
+    container.replaceChildren(...cards.map(([label, value]) => {
+        const box = document.createElement("div");
+        box.className = "stat-box glass-panel";
+        const info = document.createElement("div");
+        info.className = "stat-info";
+        const val = document.createElement("span");
+        val.className = "stat-val";
+        val.textContent = String(value);
+        const lbl = document.createElement("span");
+        lbl.className = "stat-lbl";
+        lbl.textContent = label;
+        info.append(val, lbl);
+        box.appendChild(info);
+        return box;
+    }));
 }
 
 function renderDomainTime(payload) {
+    const theme = chartTheme();
     const labels = payload.data.map(row => row.date);
-    const colors = ["#536f49", "#809276", "#9fab93", "#747d68", "#bcc4ac", "#3e5740"];
+    const colors = [theme.accent, theme.secondary, "#7b949f", "#809276", "#9fab93", "#536f49"];
     new Chart(document.getElementById("domain-time-chart"), {
         type: "bar",
         data: { labels, datasets: payload.series.map((name, i) => ({ label: name, data: payload.data.map(row => row[name] || 0), backgroundColor: colors[i % colors.length] })) },
-        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: theme.textMain } } },
+            scales: {
+                x: { stacked: true, ticks: { color: theme.muted }, grid: { color: theme.border } },
+                y: { stacked: true, beginAtZero: true, ticks: { color: theme.muted }, grid: { color: theme.border } }
+            }
+        }
     });
 }
 
 function renderSolved(rows) {
+    const theme = chartTheme();
     new Chart(document.getElementById("solved-chart"), {
         type: "line",
-        data: { labels: rows.map(row => row.date), datasets: [{ label: "Solved", data: rows.map(row => row.count), borderColor: "#809276", backgroundColor: "rgba(128,146,118,.12)", fill: true, tension: .3 }] },
-        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        data: { labels: rows.map(row => row.date), datasets: [{ label: "Solved", data: rows.map(row => row.count), borderColor: theme.accent, backgroundColor: "rgba(105, 217, 200, .12)", fill: true, tension: .3 }] },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: theme.textMain } } },
+            scales: {
+                x: { ticks: { color: theme.muted }, grid: { color: theme.border } },
+                y: { beginAtZero: true, ticks: { precision: 0, color: theme.muted }, grid: { color: theme.border } }
+            }
+        }
     });
 }
 
 function renderCoverage(rows) {
+    const theme = chartTheme();
     new Chart(document.getElementById("coverage-chart"), {
         type: "radar",
-        data: { labels: rows.map(row => row.domain), datasets: [{ label: "Coverage %", data: rows.map(row => row.coverage), borderColor: "#809276", backgroundColor: "rgba(128,146,118,.12)" }] },
-        options: { responsive: true, scales: { r: { suggestedMin: 0, suggestedMax: 100 } } }
+        data: { labels: rows.map(row => row.domain), datasets: [{ label: "Coverage %", data: rows.map(row => row.coverage), borderColor: theme.secondary, backgroundColor: "rgba(230, 164, 125, .14)" }] },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: theme.textMain } } },
+            scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { color: theme.muted, backdropColor: "transparent" }, grid: { color: theme.border }, angleLines: { color: theme.border }, pointLabels: { color: theme.textMain } } }
+        }
     });
 }

@@ -9,6 +9,35 @@ function miEl(id) {
     return document.getElementById(id);
 }
 
+function miNoticeBanner() {
+    let banner = miEl("mi-status-banner");
+    if (!banner) {
+        const host = document.querySelector("#mock-interview-modal .mi-modal") || document.querySelector(".mi-page-container");
+        if (!host) return null;
+        banner = document.createElement("div");
+        banner.id = "mi-status-banner";
+        banner.className = "ui-status-banner is-error hidden";
+        banner.setAttribute("role", "alert");
+        banner.setAttribute("aria-live", "assertive");
+        host.prepend(banner);
+    }
+    return banner;
+}
+
+function miShowNotice(message) {
+    const banner = miNoticeBanner();
+    if (!banner) return;
+    banner.textContent = message;
+    banner.classList.remove("hidden");
+}
+
+function miClearNotice() {
+    const banner = miEl("mi-status-banner");
+    if (!banner) return;
+    banner.textContent = "";
+    banner.classList.add("hidden");
+}
+
 function miShowPanel(panelId) {
     ["mi-domain-select", "mi-mode-select", "mi-interview-body", "mi-feedback-body", "mi-summary-body", "mi-loading"].forEach((id) => {
         const el = miEl(id);
@@ -18,15 +47,18 @@ function miShowPanel(panelId) {
 
 window.openMockInterviewModal = function (domainSlug) {
     miState = { domainSlug: domainSlug, sessionId: null, pendingNext: null, lastDone: false };
+    miClearNotice();
     miEl("mock-interview-modal").classList.remove("hidden");
     miShowPanel("mi-mode-select");
 };
 
 function closeMockInterviewModal() {
+    miClearNotice();
     miEl("mock-interview-modal").classList.add("hidden");
 }
 
 async function miStartInterview(mode) {
+    miClearNotice();
     miShowPanel("mi-loading");
     try {
         const res = await authFetch("/mock-interview/start", {
@@ -39,7 +71,7 @@ async function miStartInterview(mode) {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            alert("Could not start interview: " + (err.detail || "Server error"));
+            miShowNotice("Could not start interview: " + (err.detail || "Server error"));
             miShowPanel("mi-mode-select");
             return;
         }
@@ -48,7 +80,7 @@ async function miStartInterview(mode) {
         miRenderQuestion(data);
     } catch (e) {
         console.error("Mock interview start error:", e);
-        alert("Connection error starting interview.");
+        miShowNotice("Connection error starting interview.");
         miShowPanel("mi-mode-select");
     }
 }
@@ -65,11 +97,14 @@ function miRenderQuestion(data) {
 }
 
 async function miSubmitAnswer() {
-    const answer = miEl("mi-answer-input").value.trim();
+    const input = miEl("mi-answer-input");
+    const answer = input.value.trim();
     if (!answer) {
-        alert("Please type an answer before submitting.");
+        miShowNotice("Please type an answer before submitting.");
+        input.focus();
         return;
     }
+    miClearNotice();
     miShowPanel("mi-loading");
     try {
         const res = await authFetch("/mock-interview/answer", {
@@ -82,7 +117,7 @@ async function miSubmitAnswer() {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            alert("Could not submit answer: " + (err.detail || "Server error"));
+            miShowNotice("Could not submit answer: " + (err.detail || "Server error"));
             miShowPanel("mi-interview-body");
             return;
         }
@@ -99,7 +134,7 @@ async function miSubmitAnswer() {
         miRenderFeedback(data.feedback);
     } catch (e) {
         console.error("Mock interview answer error:", e);
-        alert("Connection error submitting answer.");
+        miShowNotice("Connection error submitting answer.");
         miShowPanel("mi-interview-body");
     }
 }
@@ -136,6 +171,7 @@ function miRenderFeedback(feedback) {
 
 async function miExplainMore() {
     const btn = miEl("mi-explain-more-btn");
+    miClearNotice();
     btn.disabled = true;
     btn.textContent = "Loading...";
     try {
@@ -145,7 +181,7 @@ async function miExplainMore() {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            alert("Could not fetch explanation: " + (err.detail || "Server error"));
+            miShowNotice("Could not fetch explanation: " + (err.detail || "Server error"));
             return;
         }
         const data = await res.json();
@@ -156,7 +192,7 @@ async function miExplainMore() {
         out.classList.remove("hidden");
     } catch (e) {
         console.error("Explain more error:", e);
-        alert("Connection error fetching explanation.");
+        miShowNotice("Connection error fetching explanation.");
     } finally {
         btn.disabled = false;
         btn.textContent = "Explain More";
@@ -164,6 +200,7 @@ async function miExplainMore() {
 }
 
 function miGoNext() {
+    miClearNotice();
     if (miState.lastDone) {
         miRenderSummary(miState.pendingSummary);
     } else if (miState.pendingNext) {

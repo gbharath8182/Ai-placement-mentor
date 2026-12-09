@@ -42,6 +42,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadPracticeBank();
 });
 
+function showAptitudeBanner(message) {
+    const banner = document.getElementById("aptitude-banner");
+    if (!banner) return;
+    banner.textContent = message || "";
+    banner.hidden = !message;
+}
+
 function stopMockTimer() {
     if (mockTimerHandle) {
         clearInterval(mockTimerHandle);
@@ -58,6 +65,7 @@ function formatClock(totalSeconds) {
 
 function switchMode(mode) {
     aptitudeMode = mode;
+    showAptitudeBanner("");
     stopMockTimer();
     mockSessionId = null;
     document.getElementById("mode-practice-btn")?.classList.toggle("active", mode === "practice");
@@ -314,6 +322,7 @@ async function handlePracticeOptionSelect(qid, selectedOpt) {
 
 async function submitTimedMockTest(autoSubmitted) {
     if (!mockSessionId) return;
+    showAptitudeBanner("");
     stopMockTimer();
     const submitBtn = document.getElementById("aptitude-submit-mock-btn");
     if (submitBtn) {
@@ -339,7 +348,7 @@ async function submitTimedMockTest(autoSubmitted) {
         renderMockReport(payload, autoSubmitted);
         trackActivity("quiz", Math.max(1, Math.round(elapsedSeconds / 60)), "aptitude-mock");
     } catch (error) {
-        alert(error.message);
+        showAptitudeBanner(error.message || "Could not grade mock test.");
     } finally {
         if (submitBtn) {
             submitBtn.disabled = false;

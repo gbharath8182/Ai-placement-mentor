@@ -22,6 +22,12 @@ class FakeElement {
             add: (...names) => names.forEach(name => classes.add(name)),
             remove: (...names) => names.forEach(name => classes.delete(name)),
             contains: name => classes.has(name),
+            toggle: (name, force) => {
+                const next = force !== undefined ? Boolean(force) : !classes.has(name);
+                if (next) classes.add(name);
+                else classes.delete(name);
+                return next;
+            },
         };
     }
 
@@ -772,4 +778,45 @@ test('aptitude loads server questions and submits answers without client answer 
     assert.equal(calls[1].url, '/aptitude/answer');
     assert.equal(harness.document.getElementById('score-counter').textContent, '1 / 1');
     assert.equal(harness.document.getElementById('apt-stat-accuracy').textContent, '100%');
+});
+
+test('theme toggle supports collapsible AI tutor panel on desktop viewports', async () => {
+    const harness = browser({ pathname: '/topic/python-foundations' });
+    harness.document.documentElement = harness.document.createElement('html');
+    harness.document.body = harness.document.createElement('body');
+    harness.document.readyState = 'complete';
+    const layout = harness.document.createElement('main');
+    harness.document.querySelector = sel => (sel === '.topic-page-layout' ? layout : null);
+    const toggle = harness.element('ai-panel-toggle', 'button');
+    const panel = harness.element('ai-panel', 'aside');
+    panel.contains = () => false;
+    harness.context.CustomEvent = class { constructor(type) { this.type = type; } };
+    harness.context.window.dispatchEvent = () => {};
+    harness.context.window.matchMedia = () => ({ matches: false, addEventListener() {} });
+    harness.load('theme.js');
+    assert.equal(panel.hidden, false);
+    assert.equal(toggle.textContent, 'Hide AI tutor');
+    assert.equal(layout.classList.contains('ai-panel-collapsed'), false);
+    await toggle.emit('click');
+    assert.equal(panel.hidden, true);
+    assert.equal(toggle.textContent, 'Open AI tutor');
+    assert.equal(layout.classList.contains('ai-panel-collapsed'), true);
+    await toggle.emit('click');
+    assert.equal(panel.hidden, false);
+    assert.equal(layout.classList.contains('ai-panel-collapsed'), false);
+});
+
+test('mock interview shows inline status banner instead of browser alert on empty submit', async () => {
+    const harness = browser({ pathname: '/mock-interview' });
+    let alerted = false;
+    harness.context.alert = () => { alerted = true; };
+    const banner = harness.element('mi-status-banner');
+    banner.classList.add('hidden');
+    const input = harness.element('mi-answer-input', 'textarea');
+    input.focus = () => {};
+    harness.load('mock-interview.js');
+    await harness.context.miSubmitAnswer();
+    assert.equal(alerted, false);
+    assert.equal(banner.classList.contains('hidden'), false);
+    assert.ok(banner.textContent.includes('type an answer'));
 });

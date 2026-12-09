@@ -55,6 +55,7 @@ function miPageShowModeStep() {
 
 async function miPageEndInterviewNow() {
     const btn = document.getElementById("mi-end-btn");
+    if (typeof miClearNotice === "function") miClearNotice();
     btn.disabled = true;
     btn.textContent = "Calculating score...";
     try {
@@ -64,14 +65,15 @@ async function miPageEndInterviewNow() {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            alert("Could not end interview: " + (err.detail || "Server error"));
+            const msg = "Could not end interview: " + (err.detail || "Server error");
+            if (typeof miShowNotice === "function") miShowNotice(msg);
             return;
         }
         const data = await res.json();
         miRenderSummary(data.summary);
     } catch (e) {
         console.error("End interview error:", e);
-        alert("Connection error ending interview.");
+        if (typeof miShowNotice === "function") miShowNotice("Connection error ending interview.");
     } finally {
         btn.disabled = false;
         btn.textContent = "End Interview Now & See Score";

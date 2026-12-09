@@ -168,15 +168,25 @@
             if (!window.Chart) return;
             const styles = getComputedStyle(document.body);
             const color = styles.getPropertyValue('--text-muted').trim();
+            const textMain = styles.getPropertyValue('--text-main').trim() || color;
             const border = styles.getPropertyValue('--border-color').trim();
             Chart.defaults.color = color;
             Chart.defaults.borderColor = border;
             Chart.defaults.font.family = styles.getPropertyValue('--font-sans').trim();
             Object.values(Chart.instances).forEach(chart => {
+                if (chart.options.plugins?.legend?.labels) {
+                    chart.options.plugins.legend.labels.color = textMain;
+                }
                 Object.values(chart.options.scales || {}).forEach(scale => {
-                    if (scale.ticks) scale.ticks.color = color;
+                    if (scale.ticks) {
+                        scale.ticks.color = color;
+                        if ('backdropColor' in scale.ticks || chart.config?.type === 'radar') {
+                            scale.ticks.backdropColor = 'transparent';
+                        }
+                    }
                     if (scale.grid) scale.grid.color = border;
-                    if (scale.pointLabels) scale.pointLabels.color = color;
+                    if (scale.angleLines) scale.angleLines.color = border;
+                    if (scale.pointLabels) scale.pointLabels.color = textMain;
                 });
                 chart.update('none');
             });
@@ -184,6 +194,44 @@
         updateCharts();
         window.addEventListener('appearancechange', updateCharts);
     }
+
+    window.workspaceConfirm = function ({ title = 'Confirm action', message = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel' } = {}) {
+        return new Promise(resolve => {
+            if (typeof HTMLDialogElement === 'undefined' || typeof document.createElement('dialog').showModal !== 'function') {
+                resolve(true);
+                return;
+            }
+            const returnFocus = document.activeElement;
+            const dialog = element('dialog', 'workspace-command workspace-confirm-dialog');
+            dialog.setAttribute('aria-labelledby', 'workspace-confirm-title');
+            const heading = element('h2', '', title);
+            heading.id = 'workspace-confirm-title';
+            const body = element('p', '', message);
+            const actions = element('div', 'workspace-confirm-actions');
+            const cancelBtn = element('button', 'btn-secondary', cancelLabel);
+            cancelBtn.type = 'button';
+            const confirmBtn = element('button', 'btn-primary', confirmLabel);
+            confirmBtn.type = 'button';
+            let settled = false;
+            function finish(value) {
+                if (settled) return;
+                settled = true;
+                if (dialog.open) dialog.close();
+                dialog.remove();
+                if (returnFocus?.isConnected) returnFocus.focus();
+                resolve(value);
+            }
+            cancelBtn.addEventListener('click', () => finish(false));
+            confirmBtn.addEventListener('click', () => finish(true));
+            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+            dialog.addEventListener('click', event => { if (event.target === dialog) finish(false); });
+            actions.append(cancelBtn, confirmBtn);
+            dialog.append(heading, body, actions);
+            document.body.appendChild(dialog);
+            dialog.showModal();
+            confirmBtn.focus();
+        });
+    };
 
     if (document.body.classList.contains('auth-container')) authLayout();
     else workspace();

@@ -55,13 +55,24 @@ function renderHeatmap(rows) {
 
 function renderStudyChart(rows) {
     const ctx = document.getElementById("study-chart");
+    const styles = getComputedStyle(document.body || document.documentElement);
+    const accent = styles.getPropertyValue("--accent-primary").trim() || "#69d9c8";
+    const muted = styles.getPropertyValue("--text-muted").trim() || "#a9b7c6";
+    const border = styles.getPropertyValue("--border-color").trim() || "#304255";
     new Chart(ctx, {
         type: "line",
         data: {
             labels: rows.map(row => row.label),
-            datasets: [{ label: "Minutes", data: rows.map(row => row.minutes_spent), borderColor: "#809276", backgroundColor: "rgba(128,146,118,.12)", fill: true, tension: .35 }]
+            datasets: [{ label: "Minutes", data: rows.map(row => row.minutes_spent), borderColor: accent, backgroundColor: "rgba(105, 217, 200, .12)", fill: true, tension: .35 }]
         },
-        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: muted }, grid: { color: border } },
+                y: { beginAtZero: true, ticks: { color: muted }, grid: { color: border } }
+            }
+        }
     });
 }
 

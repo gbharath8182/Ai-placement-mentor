@@ -81,8 +81,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     await loadTopicData();
     if (getAccessToken()) await Promise.allSettled([loadPracticeProblem(), restoreTutorHistory()]);
-    document.getElementById("reset-code-btn")?.addEventListener("click", () => {
-        if (confirm("Reset the editor to starter code?")) {
+    document.getElementById("reset-code-btn")?.addEventListener("click", async () => {
+        const confirmed = typeof window.workspaceConfirm === "function"
+            ? await window.workspaceConfirm({
+                title: "Reset code to starter?",
+                message: "This will discard your edits in the current language and restore the starter template.",
+                confirmLabel: "Reset code",
+            })
+            : true;
+        if (confirmed) {
             const lang = currentEditorLanguage();
             if (editor) {
                 editor.value = getStarterForLanguage(lang);

@@ -513,7 +513,7 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--grad-primary);
     border: none;
     border-radius: 10px;
-    color: #0d1117;
+    color: var(--on-accent);
     font-weight: 700;
     font-size: 1rem;
     cursor: pointer;
@@ -573,7 +573,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .interest-tag.active {
     background: var(--accent-primary);
-    color: #0d1117;
+    color: var(--on-accent);
     border-color: var(--accent-primary);
     font-weight: 600;
     box-shadow: 0 0 10px rgba(88, 166, 255, 0.3);
@@ -848,7 +848,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .block-code {
-    background: #0d1117;
+    background: var(--bg-primary);
     border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 20px;
@@ -958,9 +958,9 @@ h1, h2, h3, h4, h5, h6 {
 .editor-textarea {
     width: 100%;
     height: 250px;
-    background: #0d1117;
+    background: var(--bg-primary);
     border: none;
-    color: #e6edf3;
+    color: var(--text-main);
     padding: 15px;
     font-family: var(--font-code);
     font-size: 0.95rem;
@@ -1020,7 +1020,7 @@ h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-code);
     font-size: 0.8rem;
     color: var(--text-muted);
-    background: #0d1117;
+    background: var(--bg-primary);
     padding: 10px;
     border-radius: 6px;
     margin-top: 5px;
@@ -1113,7 +1113,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .btn-chip:hover {
     background: var(--accent-primary);
-    color: #0d1117;
+    color: var(--on-accent);
     border-color: var(--accent-primary);
 }
 
@@ -1139,7 +1139,7 @@ h1, h2, h3, h4, h5, h6 {
 .bubble-user {
     align-self: flex-end;
     background: var(--accent-primary);
-    color: #0d1117;
+    color: var(--on-accent);
     border-bottom-right-radius: 4px;
     font-weight: 500;
 }
@@ -1148,12 +1148,12 @@ h1, h2, h3, h4, h5, h6 {
     align-self: flex-start;
     background: var(--bg-tertiary);
     border: 1px solid var(--border-color);
-    color: #e6edf3;
+    color: var(--text-main);
     border-bottom-left-radius: 4px;
 }
 
 .bubble-assistant code {
-    background: #0d1117;
+    background: var(--bg-primary);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: var(--font-code);
@@ -1161,7 +1161,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .bubble-assistant pre {
-    background: #0d1117;
+    background: var(--bg-primary);
     padding: 12px;
     border-radius: 8px;
     margin: 8px 0;
@@ -1210,7 +1210,7 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--grad-primary);
     border: none;
     border-radius: 50%;
-    color: #0d1117;
+    color: var(--on-accent);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1361,7 +1361,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .aptitude-option-item.selected .option-letter {
     background: var(--accent-primary);
-    color: #0d1117;
+    color: var(--on-accent);
     border-color: var(--accent-primary);
 }
 
@@ -1913,7 +1913,7 @@ body::after {
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    color: #0d1117;
+    color: var(--on-accent);
     font-family: var(--font-display);
     font-weight: 700;
     margin: 0 auto 18px auto;
@@ -1955,7 +1955,7 @@ body::after {
 }
 
 .mi-feedback-section li::before {
-    content: "2";
+    content: "\2022";
     position: absolute;
     left: 0;
     color: var(--accent-primary);
@@ -2391,7 +2391,11 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 .topic-header-area h1 { line-height: 1.25; }
 .lesson-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lesson-toolbar .back-link { margin: 0; }
-#ai-panel-toggle { display: none; }
+#ai-panel-toggle { display: inline-flex; align-items: center; }
+@media (min-width: 1121px) {
+    .topic-page-layout.ai-panel-collapsed { grid-template-columns: 208px minmax(0, 1fr); }
+    .topic-page-layout.ai-panel-collapsed .subtopic-viewport { max-width: 88ch; }
+}
 .content-blocks { font-size: 1rem; line-height: 1.85; overflow-wrap: anywhere; }
 .content-blocks h2, .content-blocks h3 { margin: 20px 0 12px; }
 .content-blocks p + p { margin-top: 16px; }
