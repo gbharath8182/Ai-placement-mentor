@@ -42,6 +42,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("chip-explain-simply")?.addEventListener("click", () => runExplainEndpoint("fresher", "Explain Simply"));
     document.getElementById("chip-deep-dive")?.addEventListener("click", () => runExplainEndpoint("experienced", "Deeper Dive"));
     document.getElementById("chip-quiz")?.addEventListener("click", () => sendUserMessage("Quiz me on the selected lesson section. Ask one question and wait for my answer."));
+    document.getElementById("chip-debug-code")?.addEventListener("click", () => {
+        const context = typeof window.getTutorContext === "function" ? window.getTutorContext() : null;
+        const prompt = context?.code?.trim()
+            ? "Look at my current editor code and test results. Give me one Socratic hint about what might be wrong without giving away the full solution."
+            : "Give me a starting hint for the coding problem in this lesson without spoiling the solution.";
+        sendUserMessage(prompt, { socratic: true });
+    });
     const stop = document.createElement("button");
     stop.type = "button";
     stop.className = "btn-chip";
@@ -119,7 +126,7 @@ function safeAIError(payload) {
     return { message: "The assistant is temporarily unavailable. Please retry shortly.", retryable: true };
 }
 
-async function sendUserMessage(messageText) {
+async function sendUserMessage(messageText, extraOptions = {}) {
     if (aiBusy) return;
     appendUserBubble(messageText);
     const placeholder = createAssistantPlaceholder();
@@ -128,14 +135,24 @@ async function sendUserMessage(messageText) {
     let reader;
     let completed = false;
     let failed = false;
+    const context = typeof window.getTutorContext === "function" ? window.getTutorContext() : null;
+    const requestBody = {
+        topic_slug: currentTopicSlug,
+        message: messageText,
+        subtopic_title: document.getElementById("subtopic-title-badge")?.textContent || null,
+    };
+    if (context && typeof context.code === "string" && context.code.trim()) requestBody.code = context.code.slice(0, 16000);
+    if (context && typeof context.language === "string" && context.language) requestBody.language = context.language;
+    if (context && typeof context.test_summary === "string" && context.test_summary.trim()) requestBody.test_summary = context.test_summary.slice(0, 3800);
+    if (extraOptions && extraOptions.socratic) requestBody.socratic = true;
     try {
         const response = await authFetch("/ai/chat", {
             method: "POST", signal: activeAIRequest.signal,
-            body: { topic_slug: currentTopicSlug, message: messageText, subtopic_title: document.getElementById("subtopic-title-badge")?.textContent || null }
+            body: requestBody
         });
         if (!response.ok) {
             const error = safeAIError(await response.json().catch(() => ({})));
-            placeholder.fail(error.message, error.retryable ? () => sendUserMessage(messageText) : null);
+            placeholder.fail(error.message, error.retryable ? () => sendUserMessage(messageText, extraOptions) : null);
             return;
         }
         reader = response.body.getReader();
@@ -153,7 +170,7 @@ async function sendUserMessage(messageText) {
                 const event = JSON.parse(data);
                 if (event.error) {
                     const error = safeAIError(event);
-                    placeholder.fail(error.message, error.retryable ? () => sendUserMessage(messageText) : null);
+                    placeholder.fail(error.message, error.retryable ? () => sendUserMessage(messageText, extraOptions) : null);
                     failed = true;
                 } else {
                     placeholder.update(event.choices?.[0]?.delta?.content || "");
@@ -161,9 +178,9 @@ async function sendUserMessage(messageText) {
             }
             if (done || completed || failed) break;
         }
-        if (!completed && !failed) placeholder.fail("The reply was interrupted. Please retry.", () => sendUserMessage(messageText));
+        if (!completed && !failed) placeholder.fail("The reply was interrupted. Please retry.", () => sendUserMessage(messageText, extraOptions));
     } catch (error) {
-        placeholder.fail(error.name === "AbortError" ? "Reply stopped." : "The connection was interrupted. Please retry.", () => sendUserMessage(messageText));
+        placeholder.fail(error.name === "AbortError" ? "Reply stopped." : "The connection was interrupted. Please retry.", () => sendUserMessage(messageText, extraOptions));
     } finally {
         if (reader) { await reader.cancel().catch(() => {}); reader.releaseLock(); }
         placeholder.finish();
@@ -171,6 +188,13 @@ async function sendUserMessage(messageText) {
         activeAIRequest = null;
     }
 }
+
+window.askTutorWithContext = async (message, options = {}) => {
+    const toggle = document.getElementById("ai-panel-toggle");
+    const panel = document.getElementById("ai-panel");
+    if (panel && panel.hidden && toggle && typeof toggle.click === "function") toggle.click();
+    await sendUserMessage(message, options);
+};
 
 async function runExplainEndpoint(level, actionName) {
     if (aiBusy) return;

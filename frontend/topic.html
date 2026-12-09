@@ -68,6 +68,7 @@
                     <h2 style="font-size: 1.3rem; margin-bottom: 10px; font-family: var(--font-display);">Code practice</h2>
                     <p class="form-label" style="margin-bottom: 15px; font-size: 0.9rem;">Code runs in a trusted remote isolated sandbox. Execution requires a configured service. Sign in to submit an assessment.</p>
                     
+                    <div id="problem-switcher" class="problem-switcher" hidden></div>
                     <div class="problem-card glass-panel" id="problem-info-card" style="padding: 20px;">
                         <div class="problem-header" style="margin-bottom: 12px;">
                             <h3 id="problem-title" style="font-size: 1.1rem;">Problem Title</h3>
@@ -80,12 +81,15 @@
                             <div class="playground-header">
                                 <div class="lang-selector-wrapper">
                                     <label for="lang-select">Language:</label>
-                                    <select id="lang-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 140px; background-position: right 8px center;">
-                                        <option value="python">Python</option>
+                                    <select id="lang-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 155px; background-position: right 8px center;">
+                                        <option value="python">Python 3</option>
                                         <option value="javascript">JavaScript</option>
+                                        <option value="cpp">C++ (GCC)</option>
+                                        <option value="c">C (GCC)</option>
+                                        <option value="java">Java</option>
                                     </select>
                                 </div>
-                                <span class="form-label" style="margin-bottom: 0; font-size: 0.8rem;">editor.io</span>
+                                <span id="editor-status-note" class="editor-status-note" role="status" aria-live="polite" hidden></span>
                             </div>
                             <label for="editor" class="sr-only">Solution code</label>
                             <textarea id="editor" class="editor-textarea" aria-label="Solution code" spellcheck="false" placeholder="# Write your code here..." style="min-height: 220px; font-size: 0.9rem;"></textarea>
@@ -124,6 +128,7 @@
                 <button class="btn-chip" id="chip-explain-simply">Explain Simply</button>
                 <button class="btn-chip" id="chip-deep-dive">Deeper Dive</button>
                 <button class="btn-chip" id="chip-quiz">Quiz Me</button>
+                <button class="btn-chip" id="chip-debug-code">Hint on Code</button>
             </div>
             
             <!-- Chat logs -->
@@ -153,6 +158,7 @@
     <script src="/static/js/auth.js"></script>
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/theme.js"></script>
+    <script src="/static/js/code-editor.js"></script>
     <script src="/static/js/topic.js"></script>
     <script src="/static/js/ai-sidebar.js"></script>
 </body>

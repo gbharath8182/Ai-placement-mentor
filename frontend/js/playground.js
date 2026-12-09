@@ -1,12 +1,33 @@
 let currentLang = "python";
+let editorControl = null;
 const templates = {
     python: 'name = input().strip() or "Placement Mentor"\nprint(f"Hello, {name}!")\n',
-    javascript: 'const name = prompt() || "Placement Mentor";\nconsole.log(`Hello, ${name}!`);\n'
+    javascript: 'const name = prompt().trim() || "Placement Mentor";\nconsole.log(`Hello, ${name}!`);\n',
+    cpp: '#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string name;\n    getline(cin, name);\n    if (name.empty()) name = "Placement Mentor";\n    cout << "Hello, " << name << "!" << endl;\n    return 0;\n}\n',
+    c: '#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char name[256] = "";\n    if (fgets(name, sizeof(name), stdin)) {\n        name[strcspn(name, "\\r\\n")] = 0;\n    }\n    if (strlen(name) == 0) {\n        printf("Hello, Placement Mentor!\\n");\n    } else {\n        printf("Hello, %s!\\n", name);\n    }\n    return 0;\n}\n',
+    java: 'import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String name = sc.hasNextLine() ? sc.nextLine().trim() : "";\n        if (name.isEmpty()) name = "Placement Mentor";\n        System.out.println("Hello, " + name + "!");\n    }\n}\n'
 };
 const cachedCode = { ...templates };
 let testCases = [{ input: "Asha", expected_output: "Hello, Asha!" }, { input: "", expected_output: "Hello, Placement Mentor!" }];
 
+function consumePreloadSnippet() {
+    try {
+        const raw = sessionStorage.getItem("mentor_playground_preload");
+        if (!raw) return;
+        sessionStorage.removeItem("mentor_playground_preload");
+        const payload = JSON.parse(raw);
+        if (payload && typeof payload.code === "string" && templates[payload.language]) {
+            currentLang = payload.language;
+            cachedCode[currentLang] = payload.code;
+            if (typeof payload.expected_output === "string") {
+                testCases = [{ input: "", expected_output: payload.expected_output }];
+            }
+        }
+    } catch { }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    consumePreloadSnippet();
     const user = getUser();
     if (user) {
         document.getElementById("user-name").textContent = user.name;
@@ -15,18 +36,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const editor = document.getElementById("playground-editor");
     const language = document.getElementById("playground-lang-select");
     const theme = document.getElementById("playground-theme-select");
+    language.value = currentLang;
     editor.value = cachedCode[currentLang];
     renderTestCases();
     applyEditorTheme(theme.value);
+    if (typeof window.enhanceCodeEditor === "function") {
+        editorControl = window.enhanceCodeEditor(editor, { onRun: runAllTests });
+    }
     language.addEventListener("change", event => {
         cachedCode[currentLang] = editor.value;
         currentLang = event.target.value;
-        editor.value = cachedCode[currentLang];
+        editor.value = cachedCode[currentLang] ?? templates[currentLang] ?? "";
+        editorControl?.refresh();
         setStatus("Ready for remote execution");
     });
     theme.addEventListener("change", event => applyEditorTheme(event.target.value));
     document.getElementById("playground-reset-btn").addEventListener("click", () => {
-        if (confirm(`Reset to default ${currentLang} starter code?`)) editor.value = templates[currentLang];
+        if (confirm(`Reset to default ${currentLang} starter code?`)) {
+            editor.value = templates[currentLang] ?? "";
+            editorControl?.refresh();
+        }
     });
     document.getElementById("playground-clear-btn").addEventListener("click", () => {
         document.getElementById("playground-console").textContent = "Console cleared.";

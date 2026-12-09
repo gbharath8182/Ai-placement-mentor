@@ -623,3 +623,153 @@ test('resume rejects a missing document instead of displaying unformatted Markdo
     assert.ok(harness.document.getElementById('resume-status').textContent.includes('could not be formatted'));
     assert.equal(harness.document.getElementById('download-resume').classList.contains('hidden'), true);
 });
+
+test('sidebar forwards editor tutor context and socratic flag when provided', async () => {
+    const stream = streamResponse([encoder.encode(delta('Check line 2.') + 'data: [DONE]\n\n')]);
+    const requests = [];
+    const harness = chatBrowser(async (url, options) => {
+        requests.push({ url, options });
+        return stream.response;
+    });
+    harness.context.window.getTutorContext = () => ({
+        code: 'print(1)',
+        language: 'python',
+        test_summary: 'Case 1: Failed',
+    });
+    const toggle = harness.element('ai-panel-toggle', 'button');
+    let toggled = false;
+    toggle.click = () => { toggled = true; };
+    const panel = harness.element('ai-panel', 'aside');
+    panel.hidden = true;
+    await harness.ready;
+    await harness.context.window.askTutorWithContext('Hint please', { socratic: true });
+    assert.equal(toggled, true);
+    assert.equal(requests[0].options.body.code, 'print(1)');
+    assert.equal(requests[0].options.body.language, 'python');
+    assert.equal(requests[0].options.body.test_summary, 'Case 1: Failed');
+    assert.equal(requests[0].options.body.socratic, true);
+});
+
+test('topic code submission reveals compiler output and offers Socratic failure hint', async () => {
+    const harness = browser();
+    const playground = harness.element('practice-playground');
+    playground.style = { display: 'block' };
+    const editor = harness.element('editor', 'textarea');
+    editor.value = 'print(0)';
+    const lang = harness.element('lang-select', 'select');
+    lang.value = 'python';
+    const output = harness.element('compiler-output');
+    output.style = { display: 'none' };
+    harness.element('compiler-status-title');
+    const container = harness.element('test-case-container');
+    const runBtn = harness.element('run-code-btn', 'button');
+    let asked = null;
+    harness.context.window.askTutorWithContext = async (msg, opts) => { asked = { msg, opts }; };
+    harness.context.getAccessToken = () => 'test-token';
+    harness.context.trackActivity = () => {};
+    harness.context.authFetch = async url => {
+        if (url.includes('/submit')) {
+            return {
+                ok: true,
+                json: async () => ({
+                    overall_passed: false,
+                    results: [{ passed: false, input: '1', expected: '2', actual: '0', stderr: '' }],
+                }),
+            };
+        }
+        return { ok: false, json: async () => ({}) };
+    };
+    harness.load('topic.js');
+    harness.context.currentProblemId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+    await harness.context.runCodeSubmission();
+    assert.equal(output.style.display, 'block');
+    assert.equal(harness.document.getElementById('compiler-status-title').textContent, 'Review failed cases');
+    const ctx = harness.context.window.getTutorContext();
+    assert.equal(ctx.language, 'python');
+    assert.ok(ctx.test_summary.includes('Case 1: Failed'));
+    const hintButton = container.children[1].children[0];
+    assert.equal(hintButton.textContent, 'Ask Tutor About Failure');
+    await hintButton.emit('click');
+    assert.equal(asked.opts.socratic, true);
+});
+
+test('playground supports C++, C, Java templates and snippet preloading', async () => {
+    const store = new Map([
+        ['mentor_playground_preload', JSON.stringify({ language: 'cpp', code: 'int main() { return 0; }', expected_output: '' })],
+    ]);
+    const harness = browser({ pathname: '/playground', storage: {} });
+    harness.context.sessionStorage = {
+        getItem: key => store.get(key) ?? null,
+        removeItem: key => store.delete(key),
+    };
+    harness.context.getUser = () => null;
+    const editor = harness.element('playground-editor', 'textarea');
+    const select = harness.element('playground-lang-select', 'select');
+    const theme = harness.element('playground-theme-select', 'select');
+    theme.value = 'midnight';
+    for (const id of ['testcase-list', 'playground-reset-btn', 'playground-clear-btn', 'add-testcase-btn', 'playground-run-btn', 'playground-status', 'playground-console', 'results-body']) {
+        harness.element(id);
+    }
+    harness.load('playground.js');
+    await harness.document.emit('DOMContentLoaded');
+    assert.equal(select.value, 'cpp');
+    assert.equal(editor.value, 'int main() { return 0; }');
+    assert.equal(store.has('mentor_playground_preload'), false);
+    select.value = 'java';
+    await select.emit('change');
+    assert.ok(editor.value.includes('public class Main'));
+});
+
+test('aptitude loads server questions and submits answers without client answer keys', async () => {
+    const harness = browser({ pathname: '/aptitude' });
+    harness.document.createTextNode = text => ({ textContent: String(text) });
+    harness.context.getUser = () => null;
+    harness.context.trackActivity = () => {};
+    for (const id of [
+        'company-filter', 'category-filter', 'reset-quiz-btn', 'mode-practice-btn',
+        'mode-timed-btn', 'start-timed-btn', 'aptitude-submit-mock-btn',
+        'aptitude-timer-bar', 'aptitude-timer', 'aptitude-mock-report',
+        'questions-wrapper', 'score-counter', 'apt-stat-answered', 'apt-stat-accuracy', 'apt-stat-weakest',
+    ]) {
+        const el = harness.element(id);
+        el.style = {};
+    }
+    const calls = [];
+    harness.context.authFetch = async (url, options) => {
+        calls.push({ url, options });
+        if (url.startsWith('/aptitude/questions')) {
+            return {
+                ok: true,
+                json: async () => ({
+                    questions: [{
+                        id: 'tcs-01', company: 'TCS', category: 'Quantitative', topic: 'Profit & Loss',
+                        difficulty: 'easy', question: 'Test question?', options: { A: '17%', B: '20%', C: '15%', D: '18%' },
+                    }],
+                    companies: ['TCS'],
+                    categories: ['Quantitative'],
+                    stats: { total_answered: 0, accuracy_pct: null, weak_topics: [] },
+                }),
+            };
+        }
+        if (url === '/aptitude/answer') {
+            return {
+                ok: true,
+                json: async () => ({
+                    question_id: 'tcs-01', correct: true, selected_option: 'A', correct_option: 'A',
+                    explanation: 'Server graded explanation.',
+                    stats: { total_answered: 1, accuracy_pct: 100, weak_topics: [] },
+                }),
+            };
+        }
+        throw new Error('Unexpected URL: ' + url);
+    };
+    harness.load('aptitude.js');
+    await harness.document.emit('DOMContentLoaded');
+    assert.equal(harness.document.getElementById('score-counter').textContent, '0 / 1');
+    const optionA = harness.document.getElementById('opt-tcs-01-A');
+    harness.document.selectors.set('.aptitude-option-item[data-qid="tcs-01"]', [optionA]);
+    await optionA.emit('click');
+    assert.equal(calls[1].url, '/aptitude/answer');
+    assert.equal(harness.document.getElementById('score-counter').textContent, '1 / 1');
+    assert.equal(harness.document.getElementById('apt-stat-accuracy').textContent, '100%');
+});

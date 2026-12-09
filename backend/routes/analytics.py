@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from backend.database import get_collection
 from backend.auth import get_current_user
+from backend.mastery import summarize_mastery
+from backend.routes.content import builtin_curriculum
 from bson import ObjectId
 from datetime import datetime, timedelta
 from typing import List, Dict, Any
@@ -8,17 +10,17 @@ from typing import List, Dict, Any
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 async def get_topic_domain_mapping():
+    mapping = {topic["slug"]: topic["domain_slug"] for topic in builtin_curriculum()["topics"]}
     topics_coll = get_collection("topics")
     cursor = topics_coll.find({}, {"slug": 1, "domain_slug": 1})
-    mapping = {}
     async for doc in cursor:
         mapping[doc["slug"]] = doc["domain_slug"]
     return mapping
 
 async def get_domain_titles():
+    mapping = {domain["slug"]: domain["title"] for domain in builtin_curriculum()["domains"]}
     domains_coll = get_collection("domains")
     cursor = domains_coll.find({}, {"slug": 1, "title": 1})
-    mapping = {}
     async for doc in cursor:
         mapping[doc["slug"]] = doc["title"]
     return mapping
@@ -187,25 +189,36 @@ async def get_skill_coverage(current_user: dict = Depends(get_current_user)):
     domains_coll = get_collection("domains")
     topics_coll = get_collection("topics")
     progress_coll = get_collection("user_progress")
-    
-    # Fetch all domains
-    domains_cursor = domains_coll.find()
-    domains = []
-    async for doc in domains_cursor:
-        domains.append(doc)
-        
-    # Fetch all topics
-    topics_cursor = topics_coll.find()
-    topics = []
-    async for doc in topics_cursor:
-        topics.append(doc)
-        
-    # Fetch progress
+    mastery_coll = get_collection("user_mastery")
+
+    builtin = builtin_curriculum()
+    domains_by_slug = {doc["slug"]: doc for doc in builtin["domains"]}
+    async for doc in domains_coll.find():
+        domains_by_slug[doc["slug"]] = doc
+    domains = list(domains_by_slug.values())
+
+    topics_by_slug = {doc["slug"]: doc for doc in builtin["topics"]}
+    async for doc in topics_coll.find():
+        topics_by_slug[doc["slug"]] = doc
+    topics = list(topics_by_slug.values())
+
+    # Fetch progress & mastery
     progress_cursor = progress_coll.find({"user_id": user_id, "status": "completed"})
     completed_topics = set()
     async for doc in progress_cursor:
         completed_topics.add(doc["topic_slug"])
-        
+
+    mastered_topics = set()
+    async for doc in mastery_coll.find({"user_id": user_id}):
+        topic_doc = topics_by_slug.get(doc.get("topic_slug"))
+        if not topic_doc:
+            continue
+        try:
+            if summarize_mastery(topic_doc, doc).get("status") == "mastered":
+                mastered_topics.add(doc["topic_slug"])
+        except (ValueError, TypeError, AttributeError):
+            continue
+
     # Map topics by domain
     domain_topics = {} # {domain_slug: [topic_slugs]}
     for t in topics:
@@ -214,27 +227,28 @@ async def get_skill_coverage(current_user: dict = Depends(get_current_user)):
         if d_slug not in domain_topics:
             domain_topics[d_slug] = []
         domain_topics[d_slug].append(t_slug)
-        
+
     result = []
     for d in domains:
         d_slug = d["slug"]
         d_title = d["title"]
-        
+
         topic_slugs = domain_topics.get(d_slug, [])
         total_topics = len(topic_slugs)
-        
+
         if total_topics == 0:
             coverage = 0
         else:
             completed_in_domain = sum(1 for ts in topic_slugs if ts in completed_topics)
             coverage = round((completed_in_domain / total_topics) * 100)
-            
+
         result.append({
             "domain": d_title,
             "domain_slug": d_slug,
             "coverage": coverage,
             "completed": sum(1 for ts in topic_slugs if ts in completed_topics),
+            "mastered": sum(1 for ts in topic_slugs if ts in mastered_topics),
             "total": total_topics
         })
-        
+
     return result

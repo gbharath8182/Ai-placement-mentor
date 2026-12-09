@@ -3,6 +3,45 @@ let currentProblemId = "";
 let starterCodeCache = "";
 let lessonChecks = [];
 let currentTopic = null;
+let topicProblems = [];
+let topicEditorControl = null;
+let lastTestSummary = "";
+const topicDraftsByProblem = new Map();
+
+const LANGUAGE_TEMPLATES = {
+    javascript: 'const lines = require("fs").readFileSync(0, "utf8").trim().split(/\\r?\\n/);\n// Write your solution and print with console.log(...)\n',
+    cpp: '#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n',
+    c: '#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and print with printf\n    return 0;\n}\n',
+    java: 'import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print with System.out.println\n    }\n}\n'
+};
+
+function currentEditorLanguage() {
+    return document.getElementById("lang-select")?.value || "python";
+}
+
+function getStarterForLanguage(lang) {
+    return lang === "python" ? starterCodeCache : (LANGUAGE_TEMPLATES[lang] || "");
+}
+
+function setEditorNote(text) {
+    const note = document.getElementById("editor-status-note");
+    if (!note) return;
+    note.textContent = text || "";
+    note.hidden = !text;
+}
+
+window.getTutorContext = function getTutorContext() {
+    const playground = document.getElementById("practice-playground");
+    const editor = document.getElementById("editor");
+    if (!playground || playground.style.display === "none" || !editor) return null;
+    const code = editor.value || "";
+    if (!code.trim() && !lastTestSummary) return null;
+    return {
+        code: code.slice(0, 12000),
+        language: currentEditorLanguage(),
+        test_summary: lastTestSummary || null,
+    };
+};
 
 document.addEventListener("DOMContentLoaded", async () => {
     currentTopicSlug = decodeURIComponent(window.location.pathname.split("/").pop());
@@ -22,10 +61,35 @@ document.addEventListener("DOMContentLoaded", async () => {
         link.textContent = "Sign in";
         logs.replaceChildren(note, link);
     }
+    const editor = document.getElementById("editor");
+    if (editor && typeof window.enhanceCodeEditor === "function") {
+        topicEditorControl = window.enhanceCodeEditor(editor, { onRun: runCodeSubmission });
+    }
+    const langSelect = document.getElementById("lang-select");
+    let previousLang = langSelect?.value || "python";
+    langSelect?.addEventListener("change", () => {
+        if (currentProblemId && editor) {
+            const drafts = topicDraftsByProblem.get(currentProblemId) || {};
+            drafts[previousLang] = editor.value;
+            topicDraftsByProblem.set(currentProblemId, drafts);
+            const nextLang = langSelect.value;
+            editor.value = drafts[nextLang] ?? getStarterForLanguage(nextLang);
+            topicEditorControl?.refresh();
+            setEditorNote("");
+            previousLang = nextLang;
+        }
+    });
     await loadTopicData();
     if (getAccessToken()) await Promise.allSettled([loadPracticeProblem(), restoreTutorHistory()]);
     document.getElementById("reset-code-btn")?.addEventListener("click", () => {
-        if (confirm("Reset the editor to starter code?")) document.getElementById("editor").value = starterCodeCache;
+        if (confirm("Reset the editor to starter code?")) {
+            const lang = currentEditorLanguage();
+            if (editor) {
+                editor.value = getStarterForLanguage(lang);
+                topicEditorControl?.refresh();
+            }
+            setEditorNote("Restored starter code.");
+        }
     });
     document.getElementById("run-code-btn")?.addEventListener("click", runCodeSubmission);
 });
@@ -140,14 +204,36 @@ function renderContentBlocks(blocks, subtopicIndex = null) {
             heading.textContent = block.value;
             element.appendChild(heading);
         } else if (block.type === "code") {
+            const codeHeader = document.createElement("div");
+            codeHeader.className = "code-block-header";
             const label = document.createElement("span");
             label.className = "code-lang-label";
             label.textContent = block.language || "code";
+            const actions = document.createElement("div");
+            actions.className = "code-block-actions";
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "code-action-btn";
+            copyBtn.textContent = "Copy";
+            copyBtn.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard?.writeText(block.value || "");
+                    copyBtn.textContent = "Copied";
+                    setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+                } catch { }
+            });
+            const tryBtn = document.createElement("button");
+            tryBtn.type = "button";
+            tryBtn.className = "code-action-btn code-try-btn";
+            tryBtn.textContent = "Try in Editor";
+            tryBtn.addEventListener("click", () => loadExampleIntoEditor(block));
+            actions.append(copyBtn, tryBtn);
+            codeHeader.append(label, actions);
             const pre = document.createElement("pre");
             const code = document.createElement("code");
             code.textContent = block.value;
             pre.appendChild(code);
-            element.append(label, pre);
+            element.append(codeHeader, pre);
             if (block.expected_output != null) {
                 const expected = document.createElement("pre");
                 expected.className = "example-output";
@@ -259,26 +345,105 @@ async function refreshMastery() {
     (mastery.missed_questions || []).forEach(item => { const missed = document.createElement("p"); missed.textContent = `Review: ${item.question || item.source_id || item}`; panel.appendChild(missed); });
 }
 
+function loadExampleIntoEditor(block) {
+    const lang = block.language || "python";
+    const playground = document.getElementById("practice-playground");
+    const editor = document.getElementById("editor");
+    const langSelect = document.getElementById("lang-select");
+    if (playground && playground.style.display !== "none" && editor) {
+        if (langSelect && [...langSelect.options].some(opt => opt.value === lang)) {
+            langSelect.value = lang;
+        }
+        editor.value = block.value || "";
+        topicEditorControl?.refresh();
+        setEditorNote("Loaded worked example into editor. Click Reset Code to restore the exercise starter.");
+        playground.scrollIntoView({ behavior: "smooth", block: "start" });
+        editor.focus();
+        return;
+    }
+    try {
+        sessionStorage.setItem("mentor_playground_preload", JSON.stringify({
+            language: lang,
+            code: block.value || "",
+            expected_output: block.expected_output ?? "",
+        }));
+    } catch { }
+    window.location.href = getAccessToken() ? "/playground" : "/login";
+}
+
+function selectPracticeProblem(problem) {
+    const editor = document.getElementById("editor");
+    if (currentProblemId && editor) {
+        const prevDrafts = topicDraftsByProblem.get(currentProblemId) || {};
+        prevDrafts[currentEditorLanguage()] = editor.value;
+        topicDraftsByProblem.set(currentProblemId, prevDrafts);
+    }
+    currentProblemId = problem.id;
+    starterCodeCache = problem.starter_code || "";
+    lastTestSummary = "";
+    document.getElementById("problem-title").textContent = problem.title;
+    document.getElementById("problem-desc").textContent = problem.description;
+    document.getElementById("problem-difficulty-badge").textContent = problem.difficulty;
+    const lang = currentEditorLanguage();
+    const drafts = topicDraftsByProblem.get(currentProblemId) || {};
+    if (editor) {
+        editor.value = drafts[lang] ?? getStarterForLanguage(lang);
+        topicEditorControl?.refresh();
+    }
+    setEditorNote("");
+    const outputPanel = document.getElementById("compiler-output");
+    if (outputPanel) outputPanel.style.display = "none";
+    document.getElementById("test-case-container")?.replaceChildren();
+    document.querySelectorAll(".problem-switcher-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-problem-id") === problem.id);
+    });
+}
+
 async function loadPracticeProblem() {
     try {
         const response = await authFetch(`/practice/${encodeURIComponent(currentTopicSlug)}`);
         if (!response.ok) return;
         const problems = await response.json();
         if (!problems.length) return;
-        const problem = problems[0];
-        currentProblemId = problem.id;
-        starterCodeCache = problem.starter_code;
-        document.getElementById("problem-title").textContent = problem.title;
-        document.getElementById("problem-desc").textContent = problem.description;
-        document.getElementById("editor").value = starterCodeCache;
-        document.getElementById("problem-difficulty-badge").textContent = problem.difficulty;
+        topicProblems = problems;
+        const switcher = document.getElementById("problem-switcher");
+        if (switcher) {
+            switcher.replaceChildren();
+            if (problems.length > 1) {
+                problems.forEach((problem, index) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "btn-chip problem-switcher-btn";
+                    btn.setAttribute("data-problem-id", problem.id);
+                    btn.textContent = `${index + 1}. ${problem.title}`;
+                    btn.addEventListener("click", () => selectPracticeProblem(problem));
+                    switcher.appendChild(btn);
+                });
+                switcher.hidden = false;
+            } else {
+                switcher.hidden = true;
+            }
+        }
+        selectPracticeProblem(problems[0]);
         document.getElementById("practice-playground").style.display = "block";
     } catch { }
+}
+
+function summarizeResults(results) {
+    return results.slice(0, 5).map((result, index) => {
+        const status = result.passed ? "Passed" : "Failed";
+        if (result.passed) return `Case ${index + 1}: Passed`;
+        const actual = (result.actual || "[no output]").slice(0, 200);
+        const err = result.stderr ? ` | Error: ${result.stderr.slice(0, 300)}` : "";
+        return `Case ${index + 1}: ${status} | Input: ${String(result.input || "").slice(0, 120)} | Expected: ${String(result.expected || "").slice(0, 150)} | Actual: ${actual}${err}`;
+    }).join("\n");
 }
 
 async function runCodeSubmission() {
     const button = document.getElementById("run-code-btn");
     const container = document.getElementById("test-case-container");
+    const outputPanel = document.getElementById("compiler-output");
+    if (outputPanel) outputPanel.style.display = "block";
     button.disabled = true;
     button.textContent = "Running…";
     container.textContent = "Checking stored test cases in the remote sandbox…";
@@ -286,21 +451,44 @@ async function runCodeSubmission() {
         const response = await authFetch(`/practice/${currentProblemId}/submit`, { method: "POST", body: { language: document.getElementById("lang-select").value, code: document.getElementById("editor").value } });
         const payload = await response.json();
         if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Execution is unavailable. Please retry.");
+        lastTestSummary = summarizeResults(payload.results || []);
         document.getElementById("compiler-status-title").textContent = payload.overall_passed ? "All test cases passed" : "Review failed cases";
         container.replaceChildren();
         payload.results.forEach((result, index) => {
             const item = document.createElement("div");
             item.className = "test-case-item";
             const heading = document.createElement("strong");
+            heading.className = result.passed ? "tc-success" : "tc-failed";
             heading.textContent = `Case ${index + 1}: ${result.passed ? "Passed" : "Failed"}`;
             const details = document.createElement("pre");
+            details.className = "test-case-details";
             details.textContent = `Input: ${result.input}\nExpected: ${result.expected}\nActual: ${result.actual || "[no output]"}${result.stderr ? `\nError: ${result.stderr}` : ""}`;
             item.append(heading, details);
             container.appendChild(item);
         });
+        if (!payload.overall_passed && typeof window.askTutorWithContext === "function") {
+            const coachRow = document.createElement("div");
+            coachRow.className = "tutor-failure-row";
+            const hintBtn = document.createElement("button");
+            hintBtn.type = "button";
+            hintBtn.className = "btn-secondary";
+            hintBtn.textContent = "Ask Tutor About Failure";
+            hintBtn.addEventListener("click", () => {
+                window.askTutorWithContext(
+                    "I ran my solution and some test cases failed. Give me one Socratic hint on what edge case or bug to inspect without giving away the full answer.",
+                    { socratic: true }
+                );
+            });
+            coachRow.appendChild(hintBtn);
+            container.appendChild(coachRow);
+        }
         await refreshMastery();
         trackActivity("practice", 1, currentTopicSlug);
-    } catch (error) { container.textContent = error.message; }
+    } catch (error) {
+        lastTestSummary = `Execution error: ${error.message}`;
+        document.getElementById("compiler-status-title").textContent = "Execution status";
+        container.textContent = error.message;
+    }
     finally { button.disabled = false; button.textContent = "Run Solution"; }
 }
 

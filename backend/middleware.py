@@ -33,7 +33,7 @@ class SafetyMiddleware:
                     (b"x-frame-options", b"DENY"), (b"x-request-id", request_id),
                     (b"permissions-policy", b"camera=(self), microphone=(self), geolocation=()"),
                 ])
-                private = b"authorization" in headers or path.startswith(("/auth/", "/ai/", "/resume/", "/mock-interview/", "/progress/", "/learning/", "/workspace/", "/activity/", "/analytics/"))
+                private = b"authorization" in headers or path.startswith(("/auth/", "/ai/", "/resume/", "/mock-interview/", "/progress/", "/learning/", "/workspace/", "/activity/", "/analytics/", "/aptitude/"))
                 if private:
                     response_headers = [(key, value) for key, value in response_headers if key.lower() != b"cache-control"]
                     response_headers.append((b"cache-control", b"no-store"))
@@ -54,7 +54,7 @@ class SafetyMiddleware:
             origin = headers.get(b"origin", b"").decode("latin-1")
             if origin and origin not in settings.ALLOWED_ORIGINS:
                 return await JSONResponse({"detail": "Request origin is not allowed."}, status_code=403)(scope, receive, secure_send)
-        limited_write = write and path.startswith(("/auth/", "/ai/", "/resume/", "/mock-interview/", "/practice/", "/learning/"))
+        limited_write = write and path.startswith(("/auth/", "/ai/", "/resume/", "/mock-interview/", "/practice/", "/learning/", "/aptitude/"))
         limited_read = method == "GET" and path in {"/catalog/search", "/workspace/overview"}
         if limited_write or limited_read:
             now = time.monotonic()

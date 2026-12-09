@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aptitude Section | AI Placement Mentor</title>
+    <title>Aptitude Practice | AI Placement Mentor</title>
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/app.css">
     <script src="/static/js/app-shell.js" defer></script>
@@ -18,41 +18,72 @@
         <a href="/learn">Curriculum</a>
         <a href="/profile">Profile</a>
     </nav>
-    
+
     <!-- Workspace -->
-    <main class="aptitude-container">
-        <header class="dashboard-hero" style="margin-bottom: 30px;">
-            <h1 class="dashboard-title"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 8px; filter: drop-shadow(0 0 8px rgba(188, 140, 255, 0.35));"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg>Aptitude Question Bank</h1>
-            <p class="dashboard-subtitle">Sharpen reasoning, mathematics, and computer-science fundamentals with original company-style practice sets, clear explanations, and no paywall.</p>
+    <main class="aptitude-container" id="main-content">
+        <header class="dashboard-hero" style="margin-bottom: 24px;">
+            <p class="workspace-eyebrow">Study / Aptitude &amp; CS Screens</p>
+            <h1 class="dashboard-title">Aptitude practice.</h1>
+            <p class="dashboard-subtitle">Server-graded quantitative, logical reasoning, and computer-science screens across 10 company styles. Practice untimed or run a 15-minute timed simulation.</p>
         </header>
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
-            <div class="user-badge" style="background: rgba(88, 166, 255, 0.08); border-color: rgba(88, 166, 255, 0.2);">
-                <span>Score: <strong id="score-counter" style="color: var(--accent-primary);">0 / 0</strong></span>
+
+        <section id="aptitude-stats-strip" class="aptitude-stats-strip" aria-label="Saved aptitude accuracy">
+            <div class="aptitude-stat-item">
+                <strong id="apt-stat-answered">—</strong>
+                <span>Questions answered</span>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <label for="company-filter" class="form-label" style="margin-bottom: 0; white-space: nowrap;">Company:</label>
-                <select id="company-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 150px; background-position: right 8px center; border-radius: 8px; margin-right: 10px;">
+            <div class="aptitude-stat-item">
+                <strong id="apt-stat-accuracy">—</strong>
+                <span>Saved accuracy</span>
+            </div>
+            <div class="aptitude-stat-item">
+                <strong id="apt-stat-weakest">—</strong>
+                <span>Focus area</span>
+            </div>
+        </section>
+
+        <div class="aptitude-controls glass-panel">
+            <div class="aptitude-mode-tabs" role="tablist" aria-label="Aptitude mode">
+                <button type="button" class="btn-secondary aptitude-mode-tab active" id="mode-practice-btn" data-mode="practice">Practice Bank</button>
+                <button type="button" class="btn-secondary aptitude-mode-tab" id="mode-timed-btn" data-mode="timed">Timed Mock Test (15m)</button>
+            </div>
+            <div class="aptitude-filters">
+                <span class="user-badge">
+                    <span>Score: <strong id="score-counter" style="color: var(--accent-primary);">0 / 0</strong></span>
+                </span>
+                <label for="company-filter" class="sr-only">Company filter</label>
+                <select id="company-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 150px;">
                     <option value="all">All Companies</option>
-                    <option value="TCS">TCS</option>
-                    <option value="Infosys">Infosys</option>
-                    <option value="Microsoft">Microsoft</option>
-                    <option value="Wipro">Wipro</option>
-                    <option value="General">General</option>
                 </select>
-                <button class="btn-chip" id="reset-quiz-btn" style="border-radius: 8px; padding: 8px 16px;">Reset Quiz</button>
+                <label for="category-filter" class="sr-only">Category filter</label>
+                <select id="category-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 175px;">
+                    <option value="all">All Categories</option>
+                </select>
+                <button type="button" class="btn-primary" id="start-timed-btn" hidden style="width: auto; padding: 8px 16px;">Start 15m Test</button>
+                <button type="button" class="btn-secondary" id="reset-quiz-btn" style="padding: 8px 14px;">Reload Set</button>
             </div>
         </div>
-        
-        <!-- Questions Area -->
+
+        <section id="aptitude-timer-bar" class="aptitude-timer-bar" hidden aria-live="polite">
+            <div>
+                <strong id="aptitude-timer-label">Timed Mock Test in Progress</strong>
+                <p id="aptitude-timer-sub" class="muted-text" style="font-size: 12px; margin: 2px 0 0;">Answer at your own pace and submit before time expires.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <span class="aptitude-timer-clock" id="aptitude-timer">15:00</span>
+                <button type="button" class="btn-primary" id="aptitude-submit-mock-btn" style="width: auto; padding: 8px 18px;">Finish &amp; Grade Test</button>
+            </div>
+        </section>
+
+        <section id="aptitude-mock-report" class="aptitude-card glass-panel" hidden aria-label="Mock test report"></section>
+
         <div id="questions-wrapper">
-            <!-- Dynamically populated from JS -->
             <div style="color: var(--text-muted); text-align: center; padding: 40px;">
-                Loading assessment queries...
+                Loading aptitude questions...
             </div>
         </div>
     </main>
-    
+
     <script src="/static/js/auth.js"></script>
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/theme.js"></script>

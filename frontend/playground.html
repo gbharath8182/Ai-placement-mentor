@@ -23,7 +23,7 @@
     <main class="dashboard-container" style="max-width: 1300px; margin-top: 30px;">
         <header class="dashboard-hero" style="margin-bottom: 25px;">
             <h1 class="dashboard-title">Code workspace</h1>
-            <p class="dashboard-subtitle">Code runs in a remote isolated sandbox. Execution requires configured service. Write Python or JavaScript, define test cases, and review the results.</p>
+            <p class="dashboard-subtitle">Code runs in a remote isolated sandbox. Execution requires configured service. Write Python, JavaScript, C++, C, or Java, define test cases, and review the results.</p>
         </header>
 
         <div class="playground-workspace">
@@ -32,9 +32,12 @@
                 <div class="playground-header" style="background: transparent; border-bottom: 1px solid var(--border-color); padding: 0 0 12px 0; margin-bottom: 15px;">
                     <div class="lang-selector-wrapper">
                         <label for="playground-lang-select">Language:</label>
-                        <select id="playground-lang-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 140px; background-position: right 8px center;">
+                        <select id="playground-lang-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 165px; background-position: right 8px center;">
                             <option value="python">Python 3</option>
-                            <option value="javascript">JavaScript</option>
+                            <option value="javascript">JavaScript (Node)</option>
+                            <option value="cpp">C++ (GCC)</option>
+                            <option value="c">C (GCC)</option>
+                            <option value="java">Java</option>
                         </select>
                     </div>
                     <div class="lang-selector-wrapper">
@@ -88,6 +91,7 @@ print(f"Squares list: {x}")
     <script src="/static/js/auth.js"></script>
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/theme.js"></script>
+    <script src="/static/js/code-editor.js"></script>
     <script src="/static/js/playground.js"></script>
 </body>
 </html>

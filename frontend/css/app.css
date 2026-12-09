@@ -228,3 +228,43 @@ body:is(.app-page, .auth-premium) {
 .app-page .catalog-hero { padding: 36px 0 30px; }
 @media (max-width: 1100px) { .study-overview { grid-template-columns: 1fr; } .study-reviews { border-left: 0; border-top: 1px solid var(--border-color); } }
 @media (max-width: 650px) { .workspace-topbar .workspace-search-trigger { padding: 8px 10px; gap: 8px; } .workspace-search-trigger kbd { display: none; } .workspace-breadcrumb > span { display: none; } .workspace-breadcrumb { min-width: 0; font-size: 11px; } .study-main, .study-reviews { padding: 22px; } .career-shortcuts { grid-template-columns: 1fr; gap: 0; margin-bottom: 32px; } .career-shortcuts > a + a { border-top: 0; } .workspace-command { margin-top: 6vh; max-height: 88dvh; } .command-header, .command-status { padding-left: 18px; padding-right: 18px; } .command-input { width: calc(100% - 36px); margin: 6px 18px; } }
+
+/* Interactive lesson code blocks, enhanced editor, and aptitude studio */
+.code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+.block-code .code-lang-label { position: static; font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.code-block-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.code-action-btn { background: var(--bg-tertiary); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 5px; padding: 4px 10px; font-size: 11px; cursor: pointer; min-height: 28px; transition: var(--transition-smooth); }
+.code-action-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.code-try-btn { color: var(--accent-primary); }
+.example-output { margin-top: 12px; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); font: 12px/1.6 var(--font-code); color: var(--text-muted); }
+.problem-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.problem-switcher-btn.active { border-color: var(--accent-primary); color: var(--accent-primary); background: var(--bg-tertiary); }
+.editor-status-note { font-size: 12px; color: var(--accent-primary); margin: 0; }
+.code-editor-shell { display: grid; grid-template-columns: 44px minmax(0, 1fr); background: var(--bg-primary); border-top: 0; }
+.code-editor-gutter { margin: 0; padding: 15px 8px 15px 4px; text-align: right; user-select: none; overflow: hidden; font-family: var(--font-code); font-size: 0.9rem; line-height: 1.5; color: var(--text-muted); background: var(--bg-secondary); border-right: 1px solid var(--border-color); }
+.code-editor-shell .editor-textarea { border: 0; border-radius: 0; min-height: 240px; }
+.code-editor-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 8px 14px; background: var(--bg-secondary); border-top: 1px solid var(--border-color); font-size: 11px; color: var(--text-muted); }
+.code-editor-cursor { font-family: var(--font-mono); color: var(--text-main); }
+.code-editor-tab-toggle { background: transparent; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); padding: 3px 8px; font-size: 11px; cursor: pointer; }
+.code-editor-tab-toggle:hover { border-color: var(--accent-primary); color: var(--text-main); }
+.tutor-failure-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+
+/* Aptitude toolbar, stats, and timed test report */
+.aptitude-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; padding: 16px 20px; }
+.aptitude-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.aptitude-stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.aptitude-stat-item { padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); }
+.aptitude-stat-item strong { display: block; font-size: 1.2rem; font-weight: 600; color: var(--text-main); }
+.aptitude-stat-item span { font-size: 11px; color: var(--text-muted); }
+.aptitude-mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.aptitude-mode-tab.active { background: var(--accent-primary); color: var(--on-accent); border-color: var(--accent-primary); }
+.aptitude-timer-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 20px; margin-bottom: 20px; border: 1px solid var(--accent-secondary); border-radius: 8px; background: var(--bg-secondary); }
+.aptitude-timer-clock { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 600; color: var(--accent-secondary); }
+.aptitude-report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0 22px; }
+.aptitude-breakdown-card { padding: 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); }
+.aptitude-meta-tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.aptitude-cat-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-muted); }
+.aptitude-qnum { color: var(--accent-secondary); }
+.aptitude-prev-note { font-size: 12px; margin-top: 10px; }
+.aptitude-result.is-visible { display: block; }
+.aptitude-option-item.is-correct-answer { border-color: var(--accent-green); background: rgba(63, 185, 80, 0.08); }

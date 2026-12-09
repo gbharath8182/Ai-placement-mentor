@@ -103,6 +103,24 @@ class AIChatRequest(BaseModel):
     topic_slug: TopicSlug
     message: str = Field(min_length=1, max_length=8000)
     subtopic_title: Optional[str] = Field(default=None, max_length=200)
+    code: Optional[str] = Field(default=None, max_length=16384)
+    language: Optional[Literal["python", "javascript", "cpp", "c", "java"]] = None
+    test_summary: Optional[str] = Field(default=None, max_length=4000)
+    socratic: bool = False
+
+    @field_validator("code")
+    @classmethod
+    def bound_chat_code_bytes(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and len(value.encode("utf-8")) > 16384:
+            raise ValueError("Code context cannot exceed 16 KiB")
+        return value
+
+    @field_validator("test_summary")
+    @classmethod
+    def bound_test_summary_bytes(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and len(value.encode("utf-8")) > 4000:
+            raise ValueError("Test summary cannot exceed 4000 bytes")
+        return value
 
 class AIExplainRequest(BaseModel):
     topic_slug: TopicSlug

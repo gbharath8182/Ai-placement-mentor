@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from backend.database import db_client
 from backend.routes import auth, content, ai, practice, progress, domain_details, activity, analytics, mock_interview, resume, learning
 from backend.config import settings
-from backend.routes import spoken_interview, workspace
+from backend.routes import spoken_interview, workspace, aptitude
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -55,6 +55,7 @@ app.include_router(spoken_interview.router)
 app.include_router(resume.router)
 app.include_router(learning.router)
 app.include_router(workspace.router)
+app.include_router(aptitude.router)
 
 @app.exception_handler(AIProviderError)
 async def ai_provider_error(request: Request, error: AIProviderError):

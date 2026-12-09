@@ -519,6 +519,54 @@ class APIIntegrationTests(APIFixture, unittest.TestCase):
                         self.assertNotIn("explanation", block)
         self.collections["users"].find_one.assert_not_awaited()
 
+    def test_chat_includes_code_test_summary_and_mastery_without_leaking_answers(self):
+        from datetime import timezone
+        from backend.mastery import mastery_key
+
+        topic_with_check = copy.deepcopy(TOPIC)
+        topic_with_check["subtopics"][0]["content_blocks"].append({
+            "type": "knowledge_check",
+            "id": "integration-check-1",
+            "concept_id": "binding-concept",
+            "question": "What does alias refer to?",
+            "options": ["[2]", "[1]"],
+            "correct_index": 1,
+            "explanation": "PROTECTED_ANSWER_EXPLANATION",
+        })
+        self.collections["topics"].documents = [topic_with_check]
+        self.collections["user_mastery"] = Collection([{
+            **mastery_key(USER["id"], TOPIC["slug"]),
+            "evidence": [{
+                "kind": "quiz",
+                "source_id": "integration-check-1",
+                "concept_id": "binding-concept",
+                "score": 0,
+                "recorded_at": datetime.now(timezone.utc),
+            }],
+        }])
+
+        with self.client() as client:
+            response = client.post("/ai/chat", json=self.chat_request(
+                code="x = [1]\ny = x\nprint(y)",
+                language="python",
+                test_summary="Case 1: Failed | Expected: [2] | Actual: [1]",
+                socratic=True,
+            ))
+            bad_lang = client.post("/ai/chat", json=self.chat_request(language="ruby", code="puts 1"))
+            oversized = client.post("/ai/chat", json=self.chat_request(code="a" * 16385))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(bad_lang.status_code, 422)
+        self.assertEqual(oversized.status_code, 422)
+        system_prompt = self.provider.stream.call_args.args[0][0]["content"]
+        self.assertIn("x = [1]", system_prompt)
+        self.assertIn("Case 1: Failed", system_prompt)
+        self.assertIn("Socratic debugging mode", system_prompt)
+        self.assertIn("binding-concept", system_prompt)
+        self.assertIn("What does alias refer to?", system_prompt)
+        self.assertNotIn("PROTECTED_ANSWER_EXPLANATION", system_prompt)
+        self.assertNotIn("correct_index", system_prompt)
+
 
 class APIStreamCancellationTests(APIFixture, unittest.IsolatedAsyncioTestCase):
     async def test_cancelling_partial_asgi_stream_persists_neither_message(self):
