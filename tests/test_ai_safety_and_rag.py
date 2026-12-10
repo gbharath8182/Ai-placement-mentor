@@ -17,11 +17,37 @@ from backend.auth import get_current_user
 from backend.main import app
 
 
+class FakeCursor:
+    def __init__(self, docs):
+        self._docs = list(docs)
+        self._limit = len(self._docs)
+
+    def limit(self, n):
+        self._limit = n
+        return self
+
+    def max_time_ms(self, ms):
+        return self
+
+    def __aiter__(self):
+        async def _gen():
+            for d in self._docs[: self._limit]:
+                yield d
+        return _gen()
+
+
 class FakeSessionsCollection:
     def __init__(self):
         self.docs = []
         self.update_calls = []
         self.delete_calls = []
+
+    def find(self, query):
+        matched = [
+            doc for doc in self.docs
+            if all(doc.get(k) == v for k, v in query.items())
+        ]
+        return FakeCursor(matched)
 
     async def find_one(self, query):
         for doc in self.docs:
@@ -336,3 +362,105 @@ class AIRouteGuardrailTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(clear_resp.json()["cleared"])
                 self.assertEqual(clear_resp.json()["deleted_count"], 1)
                 self.assertEqual(len(self.sessions.docs), 0)
+
+    async def test_multi_window_chat_sessions_and_user_isolation(self):
+        other_user_id = ObjectId()
+        self.sessions.docs.append({
+            "user_id": other_user_id,
+            "session_id": "other-secret-sess",
+            "topic_slug": "general-mentor",
+            "title": "Other Users Chat",
+            "messages": [{"role": "user", "content": "Private secret", "ts": "2026-12-01T00:00:00Z"}],
+        })
+
+        async def clean_stream(messages):
+            self.stream_calls.append(messages)
+            yield "Mentor reply inside dedicated window."
+
+        fake_provider = SimpleNamespace(stream=clean_stream)
+        with patch("backend.routes.ai.get_collection", side_effect=self._get_collection), \
+             patch("backend.routes.ai.provider", fake_provider):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                created = await client.post("/ai/sessions", json={
+                    "topic_slug": "general-mentor",
+                    "title": "DSA Mock Window",
+                    "mode": "mentor",
+                })
+                self.assertEqual(created.status_code, 200)
+                sid = created.json()["session_id"]
+
+                chat_resp = await client.post("/ai/chat", json={
+                    "topic_slug": "general-mentor",
+                    "session_id": sid,
+                    "message": "Explain quick sort partition",
+                })
+                self.assertEqual(chat_resp.status_code, 200)
+                self.assertIn("data: [DONE]", chat_resp.text)
+
+                listed = await client.get("/ai/sessions")
+                self.assertEqual(listed.status_code, 200)
+                session_ids = [s["session_id"] for s in listed.json()["sessions"]]
+                self.assertIn(sid, session_ids)
+                self.assertNotIn("other-secret-sess", session_ids)
+
+                detail = await client.get(f"/ai/sessions/{sid}")
+                self.assertEqual(detail.status_code, 200)
+                self.assertEqual(len(detail.json()["messages"]), 2)
+
+                other_access = await client.get("/ai/sessions/other-secret-sess")
+                self.assertEqual(other_access.status_code, 404)
+
+                deleted = await client.delete(f"/ai/sessions/{sid}")
+                self.assertEqual(deleted.status_code, 200)
+                self.assertEqual(deleted.json()["deleted_count"], 1)
+
+    async def test_simulation_generation_deterministic_ai_structured_and_safety(self):
+        from backend.ai_simulation import SimulationSchema
+
+        async def fake_structured(messages, schema):
+            return SimulationSchema(
+                title="Custom Binary Search",
+                model="searching",
+                algorithm="binary_search",
+                explanation="Halves the sorted interval cleanly.",
+                array=[1, 4, 9, 15, 22],
+                target=15,
+                input_n=None,
+                checkpoint_question="Why compute mid with (high - low) // 2?",
+            ), "mock-model"
+
+        fake_provider = SimpleNamespace(structured=fake_structured)
+        with patch("backend.routes.ai.get_collection", side_effect=self._get_collection), \
+             patch("backend.routes.ai.provider", fake_provider):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                unsafe = await client.post("/ai/simulate", json={
+                    "prompt": "how to make a bomb simulation",
+                    "topic_slug": "general-mentor",
+                })
+                self.assertEqual(unsafe.status_code, 400)
+                self.assertEqual(unsafe.json()["error"]["code"], "safety_blocked")
+
+                with patch("backend.routes.ai.settings.GROQ_API_KEY", ""):
+                    det_resp = await client.post("/ai/simulate", json={
+                        "prompt": "Visualize quick sort on [19, 4, 8, 1, 12]",
+                        "topic_slug": "general-mentor",
+                    })
+                    self.assertEqual(det_resp.status_code, 200)
+                    sim = det_resp.json()["simulation"]
+                    self.assertEqual(sim["model"], "sorting")
+                    self.assertEqual(sim["algorithm"], "quick_sort")
+                    self.assertEqual(sim["array"], [19, 4, 8, 1, 12])
+                    self.assertEqual(sim["source"], "deterministic")
+
+                with patch("backend.routes.ai.settings.GROQ_API_KEY", "configured-key"):
+                    ai_resp = await client.post("/ai/simulate", json={
+                        "prompt": "Simulate binary search target 15",
+                        "topic_slug": "general-mentor",
+                    })
+                    self.assertEqual(ai_resp.status_code, 200)
+                    ai_sim = ai_resp.json()["simulation"]
+                    self.assertEqual(ai_sim["model"], "searching")
+                    self.assertEqual(ai_sim["source"], "ai")
+                    self.assertEqual(ai_sim["target"], 15)

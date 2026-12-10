@@ -5,7 +5,7 @@ import pytest
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
-WORKSPACE_PAGES = ("dashboard", "roadmap", "analytics", "profile", "playground", "mock-interview", "resume", "aptitude", "cheatsheets", "topic")
+WORKSPACE_PAGES = ("dashboard", "mentor", "roadmap", "analytics", "profile", "playground", "mock-interview", "resume", "aptitude", "cheatsheets", "topic")
 AUTH_PAGES = ("login", "signup", "forgot-password", "reset-password")
 
 

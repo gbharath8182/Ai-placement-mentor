@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Mentor &amp; Simulation Studio | AI Placement Mentor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/app-shell.js" defer></script>
+    <script>
+(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();
+    </script>
+</head>
+<body class="mentor-page">
+    <nav class="app-fallback-nav" aria-label="Primary">
+        <a href="/dashboard">AI Placement Mentor</a>
+        <a href="/learn">Curriculum</a>
+        <a href="/mentor">AI Mentor</a>
+        <a href="/playground">Code workspace</a>
+    </nav>
+
+    <main class="mentor-workspace" id="mentor-workspace">
+        <!-- Left Panel: All Chat Windows & History -->
+        <aside class="mentor-sessions-pane glass-panel" id="mentor-sessions-pane" aria-label="Saved chat windows">
+            <div class="mentor-pane-head">
+                <h2 class="mentor-pane-title">Chat Windows</h2>
+                <button type="button" class="btn-primary mentor-new-btn" id="mentor-new-chat-btn">+ New Chat</button>
+            </div>
+            <div class="mentor-context-picker">
+                <label for="mentor-topic-select" class="sr-only">Study topic context</label>
+                <select id="mentor-topic-select" class="form-select">
+                    <option value="general-mentor">General Placement Mentor</option>
+                </select>
+            </div>
+            <div class="mentor-search-wrap">
+                <label for="mentor-session-search" class="sr-only">Search chat history</label>
+                <input type="search" id="mentor-session-search" class="mentor-search-input" placeholder="Search saved chats…" autocomplete="off">
+            </div>
+            <div class="mentor-session-list" id="mentor-session-list" role="list" aria-live="polite">
+                <p class="mentor-muted">Loading your saved chats…</p>
+            </div>
+        </aside>
+
+        <!-- Center Panel: Full-Window AI Chatbot -->
+        <section class="mentor-chat-pane glass-panel" id="mentor-chat-pane" aria-label="Full-window AI mentor chat">
+            <header class="mentor-chat-header">
+                <div class="mentor-chat-heading">
+                    <button type="button" class="btn-chip mentor-mobile-only" id="mentor-history-toggle-btn">Chats</button>
+                    <div>
+                        <h1 class="mentor-chat-title" id="mentor-chat-title">General Placement Mentor</h1>
+                        <span class="mentor-chat-meta" id="mentor-chat-topic">Cross-curriculum RAG + Safety Guardrails active</span>
+                    </div>
+                </div>
+                <div class="mentor-header-actions">
+                    <button type="button" class="btn-chip" id="mentor-code-toggle-btn">Attach Code</button>
+                    <button type="button" class="btn-chip" id="mentor-export-btn">Export Chat</button>
+                    <button type="button" class="btn-chip" id="mentor-sim-toggle-btn">Simulation Studio</button>
+                </div>
+            </header>
+
+            <div class="ai-actions-bar mentor-chips-bar">
+                <button type="button" class="btn-chip" id="mentor-chip-explain">Explain Simply</button>
+                <button type="button" class="btn-chip" id="mentor-chip-compare">Compare Tradeoffs</button>
+                <button type="button" class="btn-chip" id="mentor-chip-interview">Interview Mock</button>
+                <button type="button" class="btn-chip" id="mentor-chip-debug">Debug My Code</button>
+                <button type="button" class="btn-chip" id="mentor-chip-simulate">Generate Simulation</button>
+            </div>
+
+            <div class="mentor-code-drawer" id="mentor-code-panel" hidden>
+                <div class="mentor-code-row">
+                    <label for="mentor-code-lang">Language:</label>
+                    <select id="mentor-code-lang" class="form-select" style="width: 140px; padding: 4px 24px 4px 8px;">
+                        <option value="python">Python</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="cpp">C++</option>
+                        <option value="c">C</option>
+                        <option value="java">Java</option>
+                    </select>
+                </div>
+                <label for="mentor-code-input" class="sr-only">Optional code snippet for tutoring</label>
+                <textarea id="mentor-code-input" class="mentor-code-textarea" rows="5" placeholder="Paste code or traceback to analyze with your question…"></textarea>
+            </div>
+
+            <div class="ai-chat-logs mentor-messages" id="mentor-messages" role="log" aria-label="Full conversation history" aria-live="polite"></div>
+
+            <div class="ai-chat-input-area mentor-input-area">
+                <form id="mentor-form" class="mentor-form">
+                    <div class="chat-input-wrapper">
+                        <label for="mentor-input" class="sr-only">Ask AI Placement Mentor</label>
+                        <input type="text" id="mentor-input" class="chat-input" placeholder="Ask about Python, DSA, debugging, complexity, or request a visual simulation…" autocomplete="off" required>
+                        <button type="button" class="btn-chip" id="mentor-stop-btn" hidden>Stop</button>
+                        <button type="submit" class="btn-primary mentor-send-btn" id="mentor-send-btn">Send</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Right Panel: Linked Interactive Simulation Studio -->
+        <aside class="mentor-sim-pane glass-panel" id="mentor-sim-pane" aria-label="Interactive simulation studio">
+            <div class="mentor-pane-head">
+                <h2 class="mentor-pane-title">Simulation Studio</h2>
+            </div>
+            <div class="mentor-sim-controls">
+                <div class="mentor-sim-row">
+                    <label for="mentor-sim-preset" class="sr-only">Simulation preset</label>
+                    <select id="mentor-sim-preset" class="form-select">
+                        <option value="sorting:quick_sort">Quick Sort Partition</option>
+                        <option value="sorting:merge_sort">Merge Sort Divide &amp; Conquer</option>
+                        <option value="sorting:bubble_sort">Bubble Sort Passes</option>
+                        <option value="sorting:insertion_sort">Insertion Sort Shifts</option>
+                        <option value="searching:binary_search">Binary Search Pointers</option>
+                        <option value="searching:two_sum_sorted">Two-Pointer Pair Sum</option>
+                        <option value="recursion:factorial">Recursion Stack (Factorial)</option>
+                        <option value="recursion:fibonacci">Recursion Tree (Fibonacci)</option>
+                        <option value="data_structure:bst">Binary Search Tree (BST)</option>
+                        <option value="data_structure:stack">Stack (LIFO)</option>
+                        <option value="data_structure:queue">Queue (FIFO)</option>
+                        <option value="graph:bfs">Graph BFS Traversal</option>
+                        <option value="graph:dfs">Graph DFS Traversal</option>
+                    </select>
+                    <button type="button" class="btn-secondary" id="mentor-sim-preset-btn">Load</button>
+                </div>
+                <form id="mentor-sim-form" class="mentor-sim-row">
+                    <label for="mentor-sim-prompt" class="sr-only">Generate custom AI simulation</label>
+                    <input type="text" id="mentor-sim-prompt" class="mentor-search-input" placeholder="e.g. Simulate binary search on [3, 8, 12, 19, 25] target 19">
+                    <button type="submit" class="btn-primary" id="mentor-sim-generate-btn">AI Simulate</button>
+                </form>
+            </div>
+            <div id="mentor-sim-stage" class="mentor-sim-stage"></div>
+        </aside>
+    </main>
+
+    <script src="/static/js/activity.js"></script>
+    <script src="/static/js/theme.js"></script>
+    <script src="/static/js/simulations.js"></script>
+    <script src="/static/js/mentor.js"></script>
+</body>
+</html>

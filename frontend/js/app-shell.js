@@ -1,6 +1,6 @@
 (function () {
     const groups = [
-        ['Workspace', [['Dashboard', '/dashboard'], ['Learning paths', '/roadmap'], ['Analytics', '/analytics']]],
+        ['Workspace', [['Dashboard', '/dashboard'], ['AI Mentor', '/mentor'], ['Learning paths', '/roadmap'], ['Analytics', '/analytics']]],
         ['Study', [['Curriculum', '/learn'], ['Code workspace', '/playground'], ['Reference library', '/cheatsheets'], ['Aptitude practice', '/aptitude']]],
         ['Career', [['Mock interviews', '/mock-interview'], ['Resume studio', '/resume']]],
     ];

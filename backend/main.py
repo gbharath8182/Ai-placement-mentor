@@ -78,6 +78,11 @@ async def readiness():
 async def mock_interview_page():
     return FileResponse("frontend/mock-interview.html")
 
+
+@app.get("/mentor")
+async def mentor_page():
+    return FileResponse("frontend/mentor.html")
+
 # Ensure the frontend directory and subdirectories exist
 os.makedirs("frontend/css", exist_ok=True)
 os.makedirs("frontend/js", exist_ok=True)

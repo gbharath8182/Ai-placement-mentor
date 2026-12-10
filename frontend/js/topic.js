@@ -453,13 +453,36 @@ async function runCodeSubmission() {
     if (outputPanel) outputPanel.style.display = "block";
     button.disabled = true;
     button.textContent = "Running…";
-    container.textContent = "Checking stored test cases in the remote sandbox…";
+    const lang = document.getElementById("lang-select").value;
+    const code = document.getElementById("editor").value;
+    container.textContent = "Running stored test cases…";
     try {
-        const response = await authFetch(`/practice/${currentProblemId}/submit`, { method: "POST", body: { language: document.getElementById("lang-select").value, code: document.getElementById("editor").value } });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Execution is unavailable. Please retry.");
+        let payload = null;
+        let usedBrowserPreview = false;
+        const response = await authFetch(`/practice/${currentProblemId}/submit`, { method: "POST", body: { language: lang, code } });
+        if (response.ok) {
+            payload = await response.json();
+        } else {
+            const errPayload = await response.json().catch(() => ({}));
+            const currentProblem = (Array.isArray(topicProblems) ? topicProblems : []).find(p => String(p.id) === String(currentProblemId));
+            if (response.status === 503 && window.BrowserCodeRunner?.supports(lang) && Array.isArray(currentProblem?.test_cases) && currentProblem.test_cases.length) {
+                usedBrowserPreview = true;
+                payload = await window.BrowserCodeRunner.run(lang, code, currentProblem.test_cases, status => {
+                    container.textContent = status;
+                });
+            } else {
+                throw new Error(typeof errPayload.detail === "string" ? errPayload.detail : "Execution is unavailable. Please retry.");
+            }
+        }
         lastTestSummary = summarizeResults(payload.results || []);
-        document.getElementById("compiler-status-title").textContent = payload.overall_passed ? "All test cases passed" : "Review failed cases";
+        const statusTitle = document.getElementById("compiler-status-title");
+        if (usedBrowserPreview) {
+            statusTitle.textContent = payload.overall_passed
+                ? "All test cases passed · browser sandbox preview"
+                : "Review failed cases · browser sandbox preview";
+        } else {
+            statusTitle.textContent = payload.overall_passed ? "All test cases passed" : "Review failed cases";
+        }
         container.replaceChildren();
         payload.results.forEach((result, index) => {
             const item = document.createElement("div");
@@ -489,7 +512,9 @@ async function runCodeSubmission() {
             coachRow.appendChild(hintBtn);
             container.appendChild(coachRow);
         }
-        await refreshMastery();
+        if (!usedBrowserPreview) {
+            await refreshMastery();
+        }
         trackActivity("practice", 1, currentTopicSlug);
     } catch (error) {
         lastTestSummary = `Execution error: ${error.message}`;

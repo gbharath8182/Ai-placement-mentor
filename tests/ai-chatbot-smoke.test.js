@@ -166,9 +166,13 @@ test("formatTutorText escapes HTML, protects Python code comments from heading r
     assert.ok(html.includes("Line one<br>Line two"));
 });
 
-test("sidebar attaches Interview Prep and Clear controls and Clear calls DELETE /ai/history/{slug}", async () => {
+test("sidebar attaches Interview Prep, Simulate, Full Window and Clear controls and Clear calls DELETE /ai/history/{slug}", async () => {
     const { byId, actionsBar, sidebarHeader, fetchCalls } = loadSidebarSandbox({ slug: "python-functions" });
     assert.ok(actionsBar.children.some(node => node.id === "chip-interview-prep"));
+    assert.ok(actionsBar.children.some(node => node.id === "chip-simulate"));
+    const fullWinBtn = sidebarHeader.children.find(node => node.id === "ai-fullwindow-btn");
+    assert.ok(fullWinBtn);
+    assert.equal(fullWinBtn.href, "/mentor?topic=python-functions");
     const clearBtn = sidebarHeader.children.find(node => node.id === "ai-clear-btn");
     assert.ok(clearBtn);
 
@@ -180,4 +184,99 @@ test("sidebar attaches Interview Prep and Clear controls and Clear calls DELETE 
     assert.equal(delCall.url, "/ai/history/python-functions");
     assert.equal(byId["ai-chat-logs"].children.length, 1);
     assert.ok(byId["ai-chat-logs"].children[0].innerHTML.includes("Chat cleared."));
+});
+
+test("SimulationStudio generates accurate step sequences for all 5 educational models", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "frontend", "js", "simulations.js"), "utf8");
+    const ctx = { console, window: {} };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    const studio = ctx.window.SimulationStudio;
+    assert.ok(studio);
+
+    const sortSteps = studio.buildSortingSteps("quick_sort", [9, 2, 7, 1, 5]);
+    assert.ok(sortSteps.length >= 3);
+    assert.deepEqual(Array.from(sortSteps[sortSteps.length - 1].arr), [1, 2, 5, 7, 9]);
+
+    const searchSteps = studio.buildSearchingSteps("binary_search", [2, 5, 8, 12, 16, 23], 16);
+    assert.deepEqual(Array.from(searchSteps[searchSteps.length - 1].found), [4]);
+
+    const recSteps = studio.buildRecursionSteps("factorial", 4);
+    assert.ok(recSteps.some(step => step.frames.some(f => f.status === "base" && f.result === "1")));
+
+    const bstSteps = studio.buildDSSteps("bst", [40, 20, 60, 10]);
+    assert.equal(bstSteps[bstSteps.length - 1].tree.val, 40);
+    assert.equal(bstSteps[bstSteps.length - 1].tree.left.left.val, 10);
+
+    const bfsSteps = studio.buildGraphSteps("bfs");
+    assert.deepEqual(Array.from(bfsSteps[bfsSteps.length - 1].order), [0, 1, 2, 3, 4, 5, 6]);
+});
+
+test("playground falls back smoothly to BrowserCodeRunner when remote execution returns 503", async () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "frontend", "js", "playground.js"), "utf8");
+    const byId = {
+        "playground-editor": makeElement("playground-editor"),
+        "playground-lang-select": makeElement("playground-lang-select"),
+        "playground-theme-select": makeElement("playground-theme-select"),
+        "playground-reset-btn": makeElement("playground-reset-btn"),
+        "playground-clear-btn": makeElement("playground-clear-btn"),
+        "add-testcase-btn": makeElement("add-testcase-btn"),
+        "playground-run-btn": makeElement("playground-run-btn"),
+        "playground-status": makeElement("playground-status"),
+        "playground-console": makeElement("playground-console"),
+        "results-body": makeElement("results-body"),
+        "testcase-list": makeElement("testcase-list"),
+        "user-name": makeElement("user-name"),
+        "user-exp-badge": makeElement("user-exp-badge"),
+    };
+    byId["playground-theme-select"].value = "midnight";
+    const docListeners = {};
+    const activityCalls = [];
+    let runnerInvoked = false;
+    const ctx = {
+        console,
+        sessionStorage: { getItem: () => null, removeItem() {} },
+        getUser: () => ({ name: "Tester", profile: { experience_level: "fresher" } }),
+        trackActivity: (kind, delta) => activityCalls.push({ kind, delta }),
+        window: {
+            BrowserCodeRunner: {
+                supports: lang => lang === "python" || lang === "javascript",
+                run: async (lang, code, cases) => {
+                    runnerInvoked = true;
+                    return {
+                        overall_passed: true,
+                        runtime: "browser-python",
+                        results: cases.map((c, idx) => ({
+                            input: c.input,
+                            expected: c.expected_output,
+                            actual: c.expected_output,
+                            stderr: "",
+                            passed: true,
+                            test_case_index: idx,
+                        })),
+                    };
+                },
+            },
+        },
+        document: {
+            getElementById: id => byId[id] || null,
+            createElement: tag => makeElement(tag),
+            addEventListener: (evt, fn) => { (docListeners[evt] = docListeners[evt] || []).push(fn); },
+        },
+        authFetch: async () => ({
+            ok: false,
+            status: 503,
+            json: async () => ({ detail: "Remote execution is not configured" }),
+        }),
+    };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    await Promise.all((docListeners.DOMContentLoaded || []).map(fn => fn()));
+    await ctx.runAllTests();
+
+    assert.equal(runnerInvoked, true);
+    assert.ok(byId["playground-status"].textContent.includes("All tests passed"));
+    assert.ok(byId["playground-status"].textContent.includes("browser Python 3 sandbox"));
+    assert.equal(byId["results-body"].children.length, 2);
+    assert.equal(activityCalls.length, 1);
 });

@@ -3,6 +3,7 @@
     if (!trigger) return;
     const destinations = [
         ['Dashboard', '/dashboard', 'Your study queue and recent work'],
+        ['AI Mentor', '/mentor', 'Full-window tutor, chat history and interactive simulations'],
         ['Curriculum', '/learn', 'Public lessons and learning domains'],
         ['Learning paths', '/roadmap', 'Roadmaps and prerequisites'],
         ['Analytics', '/analytics', 'Activity and learning progress'],

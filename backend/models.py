@@ -107,6 +107,8 @@ class AIChatRequest(BaseModel):
     language: Optional[Literal["python", "javascript", "cpp", "c", "java"]] = None
     test_summary: Optional[str] = Field(default=None, max_length=4000)
     socratic: bool = False
+    session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    title: Optional[str] = Field(default=None, max_length=120)
 
     @field_validator("code")
     @classmethod
@@ -125,6 +127,19 @@ class AIChatRequest(BaseModel):
 class AIExplainRequest(BaseModel):
     topic_slug: TopicSlug
     level: Literal["fresher", "intermediate", "experienced"]
+
+
+class AISessionCreateRequest(BaseModel):
+    topic_slug: TopicSlug = "general-mentor"
+    title: str = Field(default="New Mentor Chat", min_length=1, max_length=120)
+    mode: Literal["mentor", "lesson", "simulation", "interview"] = "mentor"
+
+
+class AISimulateRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    topic_slug: TopicSlug = "general-mentor"
+    model_hint: Optional[Literal["sorting", "searching", "recursion", "data_structure", "graph"]] = None
+    session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]{1,64}$")
 
 # Practice Schemas
 class TestCase(BaseModel):

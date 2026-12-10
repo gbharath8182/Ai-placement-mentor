@@ -23,7 +23,7 @@
     <main class="dashboard-container" style="max-width: 1300px; margin-top: 30px;">
         <header class="dashboard-hero" style="margin-bottom: 25px;">
             <h1 class="dashboard-title">Code workspace</h1>
-            <p class="dashboard-subtitle">Code runs in a remote isolated sandbox. Execution requires configured service. Write Python, JavaScript, C++, C, or Java, define test cases, and review the results.</p>
+            <p class="dashboard-subtitle">Python 3 and JavaScript run directly in your browser sandbox. Remote sandbox (PISTON_EXECUTE_URL) enables C++, C, Java, and server grading.</p>
         </header>
 
         <div class="playground-workspace">
@@ -48,7 +48,7 @@
                             <option value="paper">Paper</option>
                         </select>
                     </div>
-                    <span id="playground-status" role="status" aria-live="polite" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Ready</span>
+                    <span id="playground-status" role="status" aria-live="polite" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Ready · Browser Python/JS sandbox</span>
                 </div>
 
                 <div style="flex: 1; display: flex; flex-direction: column;">
@@ -92,6 +92,7 @@ print(f"Squares list: {x}")
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/code-editor.js"></script>
+    <script src="/static/js/code-runner.js"></script>
     <script src="/static/js/playground.js"></script>
 </body>
 </html>

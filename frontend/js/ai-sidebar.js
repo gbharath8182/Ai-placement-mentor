@@ -53,7 +53,32 @@ document.addEventListener("DOMContentLoaded", () => {
         actionsBar.appendChild(interviewChip);
     }
     interviewChip?.addEventListener("click", () => sendUserMessage("Give me 2 realistic placement interview follow-up questions and edge cases for the selected lesson section."));
+    let simulateChip = document.getElementById("chip-simulate");
+    if (!simulateChip && actionsBar && typeof document.createElement === "function") {
+        simulateChip = document.createElement("button");
+        simulateChip.type = "button";
+        simulateChip.id = "chip-simulate";
+        simulateChip.className = "btn-chip";
+        simulateChip.textContent = "Simulate";
+        simulateChip.title = "Open visual algorithm simulation studio for this topic";
+        actionsBar.appendChild(simulateChip);
+    }
+    simulateChip?.addEventListener("click", () => {
+        const slug = typeof currentTopicSlug === "string" && currentTopicSlug ? currentTopicSlug : "general-mentor";
+        window.location.href = `/mentor?topic=${encodeURIComponent(slug)}&mode=simulate`;
+    });
     const sidebarHeader = typeof document.querySelector === "function" ? document.querySelector(".ai-sidebar-header") : null;
+    let fullWindowBtn = document.getElementById("ai-fullwindow-btn");
+    if (!fullWindowBtn && sidebarHeader && typeof document.createElement === "function") {
+        fullWindowBtn = document.createElement("a");
+        fullWindowBtn.id = "ai-fullwindow-btn";
+        fullWindowBtn.className = "btn-chip ai-fullwindow-btn";
+        fullWindowBtn.textContent = "Full Window";
+        fullWindowBtn.title = "Open AI Mentor in full window with saved chats & simulator";
+        const slug = typeof currentTopicSlug === "string" && currentTopicSlug ? currentTopicSlug : "general-mentor";
+        fullWindowBtn.href = `/mentor?topic=${encodeURIComponent(slug)}`;
+        sidebarHeader.appendChild(fullWindowBtn);
+    }
     let clearButton = document.getElementById("ai-clear-btn");
     if (!clearButton && sidebarHeader && typeof document.createElement === "function") {
         clearButton = document.createElement("button");

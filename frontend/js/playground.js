@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const theme = document.getElementById("playground-theme-select");
     language.value = currentLang;
     editor.value = cachedCode[currentLang];
+    setStatus(currentLang === "python" || currentLang === "javascript" ? "Ready · Browser sandbox" : "Ready · Remote sandbox");
     renderTestCases();
     applyEditorTheme(theme.value);
     if (typeof window.enhanceCodeEditor === "function") {
@@ -48,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentLang = event.target.value;
         editor.value = cachedCode[currentLang] ?? templates[currentLang] ?? "";
         editorControl?.refresh();
-        setStatus("Ready for remote execution");
+        setStatus(currentLang === "python" || currentLang === "javascript" ? "Ready · Browser sandbox" : "Ready · Remote sandbox");
     });
     theme.addEventListener("change", event => applyEditorTheme(event.target.value));
     document.getElementById("playground-reset-btn").addEventListener("click", async () => {
@@ -109,15 +110,33 @@ async function runAllTests() {
     const button = document.getElementById("playground-run-btn");
     if (button.disabled) return;
     button.disabled = true;
-    setStatus("Running in the remote sandbox…");
+    const code = document.getElementById("playground-editor").value;
+    setStatus("Running tests…");
     document.getElementById("playground-console").textContent = "";
     try {
-        const response = await authFetch("/practice/run", { method: "POST", body: { language: currentLang, code: document.getElementById("playground-editor").value, test_cases: testCases } });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Execution is unavailable. Please retry.");
+        let payload = null;
+        let usedBrowserSandbox = false;
+        const response = await authFetch("/practice/run", { method: "POST", body: { language: currentLang, code, test_cases: testCases } });
+        if (response.ok) {
+            payload = await response.json();
+        } else {
+            const errPayload = await response.json().catch(() => ({}));
+            if (response.status === 503 && window.BrowserCodeRunner?.supports(currentLang)) {
+                usedBrowserSandbox = true;
+                payload = await window.BrowserCodeRunner.run(currentLang, code, testCases, setStatus);
+            } else if (response.status === 503) {
+                throw new Error("C++/C/Java require a configured remote sandbox (PISTON_EXECUTE_URL). Python 3 and JavaScript run directly in your browser.");
+            } else {
+                throw new Error(typeof errPayload.detail === "string" ? errPayload.detail : "Execution is unavailable. Please retry.");
+            }
+        }
         renderResults(payload.results);
-        document.getElementById("playground-console").textContent = payload.results.map((result, index) => `Case ${index + 1}: ${result.actual || result.stderr || "[no output]"}`).join("\n\n");
-        setStatus(payload.results.every(result => result.passed) ? "All tests passed · exploratory practice" : "Review failed cases");
+        document.getElementById("playground-console").textContent = payload.results.map((result, index) => {
+            const detail = result.actual && result.stderr ? `${result.actual}\n${result.stderr}` : (result.actual || result.stderr || "[no output]");
+            return `Case ${index + 1}: ${detail}`;
+        }).join("\n\n");
+        const suffix = usedBrowserSandbox ? ` · browser ${currentLang === "python" ? "Python 3" : "JS"} sandbox` : " · exploratory practice";
+        setStatus((payload.results.every(result => result.passed) ? "All tests passed" : "Review failed cases") + suffix);
         trackActivity("playground", 1);
     } catch (error) { setStatus(error.message); }
     finally { button.disabled = false; }

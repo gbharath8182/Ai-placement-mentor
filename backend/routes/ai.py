@@ -1,24 +1,46 @@
 import json
 import logging
+import re
+import uuid
 from datetime import datetime, timezone
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi.responses import JSONResponse, StreamingResponse
 from pymongo.errors import PyMongoError
 
-from fastapi.responses import JSONResponse
 from backend.ai_provider import AIProviderError, provider
 from backend.ai_retrieval import retrieve_relevant_context
 from backend.ai_safety import OutputSafetyGuard, check_input_safety
+from backend.ai_simulation import SUPPORTED_ALGORITHMS, SimulationSchema, build_fallback_simulation, normalize_simulation_spec
 from backend.auth import get_current_user
 from backend.database import get_collection
-from backend.models import AIRecommendRequest, AIChatRequest, AIExplainRequest
+from backend.models import AIRecommendRequest, AIChatRequest, AIExplainRequest, AISessionCreateRequest, AISimulateRequest
 from backend.config import settings
 from backend.mastery import load_topic, mastery_key, summarize_mastery
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 logger = logging.getLogger(__name__)
+SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_:-]{1,160}$")
+
+GENERAL_MENTOR_TOPIC = {
+    "id": "general-mentor",
+    "slug": "general-mentor",
+    "domain_slug": "general",
+    "title": "AI Placement Mentor",
+    "difficulty": "all",
+    "prerequisites": [],
+    "subtopics": [],
+    "content_blocks": [
+        {
+            "type": "text",
+            "value": (
+                "Full-curriculum placement mentoring across Python foundations, data structures, "
+                "algorithms, OOP, DBMS, operating systems, complexity analysis, and interview prep."
+            ),
+        }
+    ],
+}
 
 
 def topic_learning_context(topic, subtopic_title=None):
@@ -39,10 +61,37 @@ def topic_learning_context(topic, subtopic_title=None):
 
 
 async def find_topic(slug):
+    if slug == "general-mentor":
+        return GENERAL_MENTOR_TOPIC
     topic = await load_topic(slug)
     if not topic:
         raise HTTPException(status_code=404, detail="Topic not found")
     return topic
+
+
+def _humanize_slug(slug: str) -> str:
+    if not slug or slug == "general-mentor":
+        return "General Placement Mentor"
+    return " ".join(part.capitalize() for part in slug.split("-") if part)[:80]
+
+
+def _serialize_session_summary(doc: dict) -> dict:
+    messages = doc.get("messages") or []
+    last_msg = messages[-1] if messages else {}
+    raw_ts = doc.get("updated_at") or last_msg.get("ts")
+    updated_iso = raw_ts.isoformat() if hasattr(raw_ts, "isoformat") else str(raw_ts or "")
+    topic_slug = str(doc.get("topic_slug") or "general-mentor")
+    sid = doc.get("session_id") or f"topic:{topic_slug}"
+    return {
+        "session_id": sid,
+        "topic_slug": topic_slug,
+        "title": str(doc.get("title") or _humanize_slug(topic_slug))[:120],
+        "mode": str(doc.get("mode") or ("mentor" if doc.get("session_id") else "lesson")),
+        "message_count": len(messages),
+        "preview": str(last_msg.get("content") or "")[:140],
+        "updated_at": updated_iso,
+        "sort_key": updated_iso,
+    }
 
 
 async def _learner_mastery_context(user_id: str, topic: dict) -> str:
@@ -134,6 +183,154 @@ async def clear_chat_history(topic_slug: str, current_user: dict = Depends(get_c
         raise HTTPException(status_code=503, detail="Chat history service unavailable. Please retry shortly.")
 
 
+def _session_query_for_id(user_id: str, session_id: str) -> dict:
+    if not SESSION_ID_RE.fullmatch(session_id or ""):
+        raise HTTPException(status_code=422, detail="Invalid session identifier")
+    owner = ObjectId(user_id)
+    if session_id.startswith("topic:"):
+        slug = session_id[6:]
+        if not slug:
+            raise HTTPException(status_code=422, detail="Invalid topic session identifier")
+        return {"user_id": owner, "topic_slug": slug}
+    return {"user_id": owner, "session_id": session_id}
+
+
+@router.get("/sessions")
+async def list_chat_sessions(current_user: dict = Depends(get_current_user)):
+    sessions = get_collection("chat_sessions")
+    try:
+        cursor = sessions.find({"user_id": ObjectId(current_user["id"])}).limit(100).max_time_ms(3000)
+        items = [_serialize_session_summary(doc) async for doc in cursor]
+    except PyMongoError:
+        logger.warning("chat_sessions_list_failed")
+        raise HTTPException(status_code=503, detail="Chat history service unavailable. Please retry shortly.")
+    items.sort(key=lambda item: item.get("sort_key", ""), reverse=True)
+    for item in items:
+        item.pop("sort_key", None)
+    return {"sessions": items}
+
+
+@router.post("/sessions")
+async def create_chat_session(req: AISessionCreateRequest, current_user: dict = Depends(get_current_user)):
+    safety = check_input_safety(req.title)
+    if not safety.allowed:
+        return JSONResponse(
+            status_code=400,
+            content={"detail": safety.reason, "error": {"code": "safety_blocked", "message": safety.reason, "retryable": False}},
+        )
+    topic = await find_topic(req.topic_slug)
+    session_id = uuid.uuid4().hex[:16]
+    now = datetime.now(timezone.utc)
+    sessions = get_collection("chat_sessions")
+    title = req.title.strip()
+    if title == "New Mentor Chat" and topic.get("slug") != "general-mentor":
+        title = topic["title"]
+    query = {"user_id": ObjectId(current_user["id"]), "session_id": session_id}
+    try:
+        await sessions.update_one(
+            query,
+            {"$set": {
+                "topic_slug": topic["slug"],
+                "title": title,
+                "mode": req.mode,
+                "messages": [],
+                "updated_at": now,
+            }},
+            upsert=True,
+        )
+    except PyMongoError:
+        logger.warning("chat_session_create_failed")
+        raise HTTPException(status_code=503, detail="Chat history service unavailable. Please retry shortly.")
+    return {
+        "session_id": session_id,
+        "topic_slug": topic["slug"],
+        "title": title,
+        "mode": req.mode,
+        "message_count": 0,
+        "preview": "",
+        "updated_at": now.isoformat(),
+    }
+
+
+@router.get("/sessions/{session_id}")
+async def get_chat_session(
+    session_id: str = Path(min_length=1, max_length=160),
+    current_user: dict = Depends(get_current_user),
+):
+    query = _session_query_for_id(current_user["id"], session_id)
+    try:
+        doc = await get_collection("chat_sessions").find_one(query)
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Chat history service unavailable. Please retry shortly.")
+    if not doc:
+        raise HTTPException(status_code=404, detail="Chat session not found")
+    summary = _serialize_session_summary(doc)
+    summary.pop("sort_key", None)
+    summary["messages"] = [
+        {
+            "role": m.get("role"),
+            "content": m.get("content", ""),
+            "ts": m["ts"].isoformat() if hasattr(m.get("ts"), "isoformat") else str(m.get("ts") or ""),
+        }
+        for m in (doc.get("messages") or [])[-40:]
+    ]
+    return summary
+
+
+@router.delete("/sessions/{session_id}")
+async def delete_chat_session(
+    session_id: str = Path(min_length=1, max_length=160),
+    current_user: dict = Depends(get_current_user),
+):
+    query = _session_query_for_id(current_user["id"], session_id)
+    sessions = get_collection("chat_sessions")
+    try:
+        if hasattr(sessions, "delete_one"):
+            result = await sessions.delete_one(query)
+            return {"deleted": True, "deleted_count": getattr(result, "deleted_count", 0)}
+        await sessions.update_one(query, {"$set": {"messages": []}}, upsert=False)
+        return {"deleted": True, "deleted_count": 0}
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Chat history service unavailable. Please retry shortly.")
+
+
+@router.post("/simulate")
+async def generate_simulation(req: AISimulateRequest, current_user: dict = Depends(get_current_user)):
+    safety = check_input_safety(req.prompt)
+    if not safety.allowed:
+        return JSONResponse(
+            status_code=400,
+            content={"detail": safety.reason, "error": {"code": "safety_blocked", "message": safety.reason, "retryable": False}},
+        )
+    topic = await find_topic(req.topic_slug)
+    fallback = build_fallback_simulation(req.prompt, model_hint=req.model_hint)
+    if not getattr(settings, "GROQ_API_KEY", ""):
+        return {"simulation": fallback}
+
+    schema_prompt = (
+        f"You are an educational algorithm simulation generator for {topic['title']}.\n"
+        f"Supported models & algorithms: {json.dumps(SUPPORTED_ALGORITHMS)}.\n"
+        "Return a compact JSON object matching: "
+        '{"title": str, "model": "sorting|searching|recursion|data_structure|graph", '
+        '"algorithm": str, "explanation": str, "array": [int], "target": int|null, '
+        '"input_n": int|null, "checkpoint_question": str}. '
+        "Keep array length between 4 and 10 integers, input_n between 2 and 5, and explanation under 4 sentences."
+    )
+    try:
+        validated, _model_used = await provider.structured(
+            [
+                {"role": "system", "content": schema_prompt},
+                {"role": "user", "content": req.prompt},
+            ],
+            SimulationSchema,
+        )
+        raw_spec = validated.model_dump()
+        spec = normalize_simulation_spec(raw_spec, req.prompt, model_hint=req.model_hint)
+        return {"simulation": spec}
+    except (AIProviderError, ValueError, TypeError, AttributeError):
+        return {"simulation": fallback}
+
+
 @router.post("/chat")
 async def chat_topic(req: AIChatRequest, current_user: dict = Depends(get_current_user)):
     topic = await find_topic(req.topic_slug)
@@ -158,7 +355,11 @@ async def chat_topic(req: AIChatRequest, current_user: dict = Depends(get_curren
         )
 
     sessions = get_collection("chat_sessions")
-    query = {"user_id": ObjectId(current_user["id"]), "topic_slug": req.topic_slug}
+    session_id = getattr(req, "session_id", None)
+    if session_id:
+        query = {"user_id": ObjectId(current_user["id"]), "session_id": session_id}
+    else:
+        query = {"user_id": ObjectId(current_user["id"]), "topic_slug": req.topic_slug}
     session = await sessions.find_one(query)
     history = [{"role": message["role"], "content": message["content"][:6000]} for message in (session or {}).get("messages", [])[-10:] if message.get("role") in {"user", "assistant"}]
     mastery_context = await _learner_mastery_context(current_user["id"], topic)
@@ -238,10 +439,21 @@ async def chat_topic(req: AIChatRequest, current_user: dict = Depends(get_curren
                 yield f"data: {json.dumps({'choices': [{'delta': {'content': tail_chunk}}]})}\n\n".encode()
             if full_response:
                 now = datetime.now(timezone.utc)
-                await sessions.update_one(query, {"$push": {"messages": {"$each": [
-                    {"role": "user", "content": req.message, "ts": now},
-                    {"role": "assistant", "content": full_response, "ts": now},
-                ], "$slice": -40}}}, upsert=True)
+                update_ops = {
+                    "$push": {"messages": {"$each": [
+                        {"role": "user", "content": req.message, "ts": now},
+                        {"role": "assistant", "content": full_response, "ts": now},
+                    ], "$slice": -40}},
+                }
+                if session_id:
+                    meta_set = {"topic_slug": topic["slug"], "updated_at": now}
+                    req_title = getattr(req, "title", None)
+                    if req_title and str(req_title).strip():
+                        meta_set["title"] = str(req_title).strip()[:120]
+                    elif not (session or {}).get("title") or (session or {}).get("title") == "New Mentor Chat":
+                        meta_set["title"] = req.message.strip().splitlines()[0][:64]
+                    update_ops["$set"] = meta_set
+                await sessions.update_one(query, update_ops, upsert=True)
             yield b"data: [DONE]\n\n"
         except AIProviderError as error:
             yield f"data: {json.dumps({'error': error.public()})}\n\n".encode()
