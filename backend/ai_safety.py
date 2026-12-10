@@ -210,6 +210,10 @@ def _strip_accents(text: str) -> str:
     return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 
+def _collapse_article_spaced_word(match: re.Match[str]) -> str:
+    return match.group(1) + " " + re.sub(r"[\s._*\-]+", "", match.group(2))
+
+
 def normalize_for_safety(text: str) -> str:
     """Normalize Unicode, invisible characters, spaced letters, and common mask symbols."""
     cleaned = unicodedata.normalize("NFKC", text or "")
@@ -217,7 +221,7 @@ def normalize_for_safety(text: str) -> str:
     cleaned = _strip_accents(cleaned).lower()
     cleaned = re.sub(
         r"(?<![a-z0-9])(a|i)\s+([a-z](?:[\s._*\-]+[a-z]){2,})(?![a-z0-9])",
-        lambda m: f"{m.group(1)} {re.sub(r'[\s._*\-]+', '', m.group(2))}",
+        _collapse_article_spaced_word,
         cleaned,
         flags=re.IGNORECASE,
     )

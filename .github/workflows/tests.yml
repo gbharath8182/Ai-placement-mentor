@@ -40,7 +40,7 @@ jobs:
         run: python -m pytest tests
       - name: Frontend behavior smoke tests
         if: ${{ !cancelled() }}
-        run: node --test tests/frontend-smoke.test.js
+        run: node --test tests/frontend-smoke.test.js tests/ai-chatbot-smoke.test.js
       - name: JavaScript syntax checks
         if: ${{ !cancelled() }}
         shell: bash
@@ -50,6 +50,7 @@ jobs:
             node --check "$file"
           done < <(find frontend/js -type f -name '*.js' -print0)
           node --check tests/frontend-smoke.test.js
+          node --check tests/ai-chatbot-smoke.test.js
           node --check scripts/workspace_smoke.cjs
           node --check scripts/resume_smoke.cjs
           node --check scripts/spoken_smoke.cjs
