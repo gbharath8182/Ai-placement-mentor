@@ -42,6 +42,59 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("chip-explain-simply")?.addEventListener("click", () => runExplainEndpoint("fresher", "Explain Simply"));
     document.getElementById("chip-deep-dive")?.addEventListener("click", () => runExplainEndpoint("experienced", "Deeper Dive"));
     document.getElementById("chip-quiz")?.addEventListener("click", () => sendUserMessage("Quiz me on the selected lesson section. Ask one question and wait for my answer."));
+    const actionsBar = typeof document.querySelector === "function" ? document.querySelector(".ai-actions-bar") : null;
+    let interviewChip = document.getElementById("chip-interview-prep");
+    if (!interviewChip && actionsBar && typeof document.createElement === "function") {
+        interviewChip = document.createElement("button");
+        interviewChip.type = "button";
+        interviewChip.id = "chip-interview-prep";
+        interviewChip.className = "btn-chip";
+        interviewChip.textContent = "Interview Prep";
+        actionsBar.appendChild(interviewChip);
+    }
+    interviewChip?.addEventListener("click", () => sendUserMessage("Give me 2 realistic placement interview follow-up questions and edge cases for the selected lesson section."));
+    const sidebarHeader = typeof document.querySelector === "function" ? document.querySelector(".ai-sidebar-header") : null;
+    let clearButton = document.getElementById("ai-clear-btn");
+    if (!clearButton && sidebarHeader && typeof document.createElement === "function") {
+        clearButton = document.createElement("button");
+        clearButton.type = "button";
+        clearButton.id = "ai-clear-btn";
+        clearButton.className = "btn-chip ai-clear-btn";
+        clearButton.textContent = "Clear";
+        clearButton.title = "Clear chat history for this lesson";
+        sidebarHeader.appendChild(clearButton);
+    }
+    clearButton?.addEventListener("click", async () => {
+        if (aiBusy) return;
+        const rawSlug = typeof currentTopicSlug === "string" && currentTopicSlug
+            ? currentTopicSlug
+            : (window.location?.pathname || "").split("/").pop();
+        let slug = rawSlug || "";
+        try {
+            slug = decodeURIComponent(slug);
+        } catch {
+            return;
+        }
+        if (!slug || typeof authFetch !== "function") return;
+        setAIBusy(true);
+        try {
+            const res = await authFetch(`/ai/history/${encodeURIComponent(slug)}`, { method: "DELETE" });
+            if (res.ok) {
+                const logs = document.getElementById("ai-chat-logs");
+                if (logs) {
+                    logs.replaceChildren();
+                    if (typeof document.createElement === "function") {
+                        const bubble = document.createElement("div");
+                        bubble.className = "chat-bubble bubble-assistant";
+                        bubble.innerHTML = formatTutorText("Chat cleared. Ask anything about this lesson whenever you are ready.");
+                        logs.appendChild(bubble);
+                    }
+                }
+            }
+        } finally {
+            setAIBusy(false);
+        }
+    });
     document.getElementById("chip-debug-code")?.addEventListener("click", () => {
         const context = typeof window.getTutorContext === "function" ? window.getTutorContext() : null;
         const prompt = context?.code?.trim()
@@ -79,9 +132,42 @@ function appendUserBubble(text) {
 }
 
 function formatTutorText(text) {
-    let escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    escaped = escaped.replace(/```[\w+-]*\n([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
-    return escaped.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+    let escaped = String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const codeBlocks = [];
+    escaped = escaped.replace(/```[\w+-]*\n([\s\S]*?)```/g, (_, code) => {
+        const token = `\u0000CODEBLOCK${codeBlocks.length}\u0000`;
+        codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
+        return token;
+    });
+    const formatInline = segment => segment
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    const lines = escaped.split("\n");
+    const rendered = [];
+    for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        const headingMatch = line.match(/^#{2,4}\s+(.+)$/);
+        if (headingMatch) {
+            rendered.push(`<div class="ai-subhead">${formatInline(headingMatch[1].trim())}</div>`);
+            continue;
+        }
+        const bulletMatch = line.match(/^(?:[-*]|\d+\.)\s+(.+)$/);
+        if (bulletMatch) {
+            rendered.push(`<div class="ai-bullet">&bull; ${formatInline(bulletMatch[1])}</div>`);
+            continue;
+        }
+        rendered.push(formatInline(line));
+    }
+    let out = "";
+    for (let i = 0; i < rendered.length; i += 1) {
+        const cur = rendered[i];
+        const prev = i > 0 ? rendered[i - 1] : null;
+        if (i > 0 && !cur.startsWith("<div ") && !prev.startsWith("<div ")) {
+            out += "<br>";
+        }
+        out += cur;
+    }
+    return out.replace(/\u0000CODEBLOCK(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
 }
 
 function createAssistantPlaceholder() {
@@ -120,7 +206,7 @@ function createAssistantPlaceholder() {
 }
 
 function safeAIError(payload) {
-    const allowed = new Set(["authentication", "model_unavailable", "rate_limit", "service", "timeout", "network", "invalid_request", "invalid_response", "not_configured", "database"]);
+    const allowed = new Set(["authentication", "model_unavailable", "rate_limit", "service", "timeout", "network", "invalid_request", "invalid_response", "not_configured", "database", "safety_blocked"]);
     const error = payload?.error;
     if (error && allowed.has(error.code) && typeof error.message === "string") return error;
     return { message: "The assistant is temporarily unavailable. Please retry shortly.", retryable: true };
