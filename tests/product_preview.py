@@ -69,6 +69,18 @@ def create_app():
     def streak():
         return {"current_streak": 3, "longest_streak": 5}
 
+    @app.get("/prep-plan")
+    def prep_plan():
+        return {"plan": None}
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        return FileResponse("frontend/manifest.webmanifest", media_type="application/manifest+json")
+
+    @app.get("/sw.js")
+    def sw():
+        return FileResponse("frontend/sw.js", media_type="application/javascript")
+
     @app.exception_handler(PyMongoError)
     async def database_error(request, error):
         return JSONResponse({"detail": "Database unavailable"}, status_code=503)

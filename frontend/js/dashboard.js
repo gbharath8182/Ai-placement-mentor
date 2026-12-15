@@ -29,8 +29,11 @@ async function loadPrepPlanSummary() {
     const el = document.getElementById('prep-plan-card-note');
     if (!el) return;
     try {
-        const res = await authFetch('/prep-plan');
-        if (!res.ok) return;
+        const res = await authFetch('/prep-plan', { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) {
+            await res.body?.cancel?.().catch(() => {});
+            return;
+        }
         const data = await res.json();
         const plan = data.plan;
         if (!plan) return;
