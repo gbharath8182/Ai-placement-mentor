@@ -484,6 +484,19 @@ async def answer(req: AnswerRequest, user: dict = Depends(get_current_user)):
                 raise ValueError("A continuing session requires a follow-up question")
             if not final_answer and self.next_question.casefold() in {question.casefold() for question in session["questions"]}:
                 raise ValueError("Do not repeat a question")
+            if not final_answer:
+                stop_words = {"about", "after", "also", "and", "are", "been", "built", "can", "did", "for", "from", "have", "into", "just", "like", "made", "more", "most", "that", "the", "their", "them", "then", "there", "they", "this", "what", "when", "where", "which", "with", "work", "your"}
+                if not self.context_quote:
+                    answer_words = re.findall(r"[a-z0-9']+", req.answer, flags=re.IGNORECASE)
+                    anchor = next((word for word in answer_words if len(word) >= 4 and word.casefold() not in stop_words), "")
+                    if not anchor:
+                        anchor = next((word for word in answer_words if len(word) >= 3), "")
+                    if anchor:
+                        self.context_quote = anchor
+                anchor_terms = {word for word in re.findall(r"[a-z0-9']+", self.context_quote.casefold()) if len(word) >= 4 and word not in stop_words}
+                question_terms = set(re.findall(r"[a-z0-9']+", self.next_question.casefold()))
+                if anchor_terms and not anchor_terms.intersection(question_terms):
+                    self.next_question = _clamp_spoken_text(f"You mentioned {self.context_quote}. {self.next_question}", 165)
             return self
 
     stage_hint = f"Target next stage: {next_stage['label']} (Criteria: {next_stage['criteria']}). " if next_stage else ""
@@ -494,7 +507,7 @@ async def answer(req: AnswerRequest, user: dict = Depends(get_current_user)):
         + "First, write interviewer_thought: ONE brief, honest sentence (under 105 characters) evaluating what they just said—offering your own engineering perspective, pointing out a key trade-off or vagueness, or noting crispness/simplicity. Avoid generic cheerleading like 'Great job!'. "
         + "Second, write next_question: ONE concise, unique follow-up question (under 160 characters) building directly on their answer AND pushing deeper into the domain or next stage so a student cannot succeed by memorizing generic scripts. "
         "Ask for clarification if a claim is vague. Do not assume unstated facts. "
-        "Use an exact short context_quote from an actual answer where relevant, or empty if none. "
+        "Carry the candidate's own wording and topics into the next turn. For every non-final turn, choose a short exact context_quote from an actual answer and explicitly use its most distinctive word in next_question, so the candidate can hear why you are asking. Use an empty quote only on the final turn. Consider earlier turns as well as the latest answer. "
         "Privately evaluate clarity, relevance, specificity and technical_reasoning from 0 to 10 based only on the confirmed transcript (do NOT claim acoustic tone, voice pitch, emotion, or eye-contact measurement). "
         "For behavioral/hr/communication modes, reward plain-English simplicity, direct ownership, concise STAR framing, and low hedging; never penalize missing code. "
         "Give specific strengths, improvements and a short practice exercise. Do not reveal scores inside interviewer_thought or next_question. "

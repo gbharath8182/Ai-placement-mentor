@@ -227,6 +227,19 @@ def test_repeated_follow_up_is_rejected_before_committing(context, monkeypatch):
     assert context.sessions.documents[identifier]["turns"] == []
 
 
+def test_follow_up_must_explicitly_carry_answer_context(context, monkeypatch):
+    identifier = start(context)
+
+    async def generic_follow_up(messages, schema):
+        return schema.model_validate({**REVIEW, "next_question": "How do you approach debugging a difficult issue?"}), "fixture"
+
+    monkeypatch.setattr(spoken.provider, "structured", generic_follow_up)
+    result = submit(context, identifier)
+    assert result.status_code == 200
+    assert result.json()["question"].startswith("You mentioned Leaf.")
+    assert "debugging" in result.json()["question"]
+
+
 def test_session_path_rejects_invalid_identifiers_before_database_lookup(context):
     assert context.client.get("/mock-interview/spoken/session/invalid$id").status_code == 422
     assert context.client.delete("/mock-interview/spoken/session/invalid$id").status_code == 422
