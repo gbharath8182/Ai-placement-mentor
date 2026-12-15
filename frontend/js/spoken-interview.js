@@ -17,9 +17,70 @@ document.addEventListener('DOMContentLoaded', () => {
     let requestController = new AbortController();
     const account = getUser();
     const storageKey = 'spoken-interview:' + (account?.id || account?.email || 'current-user');
-    const status = text => { element('status').textContent = text; };
-    const show = (id, visible) => element(id).classList.toggle('hidden', !visible);
-    const textNode = (tag, text, className = '') => { const node = document.createElement(tag); node.textContent = text; node.className = className; return node; };
+
+    const STAGE_CRITERIA = {
+        '3': [
+            'Stage 1: Domain / Role Opener (Clarity & Relevance)',
+            'Stage 2: Trade-offs & Edge Cases (Technical Reasoning & Evidence)',
+            'Stage 3: Debugging / Ownership Probe (Specific Evidence)'
+        ],
+        '5': [
+            'Stage 1: Domain / Project Opener (Clarity & Relevance)',
+            'Stage 2: Core Internals & Mechanics (Technical Reasoning)',
+            'Stage 3: Architecture & Complexity Trade-offs (Reasoning & Evidence)',
+            'Stage 4: Failure Modes & Edge Cases (Specific Evidence)',
+            'Stage 5: Ownership & Behavioral Follow-up (Clarity & Evidence)'
+        ],
+        '8': [
+            'Stage 1: Background & Role Opener (Clarity & Relevance)',
+            'Stage 2–3: Core Domain Internals & Implementation Deep-Dive',
+            'Stage 4–5: Architecture Scaling & Algorithmic Complexity Reasoning',
+            'Stage 6: Production Failure / Debugging Scenario',
+            'Stage 7–8: Collaboration (STAR) & Design Critique Reflection'
+        ]
+    };
+
+    const TRACK_SUMMARY = {
+        technical: 'Probes domain internals, edge cases, debugging scenarios, and architecture trade-offs.',
+        project: 'Drills into your own architecture choices, bottlenecks, personal ownership, and measurable results.',
+        coding: 'Walks aloud through problem decomposition, brute-force vs optimal complexity, and edge cases.',
+        behavioral: 'Uses STAR follow-ups for ownership, technical disagreement, deadlines, and postmortems.',
+        panel: 'Simulates a full placement loop combining project defense, domain depth, problem-solving, and STAR.'
+    };
+
+    const status = (text, isError = false) => {
+        const el = element('status');
+        if (!el) return;
+        el.textContent = text || '';
+        el.hidden = !text;
+        el.classList.toggle('is-error', Boolean(isError && text));
+    };
+    const show = (id, visible) => element(id)?.classList.toggle('hidden', !visible);
+    const textNode = (tag, text, className = '') => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    };
+
+    function renderCriteriaPreview() {
+        const box = element('criteria-box');
+        if (!box) return;
+        const count = element('count')?.value || '5';
+        const track = element('type')?.value || 'technical';
+        const stages = STAGE_CRITERIA[count] || STAGE_CRITERIA['5'];
+        box.replaceChildren();
+        const heading = textNode('strong', `Round plan (${stages.length === 5 ? '5 stages' : count + ' stages'}) · Evaluated 0–10 on Clarity, Relevance, Evidence & Reasoning`);
+        heading.style.display = 'block';
+        heading.style.marginBottom = '6px';
+        const trackLine = textNode('p', TRACK_SUMMARY[track] || '');
+        trackLine.style.margin = '0 0 8px';
+        const list = document.createElement('ul');
+        list.style.margin = '0';
+        list.style.paddingLeft = '18px';
+        stages.forEach(item => list.appendChild(textNode('li', item)));
+        box.append(heading, trackLine, list);
+    }
 
     async function loadSavedSessions() {
         const recent = await (await call('/sessions')).json();
@@ -32,7 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
             element('saved').appendChild(option);
         });
         if (recent.some(item => item.session_id === saved)) element('saved').value = saved;
-        show('resume', recent.length > 0); show('delete-saved', recent.length > 0);
+        show('resume', recent.length > 0);
+        show('delete-saved', recent.length > 0);
     }
 
     async function call(path, body, options = {}) {
@@ -46,19 +108,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function refreshButtons() {
         const recording = recorder?.state === 'recording';
-        element('record').disabled = busy || recording || !session || session.status !== 'active';
-        element('stop').disabled = !recording;
-        element('submit').disabled = busy || recording || !session || session.status !== 'active';
-        element('replay').disabled = busy || recording;
-        element('end').disabled = busy;
-        element('start').disabled = busy;
-        element('resume').disabled = busy;
-        element('preview').disabled = busy;
+        if (element('record')) element('record').disabled = busy || recording || !session || session.status !== 'active';
+        if (element('stop')) element('stop').disabled = !recording;
+        if (element('submit')) element('submit').disabled = busy || recording || !session || session.status !== 'active';
+        if (element('replay')) element('replay').disabled = busy || recording;
+        if (element('end')) element('end').disabled = busy;
+        if (element('start')) element('start').disabled = busy;
+        if (element('resume')) element('resume').disabled = busy;
+        if (element('preview')) element('preview').disabled = busy;
     }
 
     function stopPlayback() {
         if (audio) { audio.pause(); audio.src = ''; audio = null; }
         if (audioURL) { URL.revokeObjectURL(audioURL); audioURL = null; }
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch {}
+        }
+    }
+
+    function speakWithBrowserFallback(text, current, note = '') {
+        if (current !== generation || typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+            return false;
+        }
+        try {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(String(text || ''));
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0;
+            const voices = window.speechSynthesis.getVoices?.() || [];
+            const english = voices.find(v => /^en/i.test(v.lang));
+            if (english) utterance.voice = english;
+            utterance.onend = () => {
+                if (current === generation) status('Your turn. Press 1. Record answer or type below, then click 3. Send answer & continue.');
+            };
+            window.speechSynthesis.speak(utterance);
+            status(note || 'Interviewer speaking (browser speech). Press 1. Record answer when ready.');
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     function stopDevices() {
@@ -68,9 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         recorder = null;
         if (stream) stream.getTracks().forEach(track => track.stop());
         stream = null;
-        element('video').srcObject = null;
+        if (element('video')) element('video').srcObject = null;
         show('camera-placeholder', true);
-        element('timer').textContent = 'Not recording';
+        if (element('timer')) element('timer').textContent = 'Not recording';
         stopPlayback();
         refreshButtons();
     }
@@ -84,9 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function connectDevices() {
-        if (!element('consent').checked) { status('Read and accept the audio/transcript notice before enabling devices.'); return; }
+        if (!element('consent').checked) { status('Read and accept the audio/transcript notice before enabling devices.', true); return; }
         const current = generation;
-        if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) { status('Camera and microphone need HTTPS or localhost. You can still type your answers.'); return; }
+        if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
+            status('Camera and microphone need HTTPS or localhost. You can still listen and type your answers.');
+            return;
+        }
         stopDevices();
         try {
             const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: element('camera').checked ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false });
@@ -95,9 +186,13 @@ document.addEventListener('DOMContentLoaded', () => {
             element('video').srcObject = stream;
             show('camera-placeholder', stream.getVideoTracks().length === 0);
             element('camera-toggle').textContent = stream.getVideoTracks().length ? 'Turn camera off' : 'Turn camera on';
-            status('Devices ready. Camera stays local. Record when you are ready.');
-            stream.getTracks().forEach(track => track.addEventListener('ended', () => { if (stream === media) { stopDevices(); status('A device disconnected. Reconnect devices or type your answer.'); } }));
-        } catch (error) { status('Camera or microphone permission was not granted. You can reconnect with camera disabled, or type your answers.'); }
+            status('Devices ready. Camera stays local. Record or type your answer.');
+            stream.getTracks().forEach(track => track.addEventListener('ended', () => {
+                if (stream === media) { stopDevices(); status('A device disconnected. Reconnect devices or type your answer.'); }
+            }));
+        } catch {
+            status('Camera or microphone permission was not granted. You can still listen to questions and type answers.');
+        }
     }
 
     async function playBlob(blob, current) {
@@ -105,7 +200,9 @@ document.addEventListener('DOMContentLoaded', () => {
         stopPlayback();
         audioURL = URL.createObjectURL(blob);
         audio = new Audio(audioURL);
-        audio.onended = () => { if (current === generation) status('Your turn. Take a breath, then record your answer.'); };
+        audio.onended = () => {
+            if (current === generation) status('Your turn. Record or type your answer, then click Send answer & continue.');
+        };
         await audio.play();
     }
 
@@ -122,9 +219,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 questionAudio = await response.blob();
             }
             await playBlob(questionAudio, current);
-            if (current === generation) status('Interviewer speaking. Press Record answer when you are ready to take your turn.');
-        } catch (error) { if (current === generation) status('Voice playback unavailable: ' + error.message + ' The question text is still available; replay or continue.'); }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
+            if (current === generation) status('Interviewer speaking. Press 1. Record answer when you are ready.');
+        } catch (error) {
+            if (current !== generation) return;
+            const spokeFallback = speakWithBrowserFallback(
+                session.question,
+                current,
+                `Using browser voice (${error.message}). Click Listen / Replay question anytime.`
+            );
+            if (!spokeFallback) {
+                status('Voice playback unavailable (' + error.message + '). Read the question below or click Listen / Replay question.', true);
+            }
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
     }
 
     function renderQuestion(data) {
@@ -136,6 +244,12 @@ document.addEventListener('DOMContentLoaded', () => {
         element('transcript').value = '';
         element('question').textContent = data.question;
         element('progress').textContent = `Question ${data.question_number} of ${data.total_questions}`;
+        const stageEl = element('stage-badge');
+        if (stageEl) {
+            const stageLabel = data.stage_label || 'Interview stage';
+            const stageCriteria = data.stage_criteria || 'Clarity, Relevance, Evidence & Reasoning';
+            stageEl.textContent = `${stageLabel} · Evaluates: ${stageCriteria}`;
+        }
         element('interviewer-label').textContent = `${data.voice[0].toUpperCase() + data.voice.slice(1)} / AI interviewer`;
         element('timer').textContent = 'Not recording';
         show('setup', false); show('session', true); show('report', false); show('retry-transcript', false);
@@ -143,33 +257,82 @@ document.addEventListener('DOMContentLoaded', () => {
         element('question').focus();
     }
 
+    async function submitConfirmedAnswer() {
+        if (busy || !session || recorder?.state === 'recording') return;
+        const answer = element('transcript').value.trim();
+        if (!answer) { status('Record or type an answer before sending.', true); return; }
+        stopPlayback();
+        const current = generation;
+        busy = true;
+        refreshButtons();
+        status('Evaluating your answer and generating the next follow-up question…');
+        try {
+            const data = await (await call('/answer', {
+                session_id: session.session_id,
+                question_number: session.question_number,
+                answer,
+                duration_seconds: duration,
+                delivery: duration > 0 ? 'spoken' : 'typed'
+            })).json();
+            if (current !== generation) return;
+            session = data;
+            if (data.done) {
+                renderReport(data.summary);
+            } else {
+                renderQuestion(data);
+                busy = false;
+                refreshButtons();
+                await speakQuestion();
+            }
+        } catch (error) {
+            if (current === generation) {
+                status(error.message + ' Your draft text is preserved below—click 3. Send answer & continue to retry.', true);
+            }
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
+    }
+
     async function transcribeRecording() {
         if (!recordingBlob || !session || busy) return;
         const current = generation;
-        busy = true; refreshButtons();
+        busy = true;
+        refreshButtons();
         show('retry-transcript', false);
-        status('Transcribing your answer. Nothing is submitted until you confirm it.');
+        status('Transcribing your answer…');
         try {
             const response = await call(`/transcribe/${encodeURIComponent(session.session_id)}/${session.question_number}`, recordingBlob, { headers: { 'Content-Type': recordingBlob.type } });
             const data = await response.json();
             if (current !== generation) return;
             element('transcript').value = data.transcript;
             recordingBlob = null;
-            status('Transcript ready. Correct names and technical terms, then send your answer.');
+            if (element('auto-submit')?.checked && data.transcript.trim()) {
+                busy = false;
+                refreshButtons();
+                await submitConfirmedAnswer();
+                return;
+            }
+            status('Transcript ready below. Review/edit if needed, then press "3. Send answer & continue" for the next question.');
             element('transcript').focus();
-        } catch (error) { if (current === generation) { show('retry-transcript', true); status(error.message + ' Retry transcription without re-recording, or type the answer.'); } }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
+        } catch (error) {
+            if (current === generation) {
+                show('retry-transcript', true);
+                status(error.message + ' Retry transcription without re-recording, or type your answer.', true);
+            }
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
     }
 
     async function record() {
         if (busy || !session) return;
-        if (element('transcript').value.trim() && !window.confirm('Replace this unsent answer with a new recording?')) return;
+        if (element('transcript').value.trim() && !window.confirm('Replace this unsent draft with a new recording?')) return;
         if (!stream?.getAudioTracks().some(track => track.readyState === 'live')) await connectDevices();
         if (!stream?.getAudioTracks().some(track => track.readyState === 'live')) return;
-        if (typeof MediaRecorder === 'undefined') { status('This browser cannot record audio. Type an answer or use a current Chrome, Edge, Firefox or Safari browser.'); return; }
+        if (typeof MediaRecorder === 'undefined') { status('This browser cannot record audio. Type an answer below.', true); return; }
         stopPlayback();
         const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(type => MediaRecorder.isTypeSupported(type));
-        if (!mimeType) { status('No supported audio recording format. Type your answer instead.'); return; }
+        if (!mimeType) { status('No supported audio recording format. Type your answer below.', true); return; }
         const chunks = [];
         let size = 0;
         let tooLarge = false;
@@ -181,14 +344,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (size > 8 * 1024 * 1024) { tooLarge = true; if (recorder?.state === 'recording') recorder.stop(); }
                 else chunks.push(event.data);
             };
-            recorder.onerror = () => { stopDevices(); status('Recording failed. Reconnect devices or type your answer.'); };
+            recorder.onerror = () => { stopDevices(); status('Recording failed. Reconnect devices or type your answer.', true); };
             recorder.onstop = async () => {
                 if (timer) clearInterval(timer);
                 timer = null;
                 duration = Math.min(180, (performance.now() - recordingStarted) / 1000);
                 recorder = null;
                 if (current !== generation) return;
-                if (tooLarge) { status('Recording exceeded 8 MB. Please record a shorter answer.'); refreshButtons(); return; }
+                if (tooLarge) { status('Recording exceeded 8 MB. Record a shorter answer.', true); refreshButtons(); return; }
                 recordingBlob = new Blob(chunks, { type: mimeType });
                 element('timer').textContent = `${Math.round(duration)} seconds recorded`;
                 refreshButtons();
@@ -203,9 +366,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 element('timer').textContent = `Recording ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} / 3:00`;
                 if (seconds >= 180 && recorder?.state === 'recording') recorder.stop();
             }, 250);
-            status('Recording audio only. Press Stop & transcribe when you finish.');
+            status('Recording audio… Press "2. Stop & transcribe" when finished.');
             refreshButtons();
-        } catch { stopDevices(); status('Could not start recording. Reconnect devices or type your answer.'); }
+        } catch {
+            stopDevices();
+            status('Could not start recording. Reconnect devices or type your answer.', true);
+        }
     }
 
     function renderReport(report) {
@@ -236,55 +402,92 @@ document.addEventListener('DOMContentLoaded', () => {
             section.appendChild(textNode('p', metrics.note, 'spoken-small'));
             element('review-turns').appendChild(section);
         });
-        status(report.answered ? 'Session complete. Review the evidence and choose one thing to practice next.' : 'Session ended without a submitted answer. No scores were fabricated.');
+        status(report.answered ? 'Session complete. Review your evidence and pick one area to practice next.' : 'Session ended without a submitted answer. No scores were fabricated.');
         element('report').setAttribute('tabindex', '-1');
         element('report').focus();
     }
 
+    element('count')?.addEventListener('change', renderCriteriaPreview);
+    element('type')?.addEventListener('change', renderCriteriaPreview);
+
     element('open').addEventListener('click', async () => {
         miEl('mi-domain-select').classList.add('hidden');
         show('studio', true); show('setup', true); show('session', false); show('report', false);
+        renderCriteriaPreview();
         const saved = sessionStorage.getItem(storageKey);
         show('resume', Boolean(saved)); show('delete-saved', Boolean(saved));
-        status('Choose a voice, review the privacy notice and start when ready.');
+        status('Choose your interview track, stage depth, and voice below, then accept the privacy notice.');
         try {
             const data = await (await call('/capabilities')).json();
-            if (!data.configured) status('Spoken interviews are not configured on this server yet. Ask the administrator to enable Groq audio access.');
+            if (!data.configured) status('Spoken interviews need Groq audio access configured by the server admin.', true);
             await loadSavedSessions();
-        } catch (error) { status(error.message); }
+        } catch (error) { status(error.message, true); }
     });
 
     element('preview').addEventListener('click', async () => {
         if (busy) return;
         const current = generation;
-        busy = true; refreshButtons(); status('Loading the voice sample…');
-        try { const response = await call('/preview-voice', { voice: element('voice').value }); await playBlob(await response.blob(), current); if (current === generation) status('Voice sample playing. Choose the voice you prefer.'); }
-        catch (error) { if (current === generation) status('Voice sample unavailable: ' + error.message); }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
+        busy = true;
+        refreshButtons();
+        status('Loading voice sample…');
+        try {
+            const response = await call('/preview-voice', { voice: element('voice').value });
+            await playBlob(await response.blob(), current);
+            if (current === generation) status('Voice sample playing.');
+        } catch (error) {
+            if (current === generation) {
+                const usedBrowser = speakWithBrowserFallback(
+                    'Hello. I will explore your technical decisions and trade-offs across each stage.',
+                    current,
+                    `Groq voice sample unavailable (${error.message}); previewing with browser voice fallback.`
+                );
+                if (!usedBrowser) status('Voice sample unavailable: ' + error.message, true);
+            }
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
     });
 
     element('start').addEventListener('click', async () => {
         if (busy) return;
-        if (!element('consent').checked) { status('Please accept the audio/transcript notice before starting.'); return; }
+        if (!element('consent').checked) { status('Please check the consent box before starting.', true); return; }
         cancelWork();
         const current = generation;
-        busy = true; refreshButtons(); status('Starting your session…');
+        busy = true;
+        refreshButtons();
+        status('Starting your tailored interview round…');
         try {
             const projectContext = element('project-context')?.value?.trim() || '';
-            const data = await (await call('/start', { domain_slug: miState.domainSlug, target_role: element('role').value.trim(), ...(projectContext ? { project_context: projectContext } : {}), num_questions: Number(element('count').value), voice: element('voice').value, consent: true })).json();
+            const payload = {
+                domain_slug: miState.domainSlug,
+                target_role: element('role').value.trim(),
+                interview_type: element('type')?.value || 'technical',
+                difficulty: element('difficulty')?.value || 'intermediate',
+                ...(projectContext ? { project_context: projectContext } : {}),
+                num_questions: Number(element('count').value),
+                voice: element('voice').value,
+                consent: true
+            };
+            const data = await (await call('/start', payload)).json();
             if (current !== generation) return;
             renderQuestion(data);
             await connectDevices();
-            busy = false; refreshButtons(); await speakQuestion();
-        } catch (error) { if (current === generation) status(error.message); }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
+            busy = false;
+            refreshButtons();
+            await speakQuestion();
+        } catch (error) {
+            if (current === generation) status(error.message, true);
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
     });
 
     element('resume').addEventListener('click', async () => {
-        if (!element('consent').checked) { status('Accept the notice to resume this session.'); return; }
+        if (!element('consent').checked) { status('Accept the notice to resume this session.', true); return; }
         if (busy) return;
         const current = generation;
-        busy = true; refreshButtons();
+        busy = true;
+        refreshButtons();
         try {
             const id = element('saved').value || sessionStorage.getItem(storageKey);
             if (!id) throw new Error('Select a saved session first.');
@@ -294,53 +497,65 @@ document.addEventListener('DOMContentLoaded', () => {
             sessionStorage.setItem(storageKey, data.session_id);
             if (data.status !== 'active') renderReport(data.summary);
             else { renderQuestion(data); await connectDevices(); }
-        } catch (error) { if (current === generation) status(error.message + ' You may delete the saved session and start again.'); }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
+        } catch (error) {
+            if (current === generation) status(error.message + ' You may delete the saved session and start again.', true);
+        } finally {
+            if (current === generation) { busy = false; refreshButtons(); }
+        }
     });
 
-    element('submit').addEventListener('click', async () => {
-        if (busy || !session || recorder?.state === 'recording') return;
-        const answer = element('transcript').value.trim();
-        if (!answer) { status('Record or type an answer before sending.'); return; }
-        stopPlayback();
-        const current = generation;
-        busy = true; refreshButtons(); status('Listening to your answer and preparing a relevant follow-up…');
-        try {
-            const data = await (await call('/answer', { session_id: session.session_id, question_number: session.question_number, answer, duration_seconds: duration, delivery: duration > 0 ? 'spoken' : 'typed' })).json();
-            if (current !== generation) return;
-            session = data;
-            if (data.done) renderReport(data.summary);
-            else { renderQuestion(data); busy = false; refreshButtons(); await speakQuestion(); }
-        } catch (error) { if (current === generation) status(error.message + ' Your text is still here. If the response was lost, use Back then Resume saved session before resubmitting.'); }
-        finally { if (current === generation) { busy = false; refreshButtons(); } }
-    });
+    element('submit').addEventListener('click', submitConfirmedAnswer);
 
     element('end').addEventListener('click', async () => {
         if (busy || !session) return;
-        if (element('transcript').value.trim() && !window.confirm('End without submitting this unsent answer?')) return;
-        cancelWork(); busy = true; refreshButtons(); status('Devices stopped. Preparing your session review…');
-        try { const data = await (await call('/end', { session_id: session.session_id })).json(); session.status = 'ended'; recordingBlob = null; renderReport(data.summary); }
-        catch (error) { status(error.message + ' Your devices are off. Resume the session to retry ending it.'); }
-        finally { busy = false; refreshButtons(); }
+        if (element('transcript').value.trim()) {
+            if (!window.confirm('You still have an unsent draft answer in the text box. End without submitting it?')) return;
+        } else if (session.answered === 0) {
+            if (!window.confirm('No answers have been submitted yet. End session with an empty review?')) return;
+        }
+        cancelWork();
+        busy = true;
+        refreshButtons();
+        status('Devices stopped. Preparing your session review…');
+        try {
+            const data = await (await call('/end', { session_id: session.session_id })).json();
+            session.status = 'ended';
+            recordingBlob = null;
+            renderReport(data.summary);
+        } catch (error) {
+            status(error.message + ' Your devices are off. Resume the session to retry ending it.', true);
+        } finally {
+            busy = false;
+            refreshButtons();
+        }
     });
 
     async function deleteSaved() {
         const inReport = !element('report').classList.contains('hidden');
         const id = inReport ? session?.session_id : element('saved').value || sessionStorage.getItem(storageKey);
         if (!id || busy || !window.confirm('Permanently delete the saved transcript and feedback for this session?')) return;
-        cancelWork(); busy = true; refreshButtons();
+        cancelWork();
+        busy = true;
+        refreshButtons();
         try {
             await call('/session/' + encodeURIComponent(id), undefined, { method: 'DELETE' });
-            sessionStorage.removeItem(storageKey); session = null; recordingBlob = null; element('transcript').value = '';
+            sessionStorage.removeItem(storageKey);
+            session = null;
+            recordingBlob = null;
+            element('transcript').value = '';
             show('report', false); show('session', false); show('setup', true); show('resume', false); show('delete-saved', false);
             status('Session transcript and feedback deleted.');
             await loadSavedSessions();
-        } catch (error) { status(error.message); }
-        finally { busy = false; refreshButtons(); }
+        } catch (error) {
+            status(error.message, true);
+        } finally {
+            busy = false;
+            refreshButtons();
+        }
     }
 
     element('back').addEventListener('click', () => { cancelWork(); recordingBlob = null; show('studio', false); miShowPanel('mi-domain-select'); miPageShowModeStep(); });
-    element('again').addEventListener('click', async () => { cancelWork(); show('report', false); show('setup', true); try { await loadSavedSessions(); } catch (error) { status(error.message); } });
+    element('again').addEventListener('click', async () => { cancelWork(); show('report', false); show('setup', true); renderCriteriaPreview(); try { await loadSavedSessions(); } catch (error) { status(error.message, true); } });
     element('delete').addEventListener('click', deleteSaved);
     element('delete-saved').addEventListener('click', deleteSaved);
     element('record').addEventListener('click', record);

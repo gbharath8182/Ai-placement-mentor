@@ -61,9 +61,13 @@ class InterviewAudio:
             raise AIProviderError("invalid_response", "No usable transcript was returned. Retry recording or type your answer.", True) from None
 
     async def speak(self, text, voice):
-        if voice not in VOICES or not 1 <= len(text) <= 200:
-            raise ValueError("Unsupported voice or question length")
-        data = await self.request("/audio/speech", json={"model": settings.GROQ_TTS_MODEL, "input": text, "voice": voice, "response_format": "wav"})
+        clean = " ".join(str(text or "").replace("`", "").replace("*", "").split())
+        if len(clean) > 200:
+            cut = clean[:197].rsplit(" ", 1)[0].rstrip(",;:")
+            clean = (cut or clean[:197]) + ("?" if clean.endswith("?") else "")
+        if voice not in VOICES or not clean:
+            raise AIProviderError("invalid_request", "Unsupported voice or empty interviewer question.")
+        data = await self.request("/audio/speech", json={"model": settings.GROQ_TTS_MODEL, "input": clean, "voice": voice, "response_format": "wav"})
         try:
             with wave.open(io.BytesIO(data), "rb") as recording:
                 if recording.getnframes() == 0 or recording.getnchannels() > 2:

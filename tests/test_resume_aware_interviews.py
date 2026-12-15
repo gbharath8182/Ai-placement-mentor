@@ -112,7 +112,8 @@ def test_spoken_interview_grounds_opening_and_followup_in_project_context(monkey
         })
         assert started.status_code == 200
         start_body = started.json()
-        assert "project or experience you shared" in start_body["question"]
+        assert "core project you shared" in start_body["question"]
+        assert "Backend Intern" in start_body["question"]
 
         ans = client.post("/mock-interview/spoken/answer", json={
             "session_id": start_body["session_id"],
