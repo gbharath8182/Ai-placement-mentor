@@ -12,7 +12,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let duration = 0;
     let timer = null;
     let recordingStarted = 0;
+    let vadTimer = null;
+    let vadContext = null;
+    let autoRecordTimer = null;
     let busy = false;
+    let cameraBusy = false;
     let generation = 0;
     let requestController = new AbortController();
     const account = getUser();
@@ -41,12 +45,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const TRACK_SUMMARY = {
-        technical: 'Probes domain internals, edge cases, debugging scenarios, and architecture trade-offs.',
-        project: 'Drills into your own architecture choices, bottlenecks, personal ownership, and measurable results.',
-        coding: 'Walks aloud through problem decomposition, brute-force vs optimal complexity, and edge cases.',
-        behavioral: 'Uses STAR follow-ups for ownership, technical disagreement, deadlines, and postmortems.',
-        panel: 'Simulates a full placement loop combining project defense, domain depth, problem-solving, and STAR.'
+        technical: 'Drills domain concepts, architecture choices, edge cases, and failure modes unique to your chosen domain.',
+        project: 'Probes your own systems, bottlenecks, personal ownership, metrics, and trade-offs.',
+        coding: 'Walks aloud through problem decomposition, brute-force vs optimal Big-O complexity, and edge cases.',
+        behavioral: 'Explores STAR ownership, technical disagreement, production mistakes, and delivery clarity.',
+        hr: 'Evaluates motivation, adaptability, conflict resolution, and teamwork values in plain language.',
+        communication: 'Coaches clear structure, crispness, simple plain-English explanations, and direct ownership.',
+        panel: 'Simulates a full placement loop blending project defense, domain depth, problem-solving, and STAR.'
     };
+
+    const isHandsFree = () => Boolean(element('auto-submit')?.checked);
 
     const status = (text, isError = false) => {
         const el = element('status');
@@ -70,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const track = element('type')?.value || 'technical';
         const stages = STAGE_CRITERIA[count] || STAGE_CRITERIA['5'];
         box.replaceChildren();
-        const heading = textNode('strong', `Round plan (${stages.length === 5 ? '5 stages' : count + ' stages'}) · Evaluated 0–10 on Clarity, Relevance, Evidence & Reasoning`);
+        const heading = textNode('strong', `Round plan (${count} stages) · Evaluates Clarity, Relevance, Specific Evidence, Technical Reasoning & Conciseness`);
         heading.style.display = 'block';
         heading.style.marginBottom = '6px';
         const trackLine = textNode('p', TRACK_SUMMARY[track] || '');
@@ -118,7 +126,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (element('preview')) element('preview').disabled = busy;
     }
 
+    function stopSilenceMonitor() {
+        if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+        if (vadContext) {
+            try { vadContext.close(); } catch {}
+            vadContext = null;
+        }
+    }
+
+    function clearAutoRecordTimer() {
+        if (autoRecordTimer) { clearTimeout(autoRecordTimer); autoRecordTimer = null; }
+    }
+
     function stopPlayback() {
+        clearAutoRecordTimer();
         if (audio) { audio.pause(); audio.src = ''; audio = null; }
         if (audioURL) { URL.revokeObjectURL(audioURL); audioURL = null; }
         if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -126,7 +147,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function speakWithBrowserFallback(text, current, note = '') {
+    function scheduleAutoNextTurn(current) {
+        clearAutoRecordTimer();
+        if (!isHandsFree() || current !== generation || !session || session.status !== 'active') return;
+        const hasAudioInput = stream?.getAudioTracks().some(t => t.readyState === 'live');
+        if (!hasAudioInput) {
+            status('Your turn. Press 1. Record answer (or enable microphone) to continue.');
+            return;
+        }
+        status('Interviewer finished. Starting your microphone in a moment…');
+        autoRecordTimer = setTimeout(() => {
+            autoRecordTimer = null;
+            if (current === generation && isHandsFree() && !busy && session?.status === 'active' && recorder?.state !== 'recording') {
+                record();
+            }
+        }, 420);
+    }
+
+    function speakWithBrowserFallback(text, current, note = '', onFinished = null) {
         if (current !== generation || typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
             return false;
         }
@@ -139,10 +177,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const english = voices.find(v => /^en/i.test(v.lang));
             if (english) utterance.voice = english;
             utterance.onend = () => {
-                if (current === generation) status('Your turn. Press 1. Record answer or type below, then click 3. Send answer & continue.');
+                if (current !== generation) return;
+                if (onFinished) onFinished();
+                else status('Your turn. Press 1. Record answer or type below.');
             };
             window.speechSynthesis.speak(utterance);
-            status(note || 'Interviewer speaking (browser speech). Press 1. Record answer when ready.');
+            status(note || 'Interviewer speaking (browser speech)…');
             return true;
         } catch {
             return false;
@@ -150,6 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function stopDevices() {
+        clearAutoRecordTimer();
+        stopSilenceMonitor();
         if (timer) clearInterval(timer);
         timer = null;
         if (recorder?.state === 'recording') { recorder.onstop = null; recorder.stop(); }
@@ -183,25 +225,28 @@ document.addEventListener('DOMContentLoaded', () => {
             const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: element('camera').checked ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false });
             if (current !== generation) { media.getTracks().forEach(track => track.stop()); return; }
             stream = media;
-            element('video').srcObject = stream;
-            show('camera-placeholder', stream.getVideoTracks().length === 0);
-            element('camera-toggle').textContent = stream.getVideoTracks().length ? 'Turn camera off' : 'Turn camera on';
-            status('Devices ready. Camera stays local. Record or type your answer.');
-            stream.getTracks().forEach(track => track.addEventListener('ended', () => {
-                if (stream === media) { stopDevices(); status('A device disconnected. Reconnect devices or type your answer.'); }
+            const vTracks = media.getVideoTracks();
+            element('video').srcObject = vTracks.length ? new MediaStream(vTracks) : null;
+            show('camera-placeholder', vTracks.length === 0);
+            element('camera-toggle').textContent = vTracks.length ? 'Turn camera off' : 'Turn camera on';
+            status('Devices ready. Camera stays local.');
+            media.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
+                if (stream === media) { stopDevices(); status('Microphone disconnected. Reconnect devices or type your answer.'); }
             }));
         } catch {
-            status('Camera or microphone permission was not granted. You can still listen to questions and type answers.');
+            status('Camera or microphone permission was not granted. You can still listen and type answers.');
         }
     }
 
-    async function playBlob(blob, current) {
+    async function playBlob(blob, current, onFinished = null) {
         if (current !== generation) return;
         stopPlayback();
         audioURL = URL.createObjectURL(blob);
         audio = new Audio(audioURL);
         audio.onended = () => {
-            if (current === generation) status('Your turn. Record or type your answer, then click Send answer & continue.');
+            if (current !== generation) return;
+            if (onFinished) onFinished();
+            else status('Your turn. Record or type your answer.');
         };
         await audio.play();
     }
@@ -211,21 +256,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const current = generation;
         busy = true;
         refreshButtons();
-        status('Preparing the interviewer’s voice…');
+        status('Preparing the interviewer’s response…');
+        const fullLine = session.reaction ? `${session.reaction} ${session.question}` : session.question;
+        const finishTurn = () => {
+            if (current !== generation) return;
+            if (isHandsFree()) scheduleAutoNextTurn(current);
+            else status('Your turn. Press 1. Record answer or type below.');
+        };
         try {
             if (!questionAudio) {
                 const response = await call('/speech', { session_id: session.session_id, question_number: session.question_number });
                 if (!response.headers.get('content-type')?.includes('audio/')) throw new Error('The service did not return playable audio.');
                 questionAudio = await response.blob();
             }
-            await playBlob(questionAudio, current);
-            if (current === generation) status('Interviewer speaking. Press 1. Record answer when you are ready.');
+            await playBlob(questionAudio, current, finishTurn);
+            if (current === generation) status('Interviewer speaking…');
         } catch (error) {
             if (current !== generation) return;
             const spokeFallback = speakWithBrowserFallback(
-                session.question,
+                fullLine,
                 current,
-                `Using browser voice (${error.message}). Click Listen / Replay question anytime.`
+                `Using browser speech (${error.message}). Click Listen / Replay question anytime.`,
+                finishTurn
             );
             if (!spokeFallback) {
                 status('Voice playback unavailable (' + error.message + '). Read the question below or click Listen / Replay question.', true);
@@ -243,6 +295,12 @@ document.addEventListener('DOMContentLoaded', () => {
         duration = 0;
         element('transcript').value = '';
         element('question').textContent = data.question;
+        const reactionEl = element('reaction');
+        if (reactionEl) {
+            const reaction = (data.reaction || '').trim();
+            reactionEl.textContent = reaction ? `Interviewer’s note: ${reaction}` : '';
+            reactionEl.classList.toggle('hidden', !reaction);
+        }
         element('progress').textContent = `Question ${data.question_number} of ${data.total_questions}`;
         const stageEl = element('stage-badge');
         if (stageEl) {
@@ -265,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const current = generation;
         busy = true;
         refreshButtons();
-        status('Evaluating your answer and generating the next follow-up question…');
+        status('Evaluating your answer, forming thoughts, and preparing the next follow-up…');
         try {
             const data = await (await call('/answer', {
                 session_id: session.session_id,
@@ -299,14 +357,14 @@ document.addEventListener('DOMContentLoaded', () => {
         busy = true;
         refreshButtons();
         show('retry-transcript', false);
-        status('Transcribing your answer…');
+        status('Transcribing your spoken answer…');
         try {
             const response = await call(`/transcribe/${encodeURIComponent(session.session_id)}/${session.question_number}`, recordingBlob, { headers: { 'Content-Type': recordingBlob.type } });
             const data = await response.json();
             if (current !== generation) return;
             element('transcript').value = data.transcript;
             recordingBlob = null;
-            if (element('auto-submit')?.checked && data.transcript.trim()) {
+            if (isHandsFree() && data.transcript.trim()) {
                 busy = false;
                 refreshButtons();
                 await submitConfirmedAnswer();
@@ -324,9 +382,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function startSilenceMonitor(mediaStream, current) {
+        stopSilenceMonitor();
+        if (!isHandsFree()) return;
+        const AudioCtx = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+        if (!AudioCtx) return;
+        try {
+            vadContext = new AudioCtx();
+            const source = vadContext.createMediaStreamSource(new MediaStream(mediaStream.getAudioTracks()));
+            const analyser = vadContext.createAnalyser();
+            analyser.fftSize = 1024;
+            source.connect(analyser);
+            const samples = new Uint8Array(analyser.fftSize);
+            let speechFrames = 0;
+            let quietStart = null;
+            vadTimer = setInterval(() => {
+                if (current !== generation || !isHandsFree() || recorder?.state !== 'recording') {
+                    stopSilenceMonitor();
+                    return;
+                }
+                analyser.getByteTimeDomainData(samples);
+                let sumSq = 0;
+                for (let i = 0; i < samples.length; i++) {
+                    const centered = (samples[i] - 128) / 128;
+                    sumSq += centered * centered;
+                }
+                const rms = Math.sqrt(sumSq / samples.length);
+                const elapsed = performance.now() - recordingStarted;
+                if (rms > 0.022) {
+                    speechFrames += 1;
+                    quietStart = null;
+                } else if (speechFrames >= 3 && elapsed >= 2000) {
+                    if (quietStart === null) quietStart = performance.now();
+                    else if (performance.now() - quietStart >= 2200) {
+                        stopSilenceMonitor();
+                        if (recorder?.state === 'recording') {
+                            status('Pause detected — wrapping up your answer…');
+                            recorder.stop();
+                        }
+                    }
+                }
+            }, 120);
+        } catch {
+            stopSilenceMonitor();
+        }
+    }
+
     async function record() {
+        clearAutoRecordTimer();
         if (busy || !session) return;
-        if (element('transcript').value.trim() && !window.confirm('Replace this unsent draft with a new recording?')) return;
+        if (!isHandsFree() && element('transcript').value.trim() && !window.confirm('Replace this unsent draft with a new recording?')) return;
         if (!stream?.getAudioTracks().some(track => track.readyState === 'live')) await connectDevices();
         if (!stream?.getAudioTracks().some(track => track.readyState === 'live')) return;
         if (typeof MediaRecorder === 'undefined') { status('This browser cannot record audio. Type an answer below.', true); return; }
@@ -346,6 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             recorder.onerror = () => { stopDevices(); status('Recording failed. Reconnect devices or type your answer.', true); };
             recorder.onstop = async () => {
+                stopSilenceMonitor();
                 if (timer) clearInterval(timer);
                 timer = null;
                 duration = Math.min(180, (performance.now() - recordingStarted) / 1000);
@@ -361,12 +467,13 @@ document.addEventListener('DOMContentLoaded', () => {
             duration = 0;
             recordingBlob = null;
             recorder.start(1000);
+            startSilenceMonitor(stream, current);
             timer = setInterval(() => {
                 const seconds = Math.floor((performance.now() - recordingStarted) / 1000);
                 element('timer').textContent = `Recording ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} / 3:00`;
                 if (seconds >= 180 && recorder?.state === 'recording') recorder.stop();
             }, 250);
-            status('Recording audio… Press "2. Stop & transcribe" when finished.');
+            status(isHandsFree() ? 'Listening… speak naturally (auto-submits ~2.2s after you pause, or click 2. Stop & transcribe).' : 'Recording audio… Press "2. Stop & transcribe" when finished.');
             refreshButtons();
         } catch {
             stopDevices();
@@ -389,7 +496,8 @@ document.addEventListener('DOMContentLoaded', () => {
         report.turns.forEach((turn, index) => {
             const section = textNode('section', '', 'spoken-review-turn');
             section.append(textNode('h3', `${index + 1}. ${turn.question}`), textNode('blockquote', turn.answer));
-            if (turn.review.context_quote) section.appendChild(textNode('p', 'Context carried forward: “' + turn.review.context_quote + '”'));
+            if (turn.review.interviewer_thought) section.append(textNode('p', 'Interviewer evaluation note: ' + turn.review.interviewer_thought));
+            if (turn.review.context_quote) section.append(textNode('p', 'Context carried forward: “' + turn.review.context_quote + '”'));
             for (const [field, label] of [['strengths', 'Build on'], ['improvements', 'Improve next']]) {
                 section.appendChild(textNode('h4', label));
                 const list = document.createElement('ul');
@@ -398,7 +506,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             section.appendChild(textNode('p', 'Practice: ' + turn.review.practice));
             const metrics = turn.metrics;
-            section.appendChild(textNode('p', `${metrics.words} words · ${metrics.filler_phrases} filler phrases detected` + (metrics.estimated_words_per_minute === null ? '' : ` · approximately ${metrics.estimated_words_per_minute} words/minute (recording-time estimate)`), 'spoken-small'));
+            const styleExtras = [];
+            if (metrics.conciseness_signal) styleExtras.push(`style: ${metrics.conciseness_signal}`);
+            if (metrics.hedge_phrases !== undefined) styleExtras.push(`${metrics.hedge_phrases} hedge phrases`);
+            const wpmText = metrics.estimated_words_per_minute === null ? '' : ` · approximately ${metrics.estimated_words_per_minute} words/minute (recording-time estimate)`;
+            section.appendChild(textNode('p', `${metrics.words} words · ${metrics.filler_phrases} filler phrases` + (styleExtras.length ? ` · ${styleExtras.join(' · ')}` : '') + wpmText, 'spoken-small'));
             section.appendChild(textNode('p', metrics.note, 'spoken-small'));
             element('review-turns').appendChild(section);
         });
@@ -409,6 +521,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     element('count')?.addEventListener('change', renderCriteriaPreview);
     element('type')?.addEventListener('change', renderCriteriaPreview);
+    element('turn-mode')?.addEventListener('change', () => {
+        if (element('auto-submit')) element('auto-submit').checked = element('turn-mode').value === 'handsfree';
+    });
 
     element('open').addEventListener('click', async () => {
         miEl('mi-domain-select').classList.add('hidden');
@@ -416,7 +531,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCriteriaPreview();
         const saved = sessionStorage.getItem(storageKey);
         show('resume', Boolean(saved)); show('delete-saved', Boolean(saved));
-        status('Choose your interview track, stage depth, and voice below, then accept the privacy notice.');
+        status('Choose your interview track, stage depth, and turn mode below, then accept the privacy notice.');
         try {
             const data = await (await call('/capabilities')).json();
             if (!data.configured) status('Spoken interviews need Groq audio access configured by the server admin.', true);
@@ -451,6 +566,9 @@ document.addEventListener('DOMContentLoaded', () => {
     element('start').addEventListener('click', async () => {
         if (busy) return;
         if (!element('consent').checked) { status('Please check the consent box before starting.', true); return; }
+        if (element('auto-submit') && element('turn-mode')) {
+            element('auto-submit').checked = element('turn-mode').value === 'handsfree';
+        }
         cancelWork();
         const current = generation;
         busy = true;
@@ -559,16 +677,68 @@ document.addEventListener('DOMContentLoaded', () => {
     element('delete').addEventListener('click', deleteSaved);
     element('delete-saved').addEventListener('click', deleteSaved);
     element('record').addEventListener('click', record);
-    element('stop').addEventListener('click', () => { if (recorder?.state === 'recording') recorder.stop(); });
+    element('stop').addEventListener('click', () => { stopSilenceMonitor(); if (recorder?.state === 'recording') recorder.stop(); });
     element('retry-transcript').addEventListener('click', transcribeRecording);
     element('replay').addEventListener('click', speakQuestion);
     element('reconnect').addEventListener('click', () => { if (!busy && recorder?.state !== 'recording') connectDevices(); });
-    element('camera-toggle').addEventListener('click', () => {
-        if (stream?.getVideoTracks().length) {
-            stream.getVideoTracks().forEach(track => { stream.removeTrack(track); track.stop(); });
-            show('camera-placeholder', true); element('camera').checked = false; element('camera-toggle').textContent = 'Turn camera on';
-        } else if (!busy && recorder?.state !== 'recording') { element('camera').checked = true; connectDevices(); }
-    });
+    async function toggleCamera() {
+        if (cameraBusy) return;
+        const btn = element('camera-toggle');
+        const videoEl = element('video');
+        const activeVideoTracks = stream?.getVideoTracks().filter(t => t.readyState === 'live') || [];
+
+        if (activeVideoTracks.length) {
+            if (videoEl) videoEl.srcObject = null;
+            show('camera-placeholder', true);
+            if (element('camera')) element('camera').checked = false;
+            if (btn) btn.textContent = 'Turn camera on';
+            activeVideoTracks.forEach(track => {
+                try { stream.removeTrack(track); } catch {}
+                try { track.stop(); } catch {}
+            });
+            return;
+        }
+
+        if (!element('consent')?.checked) {
+            status('Read and accept the audio/transcript notice before enabling camera.', true);
+            return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
+            status('Camera preview requires HTTPS or localhost.', true);
+            return;
+        }
+
+        cameraBusy = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Starting camera…'; }
+        const current = generation;
+        try {
+            const camMedia = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                audio: false,
+            });
+            if (current !== generation) {
+                camMedia.getTracks().forEach(t => t.stop());
+                return;
+            }
+            const camTracks = camMedia.getVideoTracks();
+            if (!stream) stream = new MediaStream();
+            camTracks.forEach(t => stream.addTrack(t));
+            if (videoEl) videoEl.srcObject = camTracks.length ? new MediaStream(camTracks) : null;
+            show('camera-placeholder', camTracks.length === 0);
+            if (element('camera')) element('camera').checked = camTracks.length > 0;
+            if (btn) btn.textContent = camTracks.length ? 'Turn camera off' : 'Turn camera on';
+        } catch {
+            show('camera-placeholder', true);
+            if (element('camera')) element('camera').checked = false;
+            if (btn) btn.textContent = 'Turn camera on';
+            status('Camera permission unavailable. Voice and microphone continue working.');
+        } finally {
+            cameraBusy = false;
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    element('camera-toggle').addEventListener('click', toggleCamera);
     element('hide-question').addEventListener('click', () => {
         const concealed = element('question').classList.toggle('spoken-question-concealed');
         element('hide-question').setAttribute('aria-pressed', String(concealed));

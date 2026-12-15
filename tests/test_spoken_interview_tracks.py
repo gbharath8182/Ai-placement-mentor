@@ -20,16 +20,43 @@ def _app(collections):
 
 
 def test_domain_and_track_specific_openers_and_stage_criteria(monkeypatch):
+    class TopicsFakeColl:
+        def find(self, query):
+            docs = [{"title": "Bias-Variance Tradeoff"}, {"title": "Regularization"}]
+
+            class Cur:
+                def limit(self, _):
+                    return self
+
+                def __aiter__(self):
+                    self._it = iter(docs)
+                    return self
+
+                async def __anext__(self):
+                    try:
+                        return next(self._it)
+                    except StopIteration:
+                        raise StopAsyncIteration
+
+            return Cur()
+
     colls = {
         "spoken_interview_sessions": Collection(),
-        "domains": Collection([{"_id": "py", "slug": "python-foundations", "title": "Python Foundations"}]),
+        "domains": Collection([{"_id": "ml", "slug": "machine-learning", "title": "Machine Learning"}]),
+        "topics": TopicsFakeColl(),
+        "domain_details": Collection(),
     }
     monkeypatch.setattr(spoken, "get_collection", colls.__getitem__)
     monkeypatch.setattr(spoken.settings, "GROQ_API_KEY", "offline-test-key")
 
+    async def no_ai_fallback(*args, **kwargs):
+        raise RuntimeError("trigger deterministic fallback")
+
+    monkeypatch.setattr(spoken.provider, "structured", no_ai_fallback)
+
     with TestClient(_app(colls)) as client:
         tech = client.post("/mock-interview/spoken/start", json={
-            "domain_slug": "python-foundations",
+            "domain_slug": "machine-learning",
             "interview_type": "technical",
             "difficulty": "intermediate",
             "num_questions": 5,
@@ -38,14 +65,37 @@ def test_domain_and_track_specific_openers_and_stage_criteria(monkeypatch):
         })
         assert tech.status_code == 200
         tb = tech.json()
-        assert "Python Foundations" in tb["question"]
+        assert "Machine Learning" in tb["question"]
+        assert ("Bias-Variance Tradeoff" in tb["question"] or "Regularization" in tb["question"])
         assert "project you are proud of" not in tb["question"].casefold()
         assert len(tb["question"]) <= 190
         assert tb["stage_label"] == "Domain / Project Opener"
         assert len(tb["stages"]) == 5
 
+        comm = client.post("/mock-interview/spoken/start", json={
+            "domain_slug": "machine-learning",
+            "interview_type": "communication",
+            "difficulty": "fresher",
+            "num_questions": 3,
+            "voice": "diana",
+            "consent": True,
+        })
+        assert comm.status_code == 200
+        assert "simple language" in comm.json()["question"].casefold()
+
+        hr = client.post("/mock-interview/spoken/start", json={
+            "domain_slug": "machine-learning",
+            "interview_type": "hr",
+            "difficulty": "fresher",
+            "num_questions": 3,
+            "voice": "autumn",
+            "consent": True,
+        })
+        assert hr.status_code == 200
+        assert "adapted quickly" in hr.json()["question"].casefold()
+
         coding = client.post("/mock-interview/spoken/start", json={
-            "domain_slug": "python-foundations",
+            "domain_slug": "machine-learning",
             "interview_type": "coding",
             "difficulty": "advanced",
             "num_questions": 3,
@@ -58,7 +108,7 @@ def test_domain_and_track_specific_openers_and_stage_criteria(monkeypatch):
         assert len(cb["stages"]) == 3
 
         beh = client.post("/mock-interview/spoken/start", json={
-            "domain_slug": "python-foundations",
+            "domain_slug": "machine-learning",
             "interview_type": "behavioral",
             "difficulty": "fresher",
             "num_questions": 8,
@@ -97,6 +147,11 @@ def test_long_llm_followup_and_near_quote_succeed_without_503(monkeypatch):
         }), "mock-model"
 
     monkeypatch.setattr(spoken.provider, "structured", fake_structured)
+    spoken_inputs = []
+    async def capture_speak(text, voice):
+        spoken_inputs.append((text, voice))
+        return wav_bytes()
+    monkeypatch.setattr(spoken, "audio_provider", SimpleNamespace(speak=capture_speak))
 
     with TestClient(_app(colls)) as client:
         start = client.post("/mock-interview/spoken/start", json={
@@ -119,6 +174,9 @@ def test_long_llm_followup_and_near_quote_succeed_without_503(monkeypatch):
         assert 10 <= len(body["question"]) <= 190
         assert body["question_number"] == 2
         assert body["stage_label"] == "Core Internals & Fundamentals"
+        speech_res = client.post("/mock-interview/spoken/speech", json={"session_id": start["session_id"], "question_number": 2})
+        assert speech_res.status_code == 200
+        assert len(spoken_inputs[0][0]) <= 195
 
 
 def test_audio_speak_clamps_long_text_safely(monkeypatch):
