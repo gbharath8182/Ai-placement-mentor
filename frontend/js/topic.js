@@ -43,6 +43,11 @@ window.getTutorContext = function getTutorContext() {
     };
 };
 
+function hasSignedInSession() {
+    if (typeof isAuthenticated === "function") return isAuthenticated();
+    return Boolean((typeof getUser === "function" && getUser()) || (typeof getAccessToken === "function" && getAccessToken()));
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     currentTopicSlug = decodeURIComponent(window.location.pathname.split("/").pop());
     const user = getUser();
@@ -51,7 +56,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const badge = document.getElementById("user-exp-badge");
         badge.textContent = user.profile?.experience_level || "fresher";
     }
-    if (!getAccessToken()) {
+    if (!hasSignedInSession()) {
         document.querySelectorAll(".ai-actions-bar button, #chat-send-btn, #chat-input").forEach(element => { element.disabled = true; });
         const logs = document.getElementById("ai-chat-logs");
         const note = document.createElement("p");
@@ -80,7 +85,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
     await loadTopicData();
-    if (getAccessToken()) await Promise.allSettled([loadPracticeProblem(), restoreTutorHistory()]);
+    if (hasSignedInSession()) await Promise.allSettled([loadPracticeProblem(), restoreTutorHistory()]);
     document.getElementById("reset-code-btn")?.addEventListener("click", async () => {
         const confirmed = typeof window.workspaceConfirm === "function"
             ? await window.workspaceConfirm({
@@ -110,7 +115,7 @@ async function loadTopicData() {
         document.title = `${currentTopic.title} | AI Placement Mentor`;
         document.getElementById("topic-title").textContent = currentTopic.title;
         document.getElementById("topic-difficulty-badge").textContent = currentTopic.difficulty;
-        if (getAccessToken()) {
+        if (hasSignedInSession()) {
             const response = await authFetch(`/learning/${encodeURIComponent(currentTopicSlug)}/checks`);
             if (response.ok) {
                 const payload = await response.json();
@@ -315,7 +320,7 @@ function renderKnowledgeCheck(block, element, subtopicIndex, blockIndex) {
         button.className = "knowledge-option";
         button.textContent = option;
         button.addEventListener("click", async () => {
-            if (!getAccessToken()) { feedback.textContent = "Sign in to answer and save your assessment."; return; }
+            if (!hasSignedInSession()) { feedback.textContent = "Sign in to answer and save your assessment."; return; }
             if (!check) { feedback.textContent = "This assessment is temporarily unavailable. Reload the lesson to retry."; return; }
             options.querySelectorAll("button").forEach(item => { item.disabled = true; });
             feedback.textContent = "Checking your answer…";
@@ -338,7 +343,7 @@ function renderKnowledgeCheck(block, element, subtopicIndex, blockIndex) {
 async function refreshMastery() {
     const panel = document.getElementById("mastery-panel");
     if (!panel) return;
-    if (!getAccessToken()) { panel.textContent = "Sign in to save assessments and see evidence of your understanding."; return; }
+    if (!hasSignedInSession()) { panel.textContent = "Sign in to save assessments and see evidence of your understanding."; return; }
     const response = await authFetch(`/learning/${encodeURIComponent(currentTopicSlug)}/mastery`);
     if (!response.ok) { panel.textContent = "Your mastery evidence is temporarily unavailable. Your lesson is still readable."; return; }
     const mastery = await response.json();
@@ -375,7 +380,7 @@ function loadExampleIntoEditor(block) {
             expected_output: block.expected_output ?? "",
         }));
     } catch { }
-    window.location.href = getAccessToken() ? "/playground" : "/login";
+    window.location.href = hasSignedInSession() ? "/playground" : "/login";
 }
 
 function selectPracticeProblem(problem) {
@@ -525,7 +530,7 @@ async function runCodeSubmission() {
 }
 
 async function updateTopicProgress(status) {
-    if (!getAccessToken()) return;
+    if (!hasSignedInSession()) return;
     await authFetch("/progress/update", { method: "POST", body: { topic_slug: currentTopicSlug, status } });
 }
 

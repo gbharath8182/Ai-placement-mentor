@@ -1,7 +1,195 @@
 document.addEventListener("DOMContentLoaded", async () => {
     hydrateUserBadge();
-    await loadRoadmaps();
+    initPrepPlanForm();
+    await Promise.allSettled([loadPrepPlan(), loadRoadmaps()]);
 });
+
+function prepEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function initPrepPlanForm() {
+    const dateInput = document.getElementById("prep-date");
+    if (dateInput && !dateInput.value) {
+        const d = new Date(Date.now() + 28 * 86400 * 1000);
+        dateInput.value = d.toISOString().slice(0, 10);
+        const minDate = new Date(Date.now() + 86400 * 1000);
+        dateInput.min = minDate.toISOString().slice(0, 10);
+    }
+    document.getElementById("prep-plan-form")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        await generatePrepPlan();
+    });
+    document.getElementById("prep-reschedule-btn")?.addEventListener("click", reschedulePrepPlan);
+}
+
+async function loadPrepPlan() {
+    const statusEl = document.getElementById("prep-plan-status");
+    try {
+        const res = await authFetch("/prep-plan");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.plan) renderPrepPlan(data.plan);
+    } catch {
+        if (statusEl) statusEl.textContent = "Could not load your saved prep plan right now.";
+    }
+}
+
+async function generatePrepPlan() {
+    const btn = document.getElementById("prep-generate-btn");
+    const statusEl = document.getElementById("prep-plan-status");
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = "Building weekly schedule from your mastery evidence and DSA progress…";
+    try {
+        const role = document.getElementById("prep-role")?.value || "campus_general";
+        const interviewDate = document.getElementById("prep-date")?.value;
+        const weeklyHours = Number(document.getElementById("prep-hours")?.value || 10);
+        const rawCompanies = document.getElementById("prep-companies")?.value || "";
+        const focusCompanies = rawCompanies.split(",").map(s => s.trim()).filter(Boolean);
+
+        const res = await authFetch("/prep-plan/generate", {
+            method: "POST",
+            body: {
+                target_role: role,
+                interview_date: interviewDate,
+                weekly_hours: weeklyHours,
+                focus_companies: focusCompanies,
+            },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            if (statusEl) statusEl.textContent = typeof data.detail === "string" ? data.detail : "Could not generate plan.";
+            return;
+        }
+        if (data.plan) renderPrepPlan(data.plan);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function reschedulePrepPlan() {
+    const btn = document.getElementById("prep-reschedule-btn");
+    const statusEl = document.getElementById("prep-plan-status");
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = "Rescheduling remaining tasks using latest mastery data…";
+    try {
+        const res = await authFetch("/prep-plan/reschedule", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            if (statusEl) statusEl.textContent = typeof data.detail === "string" ? data.detail : "Could not reschedule.";
+            return;
+        }
+        if (data.plan) renderPrepPlan(data.plan);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function togglePrepTask(taskId, completed) {
+    const statusEl = document.getElementById("prep-plan-status");
+    try {
+        const res = await authFetch(`/prep-plan/tasks/${encodeURIComponent(taskId)}`, {
+            method: "PATCH",
+            body: { completed },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.plan) renderPrepPlan(data.plan);
+    } catch {
+        if (statusEl) statusEl.textContent = "Could not save task status.";
+    }
+}
+
+function renderPrepPlan(plan) {
+    const roleEl = document.getElementById("prep-role");
+    const dateEl = document.getElementById("prep-date");
+    const hoursEl = document.getElementById("prep-hours");
+    const compEl = document.getElementById("prep-companies");
+    if (roleEl && [...roleEl.options].some(o => o.value === plan.target_role)) roleEl.value = plan.target_role;
+    if (dateEl && plan.interview_date) dateEl.value = plan.interview_date;
+    if (hoursEl && plan.weekly_hours) hoursEl.value = String(plan.weekly_hours);
+    if (compEl && Array.isArray(plan.focus_companies)) compEl.value = plan.focus_companies.join(", ");
+
+    const reschedBtn = document.getElementById("prep-reschedule-btn");
+    if (reschedBtn) reschedBtn.hidden = false;
+
+    const summary = plan.summary || {};
+    const statusEl = document.getElementById("prep-plan-status");
+    if (statusEl) {
+        statusEl.textContent = `${plan.target_role_label} · ${plan.days_remaining} days left (${plan.total_weeks} weeks) · ${summary.completed_tasks || 0}/${summary.total_tasks || 0} tasks done`;
+    }
+
+    const summaryBox = document.getElementById("prep-plan-summary");
+    if (summaryBox) {
+        summaryBox.hidden = false;
+        summaryBox.replaceChildren(
+            prepEl("span", "detail-chip", `${plan.weekly_hours} hrs/week`),
+            prepEl("span", "detail-chip", `${summary.weak_topics_prioritized || 0} weak/unmastered topics prioritized`),
+            prepEl("span", "detail-chip", `${summary.dsa_problems_scheduled || 0} DSA problems scheduled`),
+            prepEl("p", "muted-text", summary.disclaimer || "")
+        );
+    }
+
+    const weeksBox = document.getElementById("prep-plan-weeks");
+    if (!weeksBox) return;
+    weeksBox.replaceChildren();
+    (plan.weeks || []).forEach(week => {
+        const card = prepEl("article", "glass-panel");
+        card.style.padding = "14px 16px";
+        const head = prepEl("div", "");
+        head.style.display = "flex";
+        head.style.justifyContent = "space-between";
+        head.style.alignItems = "center";
+        head.style.marginBottom = "10px";
+        head.append(
+            prepEl("strong", "", `Week ${week.week}: ${week.theme}`),
+            prepEl("span", "detail-chip", `${week.planned_hours} hrs`)
+        );
+        card.appendChild(head);
+
+        const list = prepEl("div", "");
+        list.style.display = "grid";
+        list.style.gap = "8px";
+        (week.tasks || []).forEach(task => {
+            const row = prepEl("div", "");
+            row.style.display = "flex";
+            row.style.justifyContent = "space-between";
+            row.style.alignItems = "center";
+            row.style.gap = "10px";
+            row.style.flexWrap = "wrap";
+
+            const left = prepEl("label", "");
+            left.style.display = "flex";
+            left.style.alignItems = "center";
+            left.style.gap = "8px";
+            left.style.cursor = "pointer";
+
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = Boolean(task.completed);
+            cb.addEventListener("change", () => togglePrepTask(task.task_id, cb.checked));
+
+            const info = prepEl("span", "");
+            const titleEl = prepEl("strong", "", task.title);
+            if (task.completed) titleEl.style.textDecoration = "line-through";
+            const reasonEl = prepEl("span", "muted-text", ` — ${task.reason} (${task.estimated_hours}h)`);
+            info.append(titleEl, reasonEl);
+            left.append(cb, info);
+
+            const link = prepEl("a", "btn-chip", "Open");
+            link.href = task.target_url || "/learn";
+            row.append(left, link);
+            list.appendChild(row);
+        });
+        card.appendChild(list);
+        weeksBox.appendChild(card);
+    });
+}
 
 function hydrateUserBadge() {
     const user = getUser();

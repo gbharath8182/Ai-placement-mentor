@@ -1,10 +1,12 @@
 import asyncio
 import re
 from datetime import datetime, timezone
+from typing import Annotated, Literal
 
 from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import PyMongoError
 
 from backend.auth import get_current_user
@@ -93,7 +95,11 @@ async def overview(current_user: dict = Depends(get_current_user)):
         "limited": limited, "unavailable_lessons": unavailable,
         "has_history": bool(progress or mastery),
         "window": WINDOW, "generated_at": datetime.now(timezone.utc),
-        "capabilities": {"ai_configured": bool(settings.GROQ_API_KEY), "runner_configured": bool(settings.PISTON_EXECUTE_URL)},
+        "capabilities": {
+            "ai_configured": bool(settings.GROQ_API_KEY),
+            "runner_configured": bool(settings.PISTON_EXECUTE_URL or settings.JUDGE0_EXECUTE_URL),
+            "sandbox_provider": "piston" if settings.PISTON_EXECUTE_URL else ("judge0" if settings.JUDGE0_EXECUTE_URL else "browser"),
+        },
     }
 
 
@@ -117,3 +123,25 @@ async def search(q: str = Query(default="", max_length=80)):
     results = [lesson_card(topic) for topic in matches.values()]
     results = sorted((card for card in results if card), key=lambda card: (not card["title"].casefold().startswith(query.casefold()), card["title"].casefold()))[:12]
     return {"results": results, "degraded": degraded}
+
+
+class FeedbackReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+
+    category: Literal["bug", "content", "ui", "feature"] = "bug"
+    page: Annotated[str, Field(max_length=120)] = "/"
+    message: Annotated[str, Field(min_length=5, max_length=1500)]
+
+
+@router.post("/feedback", status_code=201)
+async def submit_feedback(req: FeedbackReportRequest, current_user: dict = Depends(get_current_user)):
+    """Save an authenticated user's in-app problem report or improvement note."""
+    doc = {
+        "user_id": str(current_user["id"]),
+        "category": req.category,
+        "page": (req.page or "/")[:120],
+        "message": req.message,
+        "created_at": datetime.now(timezone.utc),
+    }
+    res = await get_collection("feedback_reports").insert_one(doc)
+    return {"submitted": True, "id": str(getattr(res, "inserted_id", ""))}

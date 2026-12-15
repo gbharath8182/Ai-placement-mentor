@@ -20,4 +20,31 @@
             if (target !== undefined) { event.preventDefault(); select(tabs[target], true); }
         });
     });
+
+    const demoBtn = document.getElementById('landing-demo-btn');
+    const demoStatus = document.getElementById('landing-demo-status');
+    if (demoBtn) {
+        demoBtn.addEventListener('click', async () => {
+            demoBtn.disabled = true;
+            const prev = demoBtn.textContent;
+            demoBtn.textContent = 'Starting demo...';
+            try {
+                const res = await fetch('/auth/demo', { method: 'POST', credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('refresh_token');
+                    if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
+                    window.location.href = '/dashboard';
+                    return;
+                }
+                if (demoStatus) demoStatus.textContent = 'Demo login is temporarily unavailable. Please sign in or browse lessons.';
+            } catch {
+                if (demoStatus) demoStatus.textContent = 'Connection failed while starting demo. You can still explore public lessons.';
+            } finally {
+                demoBtn.disabled = false;
+                demoBtn.textContent = prev;
+            }
+        });
+    }
 })();

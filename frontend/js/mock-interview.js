@@ -61,13 +61,16 @@ async function miStartInterview(mode) {
     miClearNotice();
     miShowPanel("mi-loading");
     try {
+        const projectContext = miEl("mi-project-context")?.value?.trim() || "";
+        const payload = {
+            domain_slug: miState.domainSlug,
+            mode: mode,
+            num_questions: 5,
+            ...(projectContext ? { project_context: projectContext } : {})
+        };
         const res = await authFetch("/mock-interview/start", {
             method: "POST",
-            body: {
-                domain_slug: miState.domainSlug,
-                mode: mode,
-                num_questions: 5
-            }
+            body: payload
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));

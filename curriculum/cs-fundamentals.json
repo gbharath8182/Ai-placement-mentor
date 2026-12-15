@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "subjects": [
+    {
+      "slug": "os",
+      "title": "Operating Systems",
+      "summary": "Processes, threads, scheduling, deadlocks, virtual memory, and synchronization primitives asked in systems & backend rounds.",
+      "key_notes": [
+        "Process vs Thread: Processes isolate address spaces and incur full context-switch overhead (TLB flush); threads share heap and code while keeping private stacks and registers.",
+        "Deadlock Coffman conditions: Mutual exclusion, Hold-and-Wait, No preemption, and Circular wait must ALL hold simultaneously—breaking any one prevents deadlock.",
+        "Virtual memory & thrashing: Demand paging uses page tables + TLB; when working sets exceed RAM frames, page-fault rates spike and CPU utilization collapses (thrashing).",
+        "Mutex vs Semaphore: A mutex has strict ownership (the locking thread unlocks it); a binary/counting semaphore is a signaling counter for resource pools or producer-consumer sync."
+      ]
+    },
+    {
+      "slug": "dbms",
+      "title": "Database Management Systems",
+      "summary": "ACID transactions, isolation anomalies, B+ tree indexing, normalization, and query execution plans.",
+      "key_notes": [
+        "ACID & Isolation levels: Read Committed stops dirty reads; Repeatable Read prevents non-repeatable reads; Serializable prevents phantom reads (often via range/predicate locks).",
+        "B+ Tree vs Hash indexes: B+ trees store sorted keys in leaves linked sequentially, supporting fast range scans (`BETWEEN`, `>`, `ORDER BY`), unlike hash indexes (O(1) equality only).",
+        "Composite index leftmost prefix: An index on `(user_id, created_at)` speeds up queries filtering `user_id` alone or `(user_id, created_at)`, not `created_at` alone.",
+        "Normalization trade-offs: 3NF/BCNF eliminates update/delete anomalies; controlled denormalization trades storage and write complexity for zero-join read latency."
+      ]
+    },
+    {
+      "slug": "cn",
+      "title": "Computer Networks",
+      "summary": "TCP/UDP guarantees, HTTP/HTTPS request lifecycle, DNS resolution, TLS handshake, and REST caching.",
+      "key_notes": [
+        "TCP 3-way handshake vs UDP: TCP adds sequence numbers, ACKs, congestion control, and retransmissions; UDP omits connection state for lower-latency streaming/DNS/QUIC.",
+        "HTTP idempotency: GET, PUT, and DELETE should be idempotent (repeating doesn't change server state beyond the first effect); POST is typically non-idempotent without an Idempotency-Key.",
+        "DNS & TLS overhead: Cold requests pay DNS lookup + TCP SYN/ACK + TLS 1.3 (1-RTT) before the first HTTP byte—keep-alive connection pooling amortizes this cost.",
+        "Load balancing L4 vs L7: L4 routes packets on IP/port without decrypting TLS; L7 inspects HTTP headers, cookies, and URL paths for smart routing and rate limiting."
+      ]
+    },
+    {
+      "slug": "oop",
+      "title": "Object-Oriented Programming",
+      "summary": "Abstraction, dynamic dispatch, composition vs inheritance, SOLID principles, and clean design boundaries.",
+      "key_notes": [
+        "Composition over inheritance: Composing small interfaces avoids brittle base-class coupling and the diamond problem when behaviors mix independently.",
+        "Liskov Substitution (LSP): Subtypes must honor base-class contracts—don't throw unexpected errors or weaken postconditions where callers expect base behavior.",
+        "Dynamic vs Static dispatch: Compile-time overloading resolves by signature/static type; runtime overriding uses virtual dispatch (vtable) based on actual runtime instance.",
+        "Dependency Inversion (DIP): High-level domain logic should depend on narrow protocols/interfaces rather than concrete database or HTTP clients."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "os-deadlock-coffman",
+      "subject": "os",
+      "topic": "Deadlocks",
+      "difficulty": "easy",
+      "question": "A backend service enforces strict lock acquisition order (`lock_id(A) < lock_id(B)`) whenever two locks must be held together. Which Coffman deadlock condition does this directly break?",
+      "options": {
+        "A": "Mutual exclusion",
+        "B": "Hold and wait",
+        "C": "No preemption",
+        "D": "Circular wait"
+      },
+      "correct": "D",
+      "explanation": "Enforcing a strict global total order on lock acquisition makes a cycle of threads waiting on higher-then-lower resources impossible, eliminating circular wait."
+    },
+    {
+      "id": "os-process-vs-thread-switch",
+      "subject": "os",
+      "topic": "Processes & Threads",
+      "difficulty": "medium",
+      "question": "Why is context-switching between two threads of the same process usually faster than switching between two different processes?",
+      "options": {
+        "A": "Threads bypass kernel scheduling entirely and run on separate hardware rings",
+        "B": "Threads share the same virtual address space, avoiding page-table switch and full TLB invalidation",
+        "C": "Threads do not maintain separate call stacks or CPU register states",
+        "D": "Process switches always flush dirty disk buffers before yielding the CPU"
+      },
+      "correct": "B",
+      "explanation": "Threads inside one process share the virtual memory map (`CR3` / page table), so the OS saves registers and stack pointer without invalidating address translations."
+    },
+    {
+      "id": "os-thrashing-cause",
+      "subject": "os",
+      "topic": "Virtual Memory",
+      "difficulty": "medium",
+      "question": "A server runs so many concurrent memory-heavy workers that CPU utilization drops below 10% while disk I/O saturates. What is happening?",
+      "options": {
+        "A": "Priority inversion on a kernel spinlock",
+        "B": "Internal fragmentation inside CPU L1 cache lines",
+        "C": "Thrashing because combined working sets exceed physical RAM frames",
+        "D": "Zombie processes exhausting PID namespace limits"
+      },
+      "correct": "C",
+      "explanation": "When active working sets exceed available RAM, processes continuously suffer page faults and swap pages to disk instead of executing useful instructions."
+    },
+    {
+      "id": "os-mutex-ownership",
+      "subject": "os",
+      "topic": "Synchronization",
+      "difficulty": "easy",
+      "question": "What distinguishes a mutex from a counting semaphore in concurrent systems?",
+      "options": {
+        "A": "A mutex enforces lock ownership so only the locking thread should unlock it",
+        "B": "A semaphore can never sleep and always busy-waits on spin loops",
+        "C": "A mutex allows up to N threads simultaneously inside the critical section",
+        "D": "A semaphore automatically detects and breaks deadlocks across processes"
+      },
+      "correct": "A",
+      "explanation": "Mutexes guard exclusive access with strict owner semantics, while counting semaphores track available permits and support cross-thread signaling."
+    },
+    {
+      "id": "os-tlb-purpose",
+      "subject": "os",
+      "topic": "Virtual Memory",
+      "difficulty": "hard",
+      "question": "Without a Translation Lookaside Buffer (TLB), how many physical memory accesses does a 4-level page table lookup require just to fetch one byte from a virtual address?",
+      "options": {
+        "A": "1 access directly using the offset bits",
+        "B": "2 accesses (page directory plus physical frame)",
+        "C": "4 page-table walks plus 1 data access (5 accesses total)",
+        "D": "0 memory accesses because OS kernels cache all PTEs in ALU registers"
+      },
+      "correct": "C",
+      "explanation": "Each page-table level requires a memory read to locate the next table before the final physical frame access (4 walk reads + 1 target read = 5 accesses)."
+    },
+    {
+      "id": "os-convoy-effect",
+      "subject": "os",
+      "topic": "CPU Scheduling",
+      "difficulty": "medium",
+      "question": "Which scheduling policy is most susceptible to the convoy effect where short I/O-bound tasks stall behind one long CPU burst?",
+      "options": {
+        "A": "First-Come, First-Served (FCFS)",
+        "B": "Shortest Remaining Time First (SRTF)",
+        "C": "Multilevel Feedback Queue with dynamic priority boost",
+        "D": "Earliest Deadline First (EDF)"
+      },
+      "correct": "A",
+      "explanation": "Non-preemptive FCFS holds every arriving ready task behind a long CPU-bound process, inflating average waiting time for quick I/O bursts."
+    },
+    {
+      "id": "dbms-bplus-vs-hash",
+      "subject": "dbms",
+      "topic": "Indexing",
+      "difficulty": "easy",
+      "question": "Why do relational databases default to B+ Tree indexes over pure Hash indexes for most primary workloads?",
+      "options": {
+        "A": "Hash indexes cannot be persisted to disk cleanly",
+        "B": "B+ Trees support sorted range queries (`BETWEEN`, `>`, `ORDER BY`) as well as equality lookups",
+        "C": "B+ Trees consume O(1) space regardless of table row count",
+        "D": "Hash indexes lock the entire table on every SELECT query"
+      },
+      "correct": "B",
+      "explanation": "Linked leaf nodes in B+ Trees keep keys ordered, making range predicates, prefix `LIKE`, and ordered scans fast alongside logarithmic point lookups."
+    },
+    {
+      "id": "dbms-composite-index-order",
+      "subject": "dbms",
+      "topic": "Indexing",
+      "difficulty": "medium",
+      "question": "You create a composite B+ Tree index on `(user_id, created_at)` for `submissions`. Which query benefits least from this index without a separate index?",
+      "options": {
+        "A": "`WHERE user_id = 42 AND created_at >= '2026-01-01'`",
+        "B": "`WHERE user_id = 42 ORDER BY created_at DESC LIMIT 10`",
+        "C": "`WHERE user_id = 42`",
+        "D": "`WHERE created_at >= '2026-01-01'`"
+      },
+      "correct": "D",
+      "explanation": "Composite B+ Trees sort primarily by the leftmost column (`user_id`); filtering solely on `created_at` cannot seek directly by prefix."
+    },
+    {
+      "id": "dbms-phantom-read",
+      "subject": "dbms",
+      "topic": "Transactions & Isolation",
+      "difficulty": "hard",
+      "question": "Within one transaction, a query runs `SELECT COUNT(*) FROM tasks WHERE status = 'open'` twice and sees a new row inserted and committed by another session between the two reads. What anomaly occurred?",
+      "options": {
+        "A": "Dirty read",
+        "B": "Phantom read",
+        "C": "Lost update on a single tuple",
+        "D": "Write-ahead log corruption"
+      },
+      "correct": "B",
+      "explanation": "When a re-executed range predicate picks up newly inserted/deleted matching rows committed concurrently, that anomaly is a phantom read."
+    },
+    {
+      "id": "dbms-acid-durability",
+      "subject": "dbms",
+      "topic": "ACID & Recovery",
+      "difficulty": "easy",
+      "question": "How do production relational databases guarantee Durability (`D` in ACID) without waiting to flush random heap pages synchronously on every commit?",
+      "options": {
+        "A": "They replay client HTTP retries after crashes",
+        "B": "They append sequential commit records to a Write-Ahead Log (WAL) synced before acknowledging commit",
+        "C": "They lock all read queries until a background checkpoint completes",
+        "D": "They store uncommitted pages solely in OS page cache"
+      },
+      "correct": "B",
+      "explanation": "Appending sequentially to the WAL and `fsync`ing the log record before returning commit allows fast recovery of committed state after power loss."
+    },
+    {
+      "id": "dbms-n-plus-one",
+      "subject": "dbms",
+      "topic": "Query Optimization",
+      "difficulty": "medium",
+      "question": "An endpoint fetches 50 users in 1 query and then executes a separate query inside a loop for each user's latest submission. How do you eliminate this N+1 bottleneck cleanly?",
+      "options": {
+        "A": "Increase HTTP keep-alive timeout on the load balancer",
+        "B": "Fetch submissions in bulk with `WHERE user_id IN (...)` or a single JOIN/aggregation query",
+        "C": "Convert foreign keys into unconstrained JSON blobs",
+        "D": "Disable connection pooling so each loop runs on a fresh socket"
+      },
+      "correct": "B",
+      "explanation": "Batching related rows via `JOIN`, `IN`, or `$lookup`/`$in` reduces O(N) round trips down to O(1) database round trips."
+    },
+    {
+      "id": "dbms-bcnf-goal",
+      "subject": "dbms",
+      "topic": "Normalization",
+      "difficulty": "hard",
+      "question": "Why does database design normalize tables toward 3NF or BCNF before considering selective denormalization?",
+      "options": {
+        "A": "To remove transitive/partial functional dependencies that cause insertion, update, and deletion anomalies",
+        "B": "To make every read query touch as many tables as possible",
+        "C": "To guarantee O(1) lock-free concurrent writes",
+        "D": "To eliminate the need for primary keys on join tables"
+      },
+      "correct": "A",
+      "explanation": "Normalization eliminates redundant facts so updating one attribute (like a department head or user email) cannot leave conflicting partial copies behind."
+    },
+    {
+      "id": "cn-tcp-vs-udp-choice",
+      "subject": "cn",
+      "topic": "Transport Layer",
+      "difficulty": "easy",
+      "question": "Why do real-time multiplayer voice streams often prefer UDP (or WebRTC over UDP) instead of classic TCP?",
+      "options": {
+        "A": "UDP encrypts audio frames automatically without TLS",
+        "B": "TCP head-of-line blocking stalls newer audio frames waiting for retransmission of an old lost packet",
+        "C": "UDP supports unlimited packet sizes without IP fragmentation",
+        "D": "TCP cannot traverse NAT routers cleanly"
+      },
+      "correct": "B",
+      "explanation": "TCP stalls the entire byte stream until a dropped packet is retransmitted, introducing jitter/latency spikes for live media where stale packets are better dropped."
+    },
+    {
+      "id": "cn-http-idempotency",
+      "subject": "cn",
+      "topic": "HTTP & REST",
+      "difficulty": "medium",
+      "question": "A mobile client retries a timed-out API call automatically. Which HTTP method is unsafe to retry blindly without an `Idempotency-Key` header?",
+      "options": {
+        "A": "GET /users/me",
+        "B": "PUT /profile/preferences",
+        "C": "POST /orders",
+        "D": "DELETE /sessions/abc123"
+      },
+      "correct": "C",
+      "explanation": "POST is non-idempotent by specification—retrying it after a dropped response can create duplicate orders/charges unless guarded by an idempotency key."
+    },
+    {
+      "id": "cn-dns-and-tls-cost",
+      "subject": "cn",
+      "topic": "Request Lifecycle",
+      "difficulty": "medium",
+      "question": "A microservice creates a brand-new `httpx.AsyncClient` on every outgoing HTTPS call instead of reusing one shared client. What extra per-request cost does it pay?",
+      "options": {
+        "A": "Full DNS resolution, TCP 3-way handshake, and TLS handshake on every call",
+        "B": "Automatic conversion from HTTP/1.1 to FTP",
+        "C": "Recompilation of Python bytecode on each socket open",
+        "D": "BGP routing table recalculation inside the browser"
+      },
+      "correct": "A",
+      "explanation": "Without connection pooling (`keep-alive`), every call opens a fresh TCP socket and runs a fresh TLS negotiation, adding multiple network round trips."
+    },
+    {
+      "id": "cn-401-vs-403",
+      "subject": "cn",
+      "topic": "HTTP Status Codes",
+      "difficulty": "easy",
+      "question": "When a user is signed in with a valid cookie but attempts to delete another user's private resume, which HTTP status code best represents the refusal?",
+      "options": {
+        "A": "400 Bad Request",
+        "B": "401 Unauthorized",
+        "C": "403 Forbidden (or 404 to hide existence)",
+        "D": "502 Bad Gateway"
+      },
+      "correct": "C",
+      "explanation": "401 means missing or invalid authentication credentials; 403 signals the caller's identity is known but lacks permission for the target action."
+    },
+    {
+      "id": "cn-l4-vs-l7-lb",
+      "subject": "cn",
+      "topic": "Scalability & Proxies",
+      "difficulty": "hard",
+      "question": "What capability requires a Layer-7 reverse proxy/load balancer instead of a pure Layer-4 load balancer?",
+      "options": {
+        "A": "Distributing connections across backend IPs via round-robin",
+        "B": "Routing `/api/v1/*` vs `/static/*` based on HTTP path and headers",
+        "C": "Checking TCP port reachability on health checks",
+        "D": "Forwarding IP packets by destination port"
+      },
+      "correct": "B",
+      "explanation": "L4 operates at TCP/UDP level without inspecting decrypted HTTP payloads; path/header-based routing requires L7 application parsing."
+    },
+    {
+      "id": "cn-http-cache-private-api",
+      "subject": "cn",
+      "topic": "Security & Caching",
+      "difficulty": "medium",
+      "question": "Why should Service Workers and shared CDNs bypass caching authenticated endpoints like `/auth/me` or `/resume/my-documents`?",
+      "options": {
+        "A": "JSON responses break browser CSS layout when cached",
+        "B": "Stale or cross-session cached responses risk leaking another user's private PII or outdated session state",
+        "C": "GET requests with cookies cannot use TLS encryption",
+        "D": "Service Workers only support caching XML files"
+      },
+      "correct": "B",
+      "explanation": "Caching personalized/authenticated endpoints offline or on shared proxies can serve stale credentials or expose private user records after logout."
+    },
+    {
+      "id": "oop-composition-vs-inheritance",
+      "subject": "oop",
+      "topic": "Design Principles",
+      "difficulty": "easy",
+      "question": "Why do engineering teams prefer composition over deep inheritance hierarchies when mixing features like caching, retries, and logging?",
+      "options": {
+        "A": "Inheritance cannot override methods in statically typed languages",
+        "B": "Composition lets objects delegate to focused interfaces without rigid subclass explosion or fragile base-class breakage",
+        "C": "Composition completely avoids creating objects on the heap",
+        "D": "Inheritance forbids private fields"
+      },
+      "correct": "B",
+      "explanation": "Deep inheritance creates exponential subclass combinations (`CachedRetryingLoggedClient`) and tight coupling; composing small collaborators stays modular."
+    },
+    {
+      "id": "oop-liskov-substitution",
+      "subject": "oop",
+      "topic": "SOLID Principles",
+      "difficulty": "medium",
+      "question": "A `ReadOnlyStorage` class inherits from `Storage` (`read()`, `write()`), and raises `NotImplementedError` inside `write()`. Which SOLID principle does this design violate?",
+      "options": {
+        "A": "Single Responsibility Principle only",
+        "B": "Liskov Substitution Principle",
+        "C": "Dependency Injection",
+        "D": "Encapsulation via getters"
+      },
+      "correct": "B",
+      "explanation": "Callers holding a `Storage` reference expect `write()` to work; substituting `ReadOnlyStorage` breaks caller expectations (violating LSP and ISP)."
+    },
+    {
+      "id": "oop-polymorphism-vtable",
+      "subject": "oop",
+      "topic": "Polymorphism",
+      "difficulty": "medium",
+      "question": "When a list typed as `list[SandboxRunner]` invokes `runner.execute(code)` across `PistonRunner` and `Judge0Runner` instances, what mechanism selects the concrete implementation at runtime?",
+      "options": {
+        "A": "Static compile-time macro expansion",
+        "B": "Dynamic dispatch / runtime polymorphism",
+        "C": "Method overloading by return type",
+        "D": "Multiple constructor inheritance"
+      },
+      "correct": "B",
+      "explanation": "Dynamic dispatch resolves the overridden `execute` method from the actual runtime object rather than the variable's static base type."
+    },
+    {
+      "id": "oop-dependency-inversion",
+      "subject": "oop",
+      "topic": "SOLID Principles",
+      "difficulty": "hard",
+      "question": "How does Dependency Inversion simplify unit testing an AI grading service that calls an external LLM API?",
+      "options": {
+        "A": "The grading service accepts an abstract provider protocol, allowing tests to pass an in-memory fake transport with zero network calls",
+        "B": "The grading service subclasses `httpx.AsyncClient` directly",
+        "C": "Every method imports the production database global inside its body",
+        "D": "Tests sleep for 5 seconds so real network requests finish in order"
+      },
+      "correct": "A",
+      "explanation": "Depending on an injected abstraction lets fast, deterministic test doubles substitute external HTTP/DB dependencies cleanly."
+    },
+    {
+      "id": "oop-encapsulation-invariant",
+      "subject": "oop",
+      "topic": "Encapsulation",
+      "difficulty": "easy",
+      "question": "What is the main engineering benefit of keeping internal state private behind validated methods instead of exposing mutable public attributes?",
+      "options": {
+        "A": "It guarantees O(1) serialization to CSV",
+        "B": "The class can enforce invariants whenever state changes without breaking external callers",
+        "C": "It prevents garbage collection from freeing unused references",
+        "D": "It forces every caller to inherit from the class"
+      },
+      "correct": "B",
+      "explanation": "Hiding representation behind methods protects object invariants (like non-negative balances or normalized slugs) when internal storage changes."
+    },
+    {
+      "id": "oop-interface-segregation",
+      "subject": "oop",
+      "topic": "SOLID Principles",
+      "difficulty": "medium",
+      "question": "A monolithic `Worker` interface forces simple background loggers to implement `connect_gpu()` and `render_pdf()`. Splitting into smaller focused protocols follows which principle?",
+      "options": {
+        "A": "Interface Segregation Principle",
+        "B": "Singleton Pattern",
+        "C": "Observer Pattern",
+        "D": "Diamond Inheritance"
+      },
+      "correct": "A",
+      "explanation": "Interface Segregation states clients should not be forced to depend on methods they do not use; narrow role-specific interfaces prevent bloated implementations."
+    }
+  ]
+}

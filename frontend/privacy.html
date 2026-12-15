@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Privacy Policy for AI Placement Mentor: what data is stored, what goes to AI and speech providers, and how to delete your account and history.">
+    <title>Privacy Policy | AI Placement Mentor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/landing.css">
+    <script src="/static/js/theme.js" defer></script>
+</head>
+<body class="public-page product-home">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="product-header">
+        <a class="product-brand" href="/" aria-label="AI Placement Mentor home"><span class="product-monogram" aria-hidden="true">am<span>.</span></span><span>AI Placement<br>Mentor</span></a>
+        <nav aria-label="Main navigation"><a href="/learn">Curriculum</a><a href="/dsa">DSA Track</a><a href="/login">Sign in</a><a class="product-nav-cta" href="/signup">Create account</a></nav>
+    </header>
+    <main id="main-content" class="product-notes" style="padding-top: 28px;">
+        <p class="product-kicker"><span class="product-rule"></span> Privacy Policy</p>
+        <h1 style="font-size: clamp(34px, 4vw, 52px); margin: 18px 0 12px; letter-spacing: -.04em;">How your data is handled.</h1>
+        <p class="product-intro" style="max-width: 68ch;">This page explains exactly what AI Placement Mentor stores in its database, what is sent to third-party AI/speech/sandbox providers, and how you can delete your data at any time.</p>
+
+        <section style="margin-top: 32px; display: grid; gap: 22px;">
+            <article class="exhibit-insight">
+                <span>1. WHAT WE STORE IN MONGODB</span>
+                <p><strong>Account &amp; auth:</strong> Your name, email address, experience level, bcrypt-hashed password, and hashed refresh-token session IDs (tokens themselves live in browser <code>HttpOnly</code> cookies).</p>
+                <p><strong>Learning &amp; progress:</strong> Lesson completion status, quiz and coding assessment evidence (scores and timestamps—no raw submitted code inside mastery rows), DSA solve status, study streaks, and your weekly prep plan.</p>
+                <p><strong>AI &amp; interview artifacts:</strong> Saved AI Mentor chat threads (capped at the last 40 messages per session), mock/spoken interview confirmed transcripts and feedback, and resume inputs you submit.</p>
+            </article>
+
+            <article class="exhibit-insight">
+                <span>2. CAMERA, MICROPHONE &amp; EXTERNAL PROVIDERS</span>
+                <p><strong>Camera video:</strong> In Mock &amp; Voice Interviews, camera preview remains 100% local in your browser. There is no video recording or video upload endpoint, and we never score gaze, emotion, confidence, accent, or appearance.</p>
+                <p><strong>Microphone audio:</strong> Audio clips (capped at 3 minutes / 8 MB) are sent transiently through our server to Groq (<code>whisper-large-v3-turbo</code>) for transcription and are not saved on our server or database.</p>
+                <p><strong>AI text &amp; TTS providers:</strong> Tutor prompts, code snippets you attach for debugging, interview answers, and resume facts are sent to configured inference providers (primary: Groq; optional fallbacks if configured: OpenRouter, Cerebras, Mistral, or Gemini) subject to their respective data retention policies.</p>
+                <p><strong>Code execution &amp; email:</strong> Python 3 and JavaScript fallback runs locally in your browser via Pyodide/Web Workers. Server-graded runs send submitted code only to the configured HTTPS Piston or Judge0 sandbox. Password-reset requests send your email address to the configured email transport (Brevo, Resend, or SMTP).</p>
+            </article>
+
+            <article class="exhibit-insight">
+                <span>3. HOW TO DELETE YOUR DATA</span>
+                <p><strong>Delete individual histories:</strong> Clear topic chat history in the lesson AI sidebar, delete any chat window in <a href="/mentor" style="text-decoration: underline;">AI Mentor</a>, or delete spoken interview sessions in <a href="/mock-interview" style="text-decoration: underline;">Mock Interviews</a>.</p>
+                <p><strong>Delete your entire account:</strong> Visit your <a href="/profile" style="text-decoration: underline;">Profile</a> while signed in and click <strong>Delete Account &amp; Data</strong> (<code>DELETE /auth/account</code>). This immediately deletes your user record, sessions, progress, mastery, prep plans, DSA submissions, chat logs, and interview records from our database.</p>
+                <p><strong>Scope note:</strong> Deleting records in this app removes them from our active MongoDB database; it cannot retroactively delete requests already logged by external AI/speech providers or historical operator backups.</p>
+            </article>
+        </section>
+    </main>
+    <footer class="product-footer"><a class="product-brand" href="/">AI Placement Mentor</a><span>Last updated: December 2026</span><div><a href="/terms">Terms of Use</a><a href="/learn">Curriculum</a><a href="https://github.com/gbharath8182/Ai-placement-mentor">Source &amp; docs ↗</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch appearance"></button></div></footer>
+</body>
+</html>

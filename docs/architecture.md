@@ -37,7 +37,7 @@ MongoDB curriculum collections are `domains`, `domain_details`, `topics`, and `p
 
 `backend/curriculum.py` validates versioned authored curriculum from `curriculum/`. The maintained importer currently handles domains/topics only, with insert-only application and a recovery receipt; this is distinct from historical exporters and destructive seeds.
 
-Curriculum import is an operational workflow, not an application startup action. Keep maintained import/smoke helpers in `scripts/`; `scripts/legacy/` is archival and must not be used against production.
+Curriculum import is an operational workflow, not an application startup action. Keep maintained import/smoke helpers in `scripts/`.
 
 ## Frontend and external services
 
@@ -51,4 +51,4 @@ Password recovery queues background delivery through `backend/email_delivery.py`
 
 ## Contributor entry points
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for local development and validation boundaries, [scripts/README.md](../scripts/README.md) for maintained operational tooling, and [the legacy warning](../scripts/legacy/README.md) for historical material. Dependency and deployment Python pins remain in `requirements.txt` and `runtime.txt`; `requirements-dev.txt` adds pytest. CI uses Python 3.11, scans tracked files for secret patterns, runs pytest (including unittest cases), executes dependency-free Node frontend smoke tests, and checks JavaScript syntax. These mocked checks are separate from optional real-service smoke checks.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for local development and validation boundaries and [scripts/README.md](../scripts/README.md) for maintained operational tooling. Dependency and deployment Python pins remain in `requirements.txt` and `runtime.txt`; `requirements-dev.txt` adds pytest. CI uses Python 3.11, scans tracked files for secret patterns, runs pytest (including unittest cases), executes dependency-free Node frontend smoke tests, and checks JavaScript syntax. These mocked checks are separate from optional real-service smoke checks.

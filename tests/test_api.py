@@ -11,7 +11,7 @@ from bson import ObjectId
 from fastapi.testclient import TestClient
 from pymongo.errors import OperationFailure
 
-from backend import auth, database, main
+from backend import ai_quota, auth, database, main
 from backend.ai_provider import AIProviderError, Completion, GroqProvider
 from backend.config import settings
 from backend.routes import ai
@@ -127,6 +127,10 @@ class APIFixture:
         self.replace(settings, "APP_ENV", "test")
         self.replace(settings, "GROQ_API_KEY", "offline-api-test-key")
         self.replace(settings, "GROQ_MAX_RETRIES", 0)
+        for opt_key in ("OPENROUTER_API_KEY", "CEREBRAS_API_KEY", "MISTRAL_API_KEY", "GEMINI_API_KEY"):
+            self.replace(settings, opt_key, "")
+        ai_quota.reset_ai_quota_memory()
+        self.addCleanup(ai_quota.reset_ai_quota_memory)
         self.replace(settings, "API_RATE_LIMIT", 100000)
         self.replace(settings, "AUTH_RATE_LIMIT", 100000)
         self.replace(settings, "ALLOWED_ORIGINS", ["http://testserver"])

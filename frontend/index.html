@@ -3,77 +3,120 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="A technical interview workspace: public programming lessons, assessed practice, contextual voice interviews and resume PDFs with clickable links.">
+    <meta name="description" content="One placement workspace for Python and DSA practice, weekly prep plans, mock & voice interviews, and searchable PDF resumes.">
     <meta name="theme-color" content="#101c27">
-    <title>AI Placement Mentor — Technical interview workspace</title>
+    <title>AI Placement Mentor — Study, Practice, Interview, Resume</title>
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/landing.css">
     <script src="/static/js/theme.js" defer></script>
     <script src="/static/js/landing.js" defer></script>
+    <script src="/static/js/pwa.js" defer></script>
 </head>
 <body class="public-page product-home">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="product-header">
         <a class="product-brand" href="/" aria-label="AI Placement Mentor home"><span class="product-monogram" aria-hidden="true">am<span>.</span></span><span>AI Placement<br>Mentor</span></a>
-        <nav aria-label="Main navigation"><a href="/learn">Curriculum</a><a href="#workspace">The workspace</a><a href="/login">Sign in</a><a class="product-nav-cta" href="/signup">Create account <span aria-hidden="true">↗</span></a></nav>
+        <nav aria-label="Main navigation"><a href="/learn">Curriculum</a><a href="/dsa">DSA Track</a><a href="#workspace">The workspace</a><a href="/login">Sign in</a><a class="product-nav-cta" href="/signup">Create account →</a></nav>
     </header>
     <main id="main-content">
         <section class="product-hero" aria-labelledby="hero-title">
             <div class="product-hero-copy">
-                <p class="product-kicker"><span class="product-rule"></span> Study / Practice / Interview</p>
-                <h1 id="hero-title">Technical<br>interview<br><span>preparation.</span></h1>
-                <p class="product-intro">Lessons, coding practice, spoken interviews and your resume. One workspace, built around the work you still need to do.</p>
-                <div class="product-actions"><a class="product-primary" href="/learn">Explore the curriculum <span aria-hidden="true">↗</span></a><a href="/login">Open my workspace <span aria-hidden="true">→</span></a></div>
-                <p class="product-caption">Read lessons without an account. Sign in to save your progress.</p>
+                <p class="product-kicker"><span class="product-rule"></span> Study / Practice / Interview / Resume</p>
+                <h1 id="hero-title">Placement<br>interview<br><span>workspace.</span></h1>
+                <p class="product-intro">Python lessons, 55 company-tagged DSA problems, weekly prep plans, mock &amp; voice interviews, and ATS resume PDFs in one place.</p>
+                <div class="product-actions"><button type="button" class="product-primary" id="landing-demo-btn">Try live demo →</button><a href="/learn">Explore curriculum →</a><a href="/login">Sign in →</a></div>
+                <p id="landing-demo-status" class="product-caption">Explore public lessons and the 55-problem DSA track with no account, or launch a pre-seeded live demo in one click.</p>
             </div>
             <div class="product-exhibit">
-                <div class="exhibit-topline"><span>WORKSPACE / FIELD NOTES</span><span>01—03</span></div>
+                <div class="exhibit-topline"><span>WORKSPACE / PREVIEWS</span><span>01—03</span></div>
                 <div class="exhibit-tabs" role="tablist" aria-label="Workspace examples">
                     <button id="tab-study" type="button" role="tab" aria-selected="true" aria-controls="example-study" tabindex="0" data-example="study">01 Study</button>
                     <button id="tab-interview" type="button" role="tab" aria-selected="false" aria-controls="example-interview" tabindex="-1" data-example="interview">02 Interview</button>
                     <button id="tab-resume" type="button" role="tab" aria-selected="false" aria-controls="example-resume" tabindex="-1" data-example="resume">03 Resume</button>
                 </div>
                 <section id="example-study" class="exhibit-panel" role="tabpanel" aria-labelledby="tab-study" tabindex="0">
-                    <p class="exhibit-label">Python foundations / Example</p>
-                    <h2>Values &amp; types</h2><p>Read the code. Then explain what changes.</p>
+                    <p class="exhibit-label">Study / Python foundations</p>
+                    <h2>Values &amp; types</h2><p>Read the code. Then check what changes.</p>
                     <pre><code><span class="exhibit-muted">01</span>  retries = <span class="exhibit-accent">2</span>
 <span class="exhibit-muted">02</span>  label = <span class="exhibit-accent">"2"</span>
 <span class="exhibit-muted">03</span>  type(retries) == type(label)
 
 <span class="exhibit-muted">Expected result</span>  False</code></pre>
-                    <div class="exhibit-insight"><span>THE DISTINCTION</span><p>The same symbol can represent different kinds of values. An integer and a string behave differently.</p></div>
-                    <a href="/topic/python-foundations-values-and-types">Read the full lesson <span aria-hidden="true">↗</span></a>
+                    <div class="exhibit-insight"><span>THE DISTINCTION</span><p>The same characters can represent different types of values. Integers and strings behave differently.</p></div>
+                    <a href="/topic/python-foundations-values-and-types">Open the first lesson →</a>
                 </section>
                 <section id="example-interview" class="exhibit-panel" role="tabpanel" aria-labelledby="tab-interview" tabindex="0" hidden>
-                    <p class="exhibit-label">Spoken interview / Illustrative exchange</p>
-                    <h2>Follow the reasoning.</h2><p>Your answer shapes the next question.</p>
+                    <p class="exhibit-label">Interview / Mock &amp; voice session</p>
+                    <h2>Follow the reasoning.</h2><p>Your confirmed transcript shapes the next question.</p>
                     <div class="exhibit-conversation"><p><span>YOU</span>“I built an inference engine and worked on request batching.”</p><p><span>INTERVIEWER</span>“What trade-off did you make between throughput and the time each request waits?”</p></div>
-                    <div class="exhibit-insight"><span>YOU STAY IN CONTROL</span><p>Review your transcript before sending. Camera preview stays on your device; submitted audio goes to the speech provider.</p></div>
-                    <a href="/mock-interview">Practice an interview <span aria-hidden="true">↗</span></a>
+                    <div class="exhibit-insight"><span>YOU STAY IN CONTROL</span><p>Edit your transcript before sending. Camera preview stays in your browser; submitted audio goes transiently to the speech provider.</p></div>
+                    <a href="/mock-interview">Open Mock &amp; Voice Interviews →</a>
                 </section>
                 <section id="example-resume" class="exhibit-panel" role="tabpanel" aria-labelledby="tab-resume" tabindex="0" hidden>
-                    <p class="exhibit-label">Resume studio / Sample document</p>
-                    <h2>Your work, on paper.</h2><p>A readable document, not a Markdown download.</p>
+                    <p class="exhibit-label">Resume / ATS document preview</p>
+                    <h2>Your work, on paper.</h2><p>A formatted A4 PDF with clickable profile links.</p>
                     <div class="exhibit-resume"><strong>Alex Morgan</strong><span>Software engineering · Portfolio · GitHub</span><hr><b>SELECTED PROJECT</b><p>Request scheduler</p><p>Implemented batching and evaluated latency under concurrent workloads.</p></div>
-                    <div class="exhibit-insight"><span>READY TO REVIEW</span><p>Searchable PDF, clickable profile links and your actual project details. Review AI-written claims before sharing.</p></div>
-                    <a href="/resume">Open Resume Studio <span aria-hidden="true">↗</span></a>
+                    <div class="exhibit-insight"><span>READY TO REVIEW</span><p>Searchable PDF, verified links, and your actual project details. Review AI-drafted bullets before applying.</p></div>
+                    <a href="/resume">Open Resume Studio →</a>
                 </section>
-                <div class="exhibit-footer"><span>Product examples, not personal results</span><span aria-hidden="true">AM / WORKSPACE</span></div>
+                <div class="exhibit-footer"><span>Illustrative examples, not personal scores</span><span aria-hidden="true">AM / WORKSPACE</span></div>
             </div>
         </section>
-        <section class="product-index" aria-label="Workspace capabilities"><span>PUBLIC LESSONS</span><span>ASSESSED PRACTICE</span><span>CONTEXTUAL INTERVIEWS</span><span>PDF RESUMES</span></section>
+
+        <section class="product-index" aria-label="Core workspace pillars">
+            <span>01 / STUDY</span>
+            <span>02 / PRACTICE</span>
+            <span>03 / INTERVIEW</span>
+            <span>04 / RESUME</span>
+        </section>
+
         <section class="product-section" id="workspace" aria-labelledby="workspace-title">
-            <div class="product-section-heading"><p class="product-kicker">The workspace</p><h2 id="workspace-title">Less switching.<br>More useful feedback.</h2><p>Start with a concept. Test it. Explain your decisions out loud. Keep the evidence in your workspace.</p></div>
+            <div class="product-section-heading">
+                <p class="product-kicker">The workspace</p>
+                <h2 id="workspace-title">One workspace for Python, DSA, interviews, and resumes.</h2>
+                <p>Study a concept, solve company-tagged problems, explain your decisions aloud, and keep every weak topic in your weekly plan.</p>
+            </div>
             <div class="product-feature-grid">
-                <a href="/learn" class="product-feature"><span class="feature-number">01 / KNOWLEDGE</span><h3>A curriculum you can inspect.</h3><p>Objectives, prerequisites, worked examples and knowledge checks. Browse before you create an account.</p><span class="feature-destination">Browse lessons <span aria-hidden="true">↗</span></span></a>
-                <a href="/dashboard" class="product-feature"><span class="feature-number">02 / CONTINUITY</span><h3>A next step, not another catalog.</h3><p>Return to unfinished lessons and revisit concepts that need fresh assessment. Reading alone doesn’t count as mastery.</p><span class="feature-destination">Open your study queue <span aria-hidden="true">↗</span></span></a>
-                <a href="/mock-interview" class="product-feature"><span class="feature-number">03 / COMMUNICATION</span><h3>Explain the decisions behind the code.</h3><p>Practice aloud, correct the transcript and answer contextual follow-ups. Review specific feedback rather than a personality score.</p><span class="feature-destination">Explore interview practice <span aria-hidden="true">↗</span></span></a>
-                <a href="/resume" class="product-feature"><span class="feature-number">04 / PRESENTATION</span><h3>A resume grounded in your projects.</h3><p>Bring your experience and links. Shape a concise document and export a searchable PDF with working hyperlinks.</p><span class="feature-destination">Build a resume <span aria-hidden="true">↗</span></span></a>
+                <a href="/learn" class="product-feature"><span class="feature-number">01 / STUDY</span><h3>Structured lessons &amp; AI mentor.</h3><p>Objectives, prerequisites, worked examples, and a section-aware AI tutor that teaches with hints instead of spoiling answers.</p><span class="feature-destination">Browse curriculum →</span></a>
+                <a href="/dsa" class="product-feature"><span class="feature-number">02 / PRACTICE</span><h3>55 DSA problems &amp; weekly prep plan.</h3><p>Filter coding problems by pattern, company, and difficulty, run Python/JS in-browser or via Piston/Judge0, and generate a weekly schedule from weak topics.</p><span class="feature-destination">Open DSA Track →</span></a>
+                <a href="/mock-interview" class="product-feature"><span class="feature-number">03 / INTERVIEW</span><h3>Mock &amp; voice interviews.</h3><p>Practice written or spoken answers, review transcripts before submitting, and get rubric feedback without emotion or gaze scoring.</p><span class="feature-destination">Practice interviews →</span></a>
+                <a href="/resume" class="product-feature"><span class="feature-number">04 / RESUME</span><h3>ATS resume &amp; PDF export.</h3><p>Turn your actual projects and skills into a structured document and export a searchable A4 PDF with working hyperlinks.</p><span class="feature-destination">Open Resume Studio →</span></a>
             </div>
         </section>
-        <section class="product-start" aria-labelledby="start-title"><div><p class="product-kicker">A practical starting point</p><h2 id="start-title">Python foundations.</h2><p>Start with values and types, then follow the published sequence. Each lesson makes its objectives and prerequisites visible.</p><a class="product-primary" href="/topic/python-foundations-values-and-types">Open the first lesson <span aria-hidden="true">↗</span></a></div><ol class="product-path"><li><span>01</span><div><strong>Read a worked example</strong><p>Trace what the code does and why.</p></div></li><li><span>02</span><div><strong>Check your understanding</strong><p>Sign in to submit answers and save evidence.</p></div></li><li><span>03</span><div><strong>Review the next step</strong><p>See what needs practice, not just what you visited.</p></div></li></ol></section>
-        <section class="product-notes" aria-labelledby="notes-title"><h2 id="notes-title">Before you begin</h2><details><summary>What can I use without signing in?</summary><p>The curriculum and lesson explanations are public. Saving progress, submitting assessments, AI tutoring, interviews and resume generation require an account.</p></details><details><summary>What happens to my camera and microphone?</summary><p>Camera video stays in your browser and is not uploaded. When you choose to transcribe, the audio is sent to the speech provider. Confirmed answers and interview feedback are saved to your account; sessions can be deleted in the interview workspace.</p></details><details><summary>Does a score mean I’m ready to be hired?</summary><p>No. Assessment and interview feedback are practice aids, not hiring predictions or validated measures of ability. Check generated claims and use real interviews and project work as additional evidence.</p></details><details><summary>Are coding and AI tools always available?</summary><p>Code execution requires a configured remote sandbox. AI tools depend on provider availability and quotas. You can continue reading lessons when those services are unavailable.</p></details></section>
+
+        <section class="product-gallery" aria-labelledby="gallery-title">
+            <div class="product-gallery-head">
+                <div>
+                    <p class="product-kicker">Inside the app</p>
+                    <h2 id="gallery-title">Real views of the working tools.</h2>
+                </div>
+                <a href="/roadmap" class="feature-destination">Open Weekly Prep Plan →</a>
+            </div>
+            <div class="product-gallery-grid">
+                <figure class="product-shot">
+                    <img src="/static/screenshots/04-dsa-track.png" alt="DSA Placement Track showing 55 company-tagged problems and filters" loading="lazy">
+                    <figcaption class="product-shot-meta"><strong>DSA Placement Track</strong><span>02 / PRACTICE</span></figcaption>
+                </figure>
+                <figure class="product-shot">
+                    <img src="/static/screenshots/05-ai-mentor.png" alt="Full-Window AI Mentor chat with Hybrid RAG and interactive Simulation Studio" loading="lazy">
+                    <figcaption class="product-shot-meta"><strong>AI Mentor &amp; Simulation Studio</strong><span>01 / STUDY</span></figcaption>
+                </figure>
+                <figure class="product-shot">
+                    <img src="/static/screenshots/06-mock-interview.png" alt="Mock & Voice Interview Studio with text and camera-plus-voice modes" loading="lazy">
+                    <figcaption class="product-shot-meta"><strong>Mock &amp; Voice Interviews</strong><span>03 / INTERVIEW</span></figcaption>
+                </figure>
+                <figure class="product-shot">
+                    <img src="/static/screenshots/07-resume-studio.png" alt="Resume Studio with form inputs and A4 PDF document preview" loading="lazy">
+                    <figcaption class="product-shot-meta"><strong>ATS Resume Studio</strong><span>04 / RESUME</span></figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="product-start" aria-labelledby="start-title"><div><p class="product-kicker">A practical starting point</p><h2 id="start-title">Python foundations.</h2><p>Start with values and types, then follow the published sequence. Each lesson makes its objectives and prerequisites visible.</p><a class="product-primary" href="/topic/python-foundations-values-and-types">Open the first lesson →</a></div><ol class="product-path"><li><span>01</span><div><strong>Study a worked example</strong><p>Trace what the code does and why.</p></div></li><li><span>02</span><div><strong>Practice with checks &amp; DSA</strong><p>Sign in to run checks, track weak concepts, and build your prep plan.</p></div></li><li><span>03</span><div><strong>Interview &amp; ship your resume</strong><p>Explain your solutions aloud and export your updated PDF resume.</p></div></li></ol></section>
+
+        <section class="product-notes" aria-labelledby="notes-title"><h2 id="notes-title">Before you begin</h2><details><summary>What can I use without signing in?</summary><p>The curriculum lessons and the 55-problem DSA track (with Python 3 and JavaScript browser execution) are publicly browseable. Saving progress, submitting assessments, weekly prep plans, AI tutoring, interviews, and PDF resumes require an account (or one click on Try live demo).</p></details><details><summary>What happens to my camera and microphone?</summary><p>Camera video stays in your browser and is never uploaded. When you record and transcribe an answer, audio is sent transiently to the speech provider and is not stored by our server. Confirmed transcripts and feedback can be deleted in Mock Interviews or via Delete Account in Profile. See our <a href="/privacy" style="text-decoration:underline;">Privacy Policy</a>.</p></details><details><summary>Does a score mean I’m ready to be hired?</summary><p>No. Mastery scores, prep schedules, and interview feedback are practice heuristics—not calibrated hiring predictions or employment guarantees.</p></details><details><summary>Are coding and AI tools always available?</summary><p>Python 3 and JavaScript run locally in your browser via Pyodide WASM and Web Workers even when no paid remote runner is configured. C++, C, and Java require a configured Piston or Judge0 sandbox. AI tools depend on free-tier provider quotas and daily user limits.</p></details></section>
     </main>
-    <footer class="product-footer"><a class="product-brand" href="/">AI Placement Mentor</a><span>A workspace for the work before the interview.</span><div><a href="/learn">Curriculum</a><a href="https://github.com/gbharath8182/Ai-placement-mentor">Source &amp; documentation</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch appearance"></button></div></footer>
+    <footer class="product-footer"><a class="product-brand" href="/">AI Placement Mentor</a><span>Study · Practice · Interview · Resume</span><div><a href="/learn">Curriculum</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/gbharath8182/Ai-placement-mentor">Source &amp; documentation ↗</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch appearance"></button></div></footer>
 </body>
 </html>

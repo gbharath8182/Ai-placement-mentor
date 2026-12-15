@@ -41,14 +41,25 @@ Set these in Render's private Environment settings, not in committed files:
 | `GROQ_API_KEY` | Approved Groq account API key |
 | `GROQ_PRIMARY_MODEL` | `openai/gpt-oss-20b` |
 | `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-120b` |
-| `PISTON_EXECUTE_URL` | Intentionally empty until a trusted HTTPS remote runner is approved |
-| `PISTON_API_KEY` | Optional runner credential, only if the approved service requires it |
+| `PISTON_EXECUTE_URL` | Optional trusted HTTPS Piston execute URL |
+| `PISTON_API_KEY` | Optional Piston runner credential |
+| `SANDBOX_PROVIDER` | `auto`, `piston`, or `judge0` |
+| `JUDGE0_EXECUTE_URL` | Optional trusted HTTPS Judge0 CE base URL (e.g. `https://ce.judge0.com` or self-hosted) |
+| `JUDGE0_API_KEY` | Optional Judge0 `X-Auth-Token` or RapidAPI key |
+| `JUDGE0_API_HOST` | Optional `X-RapidAPI-Host` header for RapidAPI Judge0 |
+| `ENABLE_DEMO_LOGIN` | `true` to enable one-click `/auth/demo` sandbox logins (or `false` to disable) |
 
 Do not override `PORT` to 8000; the start command uses Render's assigned port. Allow the service's actual outbound IP ranges in Atlas as needed, with a least-privilege database user; do not use a blanket open network rule as a shortcut. Get the service's ranges from **Connect → Outbound**, as described in [Render outbound IPs](https://render.com/docs/outbound-ip-addresses).
 
 Use `/health/ready` for database-aware readiness; `/health/live` only proves the process responds. Render's [health checks](https://render.com/docs/health-checks) gate routing/restarts, so a database outage can make the service unhealthy. Neither endpoint proves AI, email, or remote execution is available.
 
 Render Free can cold-start after inactivity and uses ephemeral local storage. Persist user data in MongoDB and keep any recovery receipts outside the service filesystem. See [Free service limitations](https://render.com/docs/free). Rate limiting is in-process, not a shared distributed limit.
+
+### Free keep-alive ping (avoid cold starts)
+
+To keep the Render free web service warm without paid tiers:
+- Set repository variable `APP_HEALTH_URL=https://<your-app>.onrender.com/health/live` in GitHub Settings → Actions → Variables to enable [`.github/workflows/keep-alive.yml`](../.github/workflows/keep-alive.yml) (pings every 10 minutes), **or**
+- Add a free 5-minute HTTP monitor on [UptimeRobot](https://uptimerobot.com/) pointing to `https://<your-app>.onrender.com/health/live`.
 
 ## Email on Render Free and Brevo troubleshooting
 
@@ -77,9 +88,9 @@ A generic forgot-password response does not prove delivery, and provider accepta
 
 ## Remote execution and curriculum
 
-`PISTON_EXECUTE_URL` is intentionally empty. Code submission and playground execution should return an unavailable error until an operator-approved Piston-compatible HTTPS endpoint is configured. The web app itself is not the sandbox. Check required language/version support, authentication, isolation, resource limits, and network access before enabling it; do not substitute an arbitrary public runner.
+`SANDBOX_PROVIDER=auto` selects a configured HTTPS Piston endpoint (`PISTON_EXECUTE_URL`) or Judge0 CE endpoint (`JUDGE0_EXECUTE_URL`) for server-verified code grading across Python, JavaScript, C++, C, and Java. When no remote sandbox is configured, Python 3 and JavaScript fall back seamlessly in the browser via Pyodide WASM and Web Workers (`BrowserCodeRunner`) for exploratory testing. Never execute untrusted user code in the FastAPI process; self-host Piston/Judge0 in an isolated container/VM with strict CPU and memory caps.
 
-The authored catalog contains 15 Python topics and 15 practice tasks. Built-in content does not mean it was imported into production. Do not add a seed/import operation to Render's build or start command. For a separately approved data operation, preview the maintained insert-only importer and review database identity, conflicts, exclusive-write confirmation, and an external recovery receipt. Never replay `scripts/legacy/` or the deprecated seed. See [tool guide](../scripts/README.md) and [database recovery](database-recovery.md).
+The authored catalog contains 15 Python topics, 15 Python practice tasks, and 55 curated DSA problems (`curriculum/dsa-track.json`). Built-in content does not mean it was imported into production. Do not add a seed/import operation to Render's build or start command. For a separately approved data operation, preview the maintained insert-only importer and review database identity, conflicts, exclusive-write confirmation, and an external recovery receipt. See [tool guide](../scripts/README.md) and [database recovery](database-recovery.md).
 
 ## Spoken interview audio
 

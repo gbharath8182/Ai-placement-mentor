@@ -1,8 +1,8 @@
 import asyncio
+from dataclasses import dataclass
 import json
 import logging
 import time
-from dataclasses import dataclass
 
 import httpx
 from pydantic import ValidationError
@@ -36,9 +36,9 @@ def classify_error(status_code):
     if status_code == 404:
         return AIProviderError("model_unavailable", "The configured AI model is unavailable. Please contact the platform administrator.", True)
     if status_code == 429:
-        return AIProviderError("rate_limit", "The assistant is busy. Please wait a moment and retry.", True)
+        return AIProviderError("rate_limit", "AI is resting right now (rate limit reached). Please wait a moment and try again.", True)
     if status_code >= 500:
-        return AIProviderError("service", "The assistant is temporarily unavailable. Please retry shortly.", True)
+        return AIProviderError("service", "AI is resting temporarily. Please try again shortly.", True)
     return AIProviderError("invalid_request", "The assistant could not process this request. Try a shorter question.")
 
 
@@ -47,6 +47,8 @@ def malformed_error():
 
 
 class GroqProvider:
+    """OpenAI-compatible provider router with Groq primary/fallback and optional free-tier provider failover."""
+
     def __init__(self, transport=None, sleep=asyncio.sleep):
         self.transport = transport
         self.sleep = sleep
@@ -61,8 +63,30 @@ class GroqProvider:
 
     def _headers(self):
         if not settings.GROQ_API_KEY:
-            raise AIProviderError("not_configured", "The assistant is unavailable until the administrator configures AI access.")
+            raise AIProviderError("not_configured", "AI is unavailable until an API key is configured.")
         return {"Authorization": f"Bearer {settings.GROQ_API_KEY}"}
+
+    def _targets(self, model=None):
+        """Return ordered (provider_name, base_url, headers, model_name) candidates."""
+        targets = []
+        if getattr(settings, "GROQ_API_KEY", ""):
+            headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}"}
+            for candidate in self._models(model):
+                targets.append(("groq", API_URL, headers, candidate))
+
+        optional_providers = (
+            ("openrouter", "https://openrouter.ai/api/v1", getattr(settings, "OPENROUTER_API_KEY", ""), getattr(settings, "OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")),
+            ("cerebras", "https://api.cerebras.ai/v1", getattr(settings, "CEREBRAS_API_KEY", ""), getattr(settings, "CEREBRAS_MODEL", "llama-3.3-70b")),
+            ("mistral", "https://api.mistral.ai/v1", getattr(settings, "MISTRAL_API_KEY", ""), getattr(settings, "MISTRAL_MODEL", "mistral-small-latest")),
+            ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", getattr(settings, "GEMINI_API_KEY", ""), getattr(settings, "GEMINI_MODEL", "gemini-2.0-flash")),
+        )
+        for name, base_url, api_key, fallback_model in optional_providers:
+            if api_key:
+                targets.append((name, base_url, {"Authorization": f"Bearer {api_key}"}, fallback_model))
+
+        if not targets:
+            raise AIProviderError("not_configured", "AI is unavailable until an API key is configured.")
+        return targets
 
     def _body(self, messages, model, stream=False, structured=False):
         body = {"model": model, "messages": messages, "temperature": 0.4, "stream": stream, "max_completion_tokens": settings.GROQ_MAX_TOKENS}
@@ -72,17 +96,17 @@ class GroqProvider:
             body["response_format"] = {"type": "json_object"}
         return body
 
-    def _record(self, model, started, error=None):
-        logger.info("ai_request %s", json.dumps({"model": model, "latency_ms": round((time.monotonic() - started) * 1000), "error_kind": error.kind if error else None}))
+    def _record(self, model, started, error=None, provider_name="groq"):
+        logger.info("ai_request %s", json.dumps({"provider": provider_name, "model": model, "latency_ms": round((time.monotonic() - started) * 1000), "error_kind": error.kind if error else None}))
 
-    async def _request(self, messages, model, structured=False):
-        headers = self._headers()
+    async def _request(self, messages, model, structured=False, *, base_url=API_URL, headers=None, provider_name="groq"):
+        req_headers = headers if headers is not None else self._headers()
         for attempt in range(settings.GROQ_MAX_RETRIES + 1):
             started = time.monotonic()
             error = None
             try:
                 async with self._client() as client:
-                    response = await client.post(f"{API_URL}/chat/completions", headers=headers, json=self._body(messages, model, structured=structured))
+                    response = await client.post(f"{base_url}/chat/completions", headers=req_headers, json=self._body(messages, model, structured=structured))
                 if response.status_code != 200:
                     raise classify_error(response.status_code)
                 try:
@@ -94,53 +118,72 @@ class GroqProvider:
                         raise ValueError
                 except (ValueError, KeyError, IndexError, TypeError):
                     raise malformed_error() from None
-                self._record(model, started)
+                self._record(model, started, provider_name=provider_name)
                 return Completion(content, model)
             except httpx.TimeoutException:
-                error = AIProviderError("timeout", "The assistant took too long to respond. Please retry.", True)
+                error = AIProviderError("timeout", "AI is taking a breather (request timed out). Please try again shortly.", True)
             except httpx.RequestError:
                 error = AIProviderError("network", "The assistant connection was interrupted. Please retry.", True)
             except AIProviderError as failure:
                 error = failure
-            self._record(model, started, error)
+            self._record(model, started, error, provider_name=provider_name)
             if error.kind not in {"rate_limit", "service", "timeout", "network"} or attempt == settings.GROQ_MAX_RETRIES:
                 raise error
             await self.sleep(min(0.5 * 2 ** attempt, 2.0))
 
+    @staticmethod
+    def _should_try_fallback(error, provider_name, remaining_targets, failed_auth_providers):
+        """Fallback across providers on auth failure, or across candidates on retryable errors."""
+        if error.kind == "authentication":
+            failed_auth_providers.add(provider_name)
+            return any(target[0] not in failed_auth_providers for target in remaining_targets)
+        return error.retryable
+
     async def complete(self, messages, model=None, structured=False):
-        for candidate in self._models(model):
+        targets = self._targets(model)
+        last_error = None
+        failed_auth_providers = set()
+        for idx, (provider_name, base_url, headers, candidate) in enumerate(targets):
+            if provider_name in failed_auth_providers:
+                continue
             try:
-                return await self._request(messages, candidate, structured)
+                return await self._request(messages, candidate, structured, base_url=base_url, headers=headers, provider_name=provider_name)
             except AIProviderError as error:
-                if not error.retryable:
+                if not self._should_try_fallback(error, provider_name, targets[idx + 1 :], failed_auth_providers):
                     raise
                 last_error = error
         raise last_error
 
     async def structured(self, messages, schema, model=None):
-        for candidate in self._models(model):
+        targets = self._targets(model)
+        last_error = None
+        failed_auth_providers = set()
+        for idx, (provider_name, base_url, headers, candidate) in enumerate(targets):
+            if provider_name in failed_auth_providers:
+                continue
             try:
-                completion = await self._request(messages, candidate, True)
+                completion = await self._request(messages, candidate, True, base_url=base_url, headers=headers, provider_name=provider_name)
                 value = schema.model_validate_json(completion.text)
                 return value, completion.model
             except ValidationError:
                 last_error = malformed_error()
             except AIProviderError as error:
-                if not error.retryable:
+                if not self._should_try_fallback(error, provider_name, targets[idx + 1 :], failed_auth_providers):
                     raise
                 last_error = error
         raise last_error
 
     async def stream(self, messages, model=None):
-        headers = self._headers()
-        for candidate in self._models(model):
+        targets = self._targets(model)
+        last_error = None
+        for provider_name, base_url, headers, candidate in targets:
             for attempt in range(settings.GROQ_MAX_RETRIES + 1):
                 started = time.monotonic()
                 emitted = False
                 error = None
                 try:
                     async with self._client() as client:
-                        async with client.stream("POST", f"{API_URL}/chat/completions", headers=headers, json=self._body(messages, candidate, stream=True)) as response:
+                        async with client.stream("POST", f"{base_url}/chat/completions", headers=headers, json=self._body(messages, candidate, stream=True)) as response:
                             if response.status_code != 200:
                                 await response.aread()
                                 raise classify_error(response.status_code)
@@ -151,7 +194,7 @@ class GroqProvider:
                                 if data == "[DONE]":
                                     if not emitted:
                                         raise malformed_error()
-                                    self._record(candidate, started)
+                                    self._record(candidate, started, provider_name=provider_name)
                                     return
                                 try:
                                     event = json.loads(data)
@@ -170,12 +213,12 @@ class GroqProvider:
                                     yield content
                             raise malformed_error()
                 except httpx.TimeoutException:
-                    error = AIProviderError("timeout", "The assistant took too long to respond. Please retry.", True)
+                    error = AIProviderError("timeout", "AI is taking a breather (request timed out). Please try again shortly.", True)
                 except httpx.RequestError:
                     error = AIProviderError("network", "The assistant connection was interrupted. Please retry.", True)
                 except AIProviderError as failure:
                     error = failure
-                self._record(candidate, started, error)
+                self._record(candidate, started, error, provider_name=provider_name)
                 if emitted or not error.retryable:
                     raise error
                 last_error = error

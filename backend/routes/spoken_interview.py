@@ -32,6 +32,7 @@ class StrictModel(BaseModel):
 class StartRequest(StrictModel):
     domain_slug: Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[a-z0-9][a-z0-9-]*$")]
     target_role: Annotated[str, Field(max_length=150)] = ""
+    project_context: Annotated[str, Field(max_length=4000)] = ""
     num_questions: Annotated[int, Field(ge=2, le=8)] = 5
     voice: Literal["autumn", "diana", "hannah"] = "hannah"
     consent: Literal[True]
@@ -133,10 +134,16 @@ async def start(req: StartRequest, user: dict = Depends(get_current_user)):
     domain = domain or next((item for item in builtin_curriculum()["domains"] if item["slug"] == req.domain_slug), None)
     if not domain:
         raise HTTPException(404, "Unknown interview domain")
+    opening = (
+        "Walk me through the project or experience you shared for this session: what problem did you solve, what technical decisions were yours, and what would you change today?"
+        if req.project_context
+        else FIRST_QUESTION
+    )
     now = datetime.now(timezone.utc)
     session = {"_id": str(uuid.uuid4()), "user_id": str(user["id"]), "domain_slug": req.domain_slug,
                "domain_title": domain.get("title", req.domain_slug), "target_role": req.target_role,
-               "voice": req.voice, "num_questions": req.num_questions, "questions": [FIRST_QUESTION], "turns": [],
+               "project_context": req.project_context,
+               "voice": req.voice, "num_questions": req.num_questions, "questions": [opening], "turns": [],
                "status": "active", "version": 0, "consent_version": NOTICE_VERSION, "created_at": now,
                "expires_at": now + timedelta(hours=SESSION_HOURS)}
     await sessions().insert_one(session)
@@ -203,6 +210,8 @@ async def answer(req: AnswerRequest, user: dict = Depends(get_current_user)):
     context = {"domain": session["domain_title"], "target_role": session["target_role"],
                "previous_turns": [{"question": turn["question"], "answer": turn["answer"]} for turn in session["turns"]],
                "question": session["questions"][-1], "candidate_answer": req.answer}
+    if session.get("project_context"):
+        context["candidate_project_context"] = session["project_context"][:4000]
 
     class GroundedReview(TurnReview):
         @model_validator(mode="after")

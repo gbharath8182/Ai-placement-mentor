@@ -11,7 +11,27 @@ from contextlib import asynccontextmanager
 from backend.database import db_client
 from backend.routes import auth, content, ai, practice, progress, domain_details, activity, analytics, mock_interview, resume, learning
 from backend.config import settings
-from backend.routes import spoken_interview, workspace, aptitude
+from backend.routes import spoken_interview, workspace, aptitude, dsa, prep_plan, fundamentals
+
+
+def _init_sentry() -> bool:
+    """Initialize optional Sentry error reporting without PII when configured."""
+    if not settings.SENTRY_DSN:
+        return False
+    try:
+        import sentry_sdk  # type: ignore[import-not-found]
+    except ImportError:
+        return False
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        environment=settings.APP_ENV,
+        traces_sample_rate=0.05,
+        send_default_pii=False,
+    )
+    return True
+
+
+_init_sentry()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -56,6 +76,9 @@ app.include_router(resume.router)
 app.include_router(learning.router)
 app.include_router(workspace.router)
 app.include_router(aptitude.router)
+app.include_router(dsa.router)
+app.include_router(prep_plan.router)
+app.include_router(fundamentals.router)
 
 @app.exception_handler(AIProviderError)
 async def ai_provider_error(request: Request, error: AIProviderError):
@@ -151,6 +174,40 @@ async def read_analytics_page():
 @app.get("/resume")
 async def read_resume_page():
     return FileResponse("frontend/resume.html")
+
+
+@app.get("/dsa")
+async def read_dsa_page():
+    return FileResponse("frontend/dsa.html")
+
+
+@app.get("/fundamentals")
+async def read_fundamentals_page():
+    return FileResponse("frontend/fundamentals.html")
+
+
+@app.get("/privacy")
+async def read_privacy_page():
+    return FileResponse("frontend/privacy.html")
+
+
+@app.get("/terms")
+async def read_terms_page():
+    return FileResponse("frontend/terms.html")
+
+
+@app.get("/manifest.webmanifest")
+async def pwa_manifest():
+    return FileResponse("frontend/manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+async def pwa_service_worker():
+    return FileResponse(
+        "frontend/sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 if __name__ == "__main__":
     import uvicorn

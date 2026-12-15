@@ -270,7 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const current = generation;
         busy = true; refreshButtons(); status('Starting your session…');
         try {
-            const data = await (await call('/start', { domain_slug: miState.domainSlug, target_role: element('role').value.trim(), num_questions: Number(element('count').value), voice: element('voice').value, consent: true })).json();
+            const projectContext = element('project-context')?.value?.trim() || '';
+            const data = await (await call('/start', { domain_slug: miState.domainSlug, target_role: element('role').value.trim(), ...(projectContext ? { project_context: projectContext } : {}), num_questions: Number(element('count').value), voice: element('voice').value, consent: true })).json();
             if (current !== generation) return;
             renderQuestion(data);
             await connectDevices();

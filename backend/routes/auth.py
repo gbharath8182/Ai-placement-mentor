@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import os
+import secrets
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Depends, status, Response, Request, BackgroundTasks
@@ -36,6 +37,65 @@ def set_refresh_cookie(response: Response, token: str) -> None:
         key="refresh_token", value=token, httponly=True,
         max_age=lifetime, expires=lifetime, samesite="lax", secure=cookie_secure(), path="/",
     )
+
+
+def set_access_cookie(response: Response, token: str) -> None:
+    lifetime = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    response.headers["Cache-Control"] = "no-store"
+    response.set_cookie(
+        key="access_token", value=token, httponly=True,
+        max_age=lifetime, expires=lifetime, samesite="lax", secure=cookie_secure(), path="/",
+    )
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _supports_refresh_store(coll) -> bool:
+    return all(hasattr(coll, attr) for attr in ("insert_one", "find_one", "update_one", "update_many"))
+
+
+async def _record_refresh_token(user_id: str, family_id: str, token: str) -> None:
+    sessions = get_collection("refresh_sessions")
+    if not _supports_refresh_store(sessions):
+        return
+    now = datetime.now(timezone.utc)
+    await sessions.insert_one({
+        "_id": _token_hash(token),
+        "token_hash": _token_hash(token),
+        "family_id": family_id,
+        "user_id": user_id,
+        "used": False,
+        "revoked": False,
+        "created_at": now,
+        "expires_at": now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    })
+
+
+async def _consume_refresh_token(payload: dict, raw_token: str) -> str:
+    sessions = get_collection("refresh_sessions")
+    if not _supports_refresh_store(sessions):
+        return payload.get("fid") or secrets.token_hex(16)
+    digest = _token_hash(raw_token)
+    doc = await sessions.find_one({"token_hash": digest})
+    if not doc:
+        if payload.get("fid"):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session not found or revoked")
+        return secrets.token_hex(16)
+    family_id = doc["family_id"]
+    if doc.get("revoked") or doc.get("used"):
+        await sessions.update_many({"family_id": family_id}, {"$set": {"revoked": True}})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token reuse detected")
+    now = datetime.now(timezone.utc)
+    result = await sessions.update_one(
+        {"_id": doc["_id"], "used": False, "revoked": False},
+        {"$set": {"used": True, "used_at": now}},
+    )
+    if getattr(result, "modified_count", 0) != 1:
+        await sessions.update_many({"family_id": family_id}, {"$set": {"revoked": True}})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token already consumed")
+    return family_id
 
 
 def user_token_data(user: dict) -> dict:
@@ -99,15 +159,19 @@ async def login(credentials: UserLogin, response: Response):
             detail="Incorrect email or password"
         )
         
+    family_id = secrets.token_hex(16)
     access_token = create_access_token(data=user_token_data(user))
-    refresh_token = create_refresh_token(data=user_token_data(user))
+    refresh_token = create_refresh_token(data=user_token_data(user), family_id=family_id)
+    await _record_refresh_token(str(user["_id"]), family_id, refresh_token)
     
-    # Store refresh token in HttpOnly cookie
+    # Store refresh & access tokens in HttpOnly cookies (refresh first for cookie ordering)
     set_refresh_cookie(response, refresh_token)
+    set_access_cookie(response, access_token)
     
     return {
         "access_token": access_token,
-        "refresh_token": refresh_token,  # Also return it in JSON for standard JS environments if needed
+        "refresh_token": refresh_token,
+        "cookie_auth": True,
         "token_type": "bearer",
         "user": {
             "id": str(user["_id"]),
@@ -115,6 +179,93 @@ async def login(credentials: UserLogin, response: Response):
             "email": user["email"],
             "profile": user["profile"]
         }
+    }
+
+
+DEMO_EMAIL = "demo@example.com"
+
+
+async def _seed_demo_workspace(user_id) -> None:
+    from bson import ObjectId
+    from backend.prep_plan import build_prep_plan
+
+    owner = user_id if isinstance(user_id, ObjectId) else ObjectId(str(user_id))
+    now = datetime.now(timezone.utc)
+    progress = get_collection("user_progress")
+    if hasattr(progress, "update_one"):
+        await progress.update_one(
+            {"user_id": owner, "topic_slug": "python-foundations-values-and-types"},
+            {"$set": {"status": "completed", "updated_at": now}},
+            upsert=True,
+        )
+        await progress.update_one(
+            {"user_id": owner, "topic_slug": "python-foundations-loops-and-invariants"},
+            {"$set": {"status": "in_progress", "updated_at": now}},
+            upsert=True,
+        )
+    mastery = get_collection("user_mastery")
+    if hasattr(mastery, "update_one"):
+        await mastery.update_one(
+            {"_id": f"demo:{owner}:loops"},
+            {"$set": {
+                "user_id": owner,
+                "topic_slug": "python-foundations-loops-and-invariants",
+                "schema_version": 1,
+                "updated_at": now,
+                "evidence": [{"kind": "coding", "score": 50.0, "source_id": "demo-loop-check", "concept_id": None, "recorded_at": now}],
+            }},
+            upsert=True,
+        )
+    plans = get_collection("prep_plans")
+    if hasattr(plans, "find_one") and hasattr(plans, "update_one"):
+        existing_plan = await plans.find_one({"user_id": owner})
+        if not existing_plan:
+            interview_dt = (now + timedelta(days=21)).date()
+            plan = build_prep_plan(
+                target_role="sde_backend",
+                interview_date=interview_dt,
+                weekly_hours=10,
+                focus_companies=["Amazon", "TCS"],
+                today=now.date(),
+            )
+            await plans.update_one({"user_id": owner}, {"$set": {"user_id": owner, **plan}}, upsert=True)
+
+
+@router.post("/demo")
+async def demo_login(response: Response):
+    if not getattr(settings, "ENABLE_DEMO_LOGIN", True):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo account login is disabled")
+    users_coll = get_collection("users")
+    user = await users_coll.find_one({"email": DEMO_EMAIL})
+    if not user:
+        demo_doc = {
+            "name": "Demo Learner",
+            "email": DEMO_EMAIL,
+            "password_hash": await run_in_threadpool(hash_password, secrets.token_urlsafe(24)),
+            "is_demo": True,
+            "created_at": datetime.now(timezone.utc),
+            "profile": {"experience_level": "fresher", "interests": ["python", "dsa"]},
+        }
+        inserted = await users_coll.insert_one(demo_doc)
+        demo_doc["_id"] = inserted.inserted_id
+        user = demo_doc
+    await _seed_demo_workspace(user["_id"])
+
+    family_id = secrets.token_hex(16)
+    access_token = create_access_token(data=user_token_data(user))
+    refresh_token = create_refresh_token(data=user_token_data(user), family_id=family_id)
+    await _record_refresh_token(str(user["_id"]), family_id, refresh_token)
+    set_refresh_cookie(response, refresh_token)
+    set_access_cookie(response, access_token)
+    return {
+        "cookie_auth": True,
+        "demo": True,
+        "user": {
+            "id": str(user["_id"]),
+            "name": user["name"],
+            "email": user["email"],
+            "profile": user.get("profile", {"experience_level": "fresher", "interests": ["python", "dsa"]}),
+        },
     }
 
 @router.post("/refresh")
@@ -163,16 +314,20 @@ async def refresh_token_route(request: Request, response: Response):
         )
         
     validate_user_token(payload, user)
-    # Generate new access token
+    family_id = await _consume_refresh_token(payload, refresh_token)
+    # Generate new rotated access & refresh tokens in the same family
     new_access_token = create_access_token(data=user_token_data(user))
-    new_refresh_token = create_refresh_token(data=user_token_data(user))
+    new_refresh_token = create_refresh_token(data=user_token_data(user), family_id=family_id)
+    await _record_refresh_token(str(user["_id"]), family_id, new_refresh_token)
     
-    # Update cookie
+    # Update cookies
     set_refresh_cookie(response, new_refresh_token)
+    set_access_cookie(response, new_access_token)
     
     return {
         "access_token": new_access_token,
         "refresh_token": new_refresh_token,
+        "cookie_auth": True,
         "token_type": "bearer"
     }
 
@@ -181,10 +336,62 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     return current_user
 
 @router.post("/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
+    token = request.cookies.get("refresh_token")
+    if token:
+        try:
+            payload = decode_token(token)
+            sessions = get_collection("refresh_sessions")
+            if payload.get("fid") and _supports_refresh_store(sessions):
+                await sessions.update_many({"family_id": payload["fid"]}, {"$set": {"revoked": True}})
+        except HTTPException:
+            pass
     response.delete_cookie("refresh_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
+    response.delete_cookie("access_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
     return {"message": "Logged out successfully"}
+
+
+@router.delete("/account")
+async def delete_account(response: Response, current_user: dict = Depends(get_current_user)):
+    """Delete the signed-in user's account and all associated learning/session records."""
+    from bson import ObjectId
+
+    response.headers["Cache-Control"] = "no-store"
+    if current_user.get("is_demo") or current_user.get("email") == DEMO_EMAIL:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Shared demo account cannot be deleted")
+
+    owner = ObjectId(current_user["id"])
+    for coll_name, query in (
+        ("refresh_sessions", {"user_id": current_user["id"]}),
+        ("user_progress", {"user_id": owner}),
+        ("user_mastery", {"user_id": owner}),
+        ("prep_plans", {"user_id": owner}),
+        ("dsa_submissions", {"user_id": owner}),
+        ("chat_sessions", {"user_id": owner}),
+        ("activity_log", {"user_id": owner}),
+        ("streaks", {"user_id": owner}),
+        ("interview_sessions", {"user_id": owner}),
+        ("spoken_interview_sessions", {"user_id": owner}),
+        ("aptitude_attempts", {"user_id": current_user["id"]}),
+        ("fundamentals_attempts", {"user_id": current_user["id"]}),
+        ("fundamentals_hr_notes", {"user_id": current_user["id"]}),
+        ("feedback_reports", {"user_id": current_user["id"]}),
+        ("ai_usage_daily", {"user_id": current_user["id"]}),
+    ):
+        coll = get_collection(coll_name)
+        if hasattr(coll, "delete_many"):
+            await coll.delete_many(query)
+        elif hasattr(coll, "delete_one"):
+            await coll.delete_one(query)
+
+    users_coll = get_collection("users")
+    if hasattr(users_coll, "delete_one"):
+        await users_coll.delete_one({"_id": owner})
+
+    response.delete_cookie("refresh_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
+    response.delete_cookie("access_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
+    return {"deleted": True}
 
 async def send_reset_email(to_email: str, reset_link: str):
     return await deliver_reset_email(to_email, reset_link)
@@ -199,7 +406,7 @@ async def forgot_password(req: ForgotPasswordRequest, response: Response, backgr
         return response_data
     users_coll = get_collection("users")
     user = await users_coll.find_one({"email": req.email})
-    if user:
+    if user and not user.get("is_demo"):
         token = create_reset_token(req.email)
         await users_coll.update_one(
             {"_id": user["_id"]},
@@ -237,7 +444,7 @@ async def reset_password(req: ResetPasswordRequest, response: Response):
         
     users_coll = get_collection("users")
     user = await users_coll.find_one({"email": email})
-    if not user:
+    if not user or user.get("is_demo"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User not found"
@@ -256,7 +463,11 @@ async def reset_password(req: ResetPasswordRequest, response: Response):
     )
     if result.modified_count != 1:
         raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    sessions = get_collection("refresh_sessions")
+    if _supports_refresh_store(sessions):
+        await sessions.update_many({"user_id": str(user["_id"])}, {"$set": {"revoked": True}})
     response.delete_cookie("refresh_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
+    response.delete_cookie("access_token", path="/", secure=cookie_secure(), httponly=True, samesite="lax")
     
     return {"message": "Password has been reset successfully."}
 

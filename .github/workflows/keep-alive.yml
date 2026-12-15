@@ -1,0 +1,18 @@
+name: Keep-Alive Ping
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    if: ${{ vars.APP_HEALTH_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping live health endpoint
+        run: curl --fail --silent --show-error --max-time 25 "${{ vars.APP_HEALTH_URL }}"

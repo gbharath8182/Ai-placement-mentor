@@ -1,5 +1,10 @@
+function _activitySignedIn() {
+    if (typeof isAuthenticated === "function") return isAuthenticated();
+    return Boolean((typeof getUser === "function" && getUser()) || (typeof getAccessToken === "function" && getAccessToken()));
+}
+
 async function trackActivity(activityType, minutesSpent = 1, topicSlug = null) {
-    if (typeof authFetch !== "function" || !getAccessToken()) return;
+    if (typeof authFetch !== "function" || !_activitySignedIn()) return;
 
     try {
         await authFetch("/activity/log", {

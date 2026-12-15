@@ -820,3 +820,29 @@ test('mock interview shows inline status banner instead of browser alert on empt
     assert.equal(banner.classList.contains('hidden'), false);
     assert.ok(banner.textContent.includes('type an answer'));
 });
+
+test('cookie-only authFetch refreshes HttpOnly session without writing tokens to localStorage', async () => {
+    let attempt = 0;
+    const calls = [];
+    const harness = browser({
+        pathname: '/dashboard',
+        storage: { user: JSON.stringify({ id: '1', name: 'Demo', profile: { experience_level: 'fresher' } }) },
+        fetch: async (url, options) => {
+            calls.push({ url, credentials: options.credentials, auth: options.headers?.Authorization });
+            if (url === '/auth/refresh') {
+                return { ok: true, status: 200, json: async () => ({ cookie_auth: true }) };
+            }
+            attempt += 1;
+            return { ok: attempt > 1, status: attempt === 1 ? 401 : 200 };
+        },
+    });
+    harness.load('auth.js');
+    assert.equal(harness.context.isAuthenticated(), true);
+    const res = await harness.context.authFetch('/workspace/overview');
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every(c => c.credentials === 'same-origin'));
+    assert.ok(calls.every(c => !c.auth));
+    assert.equal(harness.values.has('access_token'), false);
+    assert.equal(harness.values.has('refresh_token'), false);
+});

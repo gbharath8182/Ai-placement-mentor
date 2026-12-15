@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from backend.database import get_collection
 from backend.auth import get_current_user
 from backend.mastery import summarize_mastery
+from backend.readiness_report import collect_readiness_evidence, render_readiness_pdf
 from backend.routes.content import builtin_curriculum
 from bson import ObjectId
 from datetime import datetime, timedelta
@@ -252,3 +253,57 @@ async def get_skill_coverage(current_user: dict = Depends(get_current_user)):
         })
 
     return result
+
+
+@router.get("/cohort-summary")
+async def get_cohort_summary(current_user: dict = Depends(get_current_user)):
+    """Return aggregate non-PII usage metrics across real learners (excluding demo accounts)."""
+    users_coll = get_collection("users")
+    progress_coll = get_collection("user_progress")
+    dsa_coll = get_collection("dsa_submissions")
+    interview_coll = get_collection("interview_sessions")
+    spoken_coll = get_collection("spoken_interview_sessions")
+    chat_coll = get_collection("chat_sessions")
+    plans_coll = get_collection("prep_plans")
+    activity_coll = get_collection("activity_log")
+
+    learners_count = await users_coll.count_documents({"is_demo": {"$ne": True}})
+    completed_lessons_total = await progress_coll.count_documents({"status": "completed"})
+    dsa_solves_total = await dsa_coll.count_documents({"passed": True})
+    text_interviews = await interview_coll.count_documents({})
+    spoken_interviews = await spoken_coll.count_documents({})
+    ai_chat_sessions_total = await chat_coll.count_documents({})
+    prep_plans_total = await plans_coll.count_documents({})
+
+    active_ids = await activity_coll.distinct("user_id", {})
+    completed_users = await progress_coll.distinct("user_id", {"status": "completed"})
+    completion_rate_pct = round((len(completed_users) / learners_count) * 100, 1) if learners_count else 0.0
+
+    return {
+        "learners_count": learners_count,
+        "active_learners_count": len(active_ids),
+        "completed_lessons_total": completed_lessons_total,
+        "learners_with_completions": len(completed_users),
+        "completion_rate_pct": completion_rate_pct,
+        "dsa_solves_total": dsa_solves_total,
+        "mock_interviews_total": text_interviews + spoken_interviews,
+        "text_interviews_total": text_interviews,
+        "spoken_interviews_total": spoken_interviews,
+        "ai_chat_sessions_total": ai_chat_sessions_total,
+        "prep_plans_total": prep_plans_total,
+    }
+
+
+@router.get("/readiness-report.pdf")
+async def download_readiness_report(current_user: dict = Depends(get_current_user)):
+    """Export a shareable evidence-based PDF of verified practice progress (no hiring scores)."""
+    evidence = await collect_readiness_evidence(current_user)
+    pdf_bytes = render_readiness_pdf(evidence)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="readiness-evidence-report.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )

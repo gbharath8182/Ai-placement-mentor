@@ -35,11 +35,13 @@
             </div>
             
             <button type="submit" class="btn-primary" id="submit-btn">Log In</button>
+            <button type="button" class="btn-secondary" id="demo-login-btn" style="margin-top: 10px; width: 100%;">Try Live Demo Account (No Signup)</button>
         </form>
         
         <div class="auth-footer" style="display: flex; flex-direction: column; gap: 8px; align-items: center;">
             <div>Don't have an account? <a href="/signup" class="auth-link">Sign Up</a></div>
             <div><a href="/forgot-password" class="auth-link" style="font-size: 0.85rem; opacity: 0.8;">Forgot Password?</a></div>
+            <div style="font-size: 0.8rem; opacity: 0.8;"><a href="/privacy" class="auth-link">Privacy Policy</a> · <a href="/terms" class="auth-link">Terms</a></div>
         </div>
     </div>
     
@@ -60,6 +62,7 @@
             try {
                 const res = await fetch("/auth/login", {
                     method: "POST",
+                    credentials: "same-origin",
                     headers: {
                         "Content-Type": "application/json"
                     },
@@ -68,8 +71,8 @@
                 
                 if (res.ok) {
                     const data = await res.json();
-                    setAccessToken(data.access_token);
-                    setRefreshToken(data.refresh_token);
+                    localStorage.removeItem("access_token");
+                    localStorage.removeItem("refresh_token");
                     setUser(data.user);
                     window.location.href = "/dashboard";
                 } else {
@@ -84,6 +87,34 @@
             } finally {
                 submitBtn.textContent = "Log In";
                 submitBtn.disabled = false;
+            }
+        });
+
+        document.getElementById("demo-login-btn")?.addEventListener("click", async () => {
+            const btn = document.getElementById("demo-login-btn");
+            const errorMsg = document.getElementById("error-message");
+            errorMsg.style.display = "none";
+            btn.disabled = true;
+            btn.textContent = "Loading demo workspace...";
+            try {
+                const res = await fetch("/auth/demo", { method: "POST", credentials: "same-origin" });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.removeItem("access_token");
+                    localStorage.removeItem("refresh_token");
+                    setUser(data.user);
+                    window.location.href = "/dashboard";
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    errorMsg.textContent = err.detail || "Demo login is unavailable right now.";
+                    errorMsg.style.display = "block";
+                }
+            } catch {
+                errorMsg.textContent = "Connection to server failed. Please try again.";
+                errorMsg.style.display = "block";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Try Live Demo Account (No Signup)";
             }
         });
     </script>

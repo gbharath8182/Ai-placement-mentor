@@ -326,3 +326,181 @@ def test_chat_grounding_and_topic_metadata_preserved():
                           schema_version=1, objectives=["Understand values"], prerequisites=["intro"], order=2)
     assert topic.model_dump()["objectives"] == ["Understand values"]
     assert topic.schema_version == 1 and topic.order == 2
+
+
+class RefreshSessionsColl:
+    def __init__(self):
+        self.docs = []
+
+    async def insert_one(self, doc):
+        self.docs.append(dict(doc))
+        return SimpleNamespace(inserted_id=doc["_id"])
+
+    async def find_one(self, query):
+        for d in self.docs:
+            if all(d.get(k) == v for k, v in query.items()):
+                return dict(d)
+        return None
+
+    async def update_one(self, query, update):
+        for i, d in enumerate(self.docs):
+            if all(d.get(k) == v for k, v in query.items()):
+                self.docs[i] = {**d, **update.get("$set", {})}
+                return SimpleNamespace(modified_count=1)
+        return SimpleNamespace(modified_count=0)
+
+    async def update_many(self, query, update):
+        count = 0
+        for i, d in enumerate(self.docs):
+            if all(d.get(k) == v for k, v in query.items()):
+                self.docs[i] = {**d, **update.get("$set", {})}
+                count += 1
+        return SimpleNamespace(modified_count=count)
+
+
+def test_httponly_cookie_auth_rotating_refresh_and_replay_revocation(monkeypatch):
+    monkeypatch.setattr(tokens.settings, "JWT_SECRET", "test-only-signing-key-not-a-secret-123456")
+    monkeypatch.setattr(auth.settings, "APP_ENV", "development", raising=False)
+    monkeypatch.setenv("APP_ENV", "development")
+    users = Users()
+    sessions = RefreshSessionsColl()
+    monkeypatch.setattr(tokens, "get_collection", lambda name: users)
+    monkeypatch.setattr(auth, "get_collection", lambda name: sessions if name == "refresh_sessions" else users)
+
+    app = FastAPI()
+    app.include_router(auth.router)
+
+    with TestClient(app) as client:
+        res = login(client)
+        assert res.status_code == 200
+        assert "access_token" in client.cookies and "refresh_token" in client.cookies
+        # Access token works via HttpOnly cookie without Bearer header
+        me = client.get("/auth/me")
+        assert me.status_code == 200
+        assert me.json()["email"] == "learner@example.com"
+
+        first_refresh = client.cookies["refresh_token"]
+        rotated = client.post("/auth/refresh")
+        assert rotated.status_code == 200
+        second_refresh = client.cookies["refresh_token"]
+        assert second_refresh != first_refresh
+
+        # Replaying old refresh token triggers family revocation and rejects both old and newest tokens
+        client.cookies.clear()
+        replay = client.post("/auth/refresh", json={"refresh_token": first_refresh})
+        assert replay.status_code == 401
+        assert client.post("/auth/refresh", json={"refresh_token": second_refresh}).status_code == 401
+
+
+def test_demo_login_sets_httponly_cookies_and_blocks_reset(monkeypatch):
+    monkeypatch.setattr(tokens.settings, "JWT_SECRET", "test-only-signing-key-not-a-secret-123456")
+    monkeypatch.setattr(auth.settings, "APP_ENV", "development", raising=False)
+    monkeypatch.setattr(auth.settings, "ENABLE_DEMO_LOGIN", True, raising=False)
+    monkeypatch.setenv("APP_ENV", "development")
+
+    demo_user = {
+        "_id": ObjectId(),
+        "name": "Demo Learner",
+        "email": auth.DEMO_EMAIL,
+        "password_hash": tokens.hash_password("random-demo-pw"),
+        "is_demo": True,
+        "profile": {"experience_level": "fresher", "interests": ["python", "dsa"]},
+        "created_at": datetime.now(timezone.utc),
+    }
+
+    class DemoCollections:
+        def __init__(self):
+            self.plans = []
+
+        async def find_one(self, query):
+            if query.get("email") == auth.DEMO_EMAIL:
+                return dict(demo_user)
+            return None
+
+        async def update_one(self, query, update, upsert=False):
+            return SimpleNamespace(modified_count=1)
+
+    coll = DemoCollections()
+    sessions = RefreshSessionsColl()
+    monkeypatch.setattr(tokens, "get_collection", lambda name: coll)
+    monkeypatch.setattr(auth, "get_collection", lambda name: sessions if name == "refresh_sessions" else coll)
+
+    app = FastAPI()
+    app.include_router(auth.router)
+    with TestClient(app) as client:
+        res = client.post("/auth/demo")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["demo"] is True and body["cookie_auth"] is True
+        assert "access_token" not in body and "refresh_token" not in body
+        assert "access_token" in client.cookies and "refresh_token" in client.cookies
+        assert client.get("/auth/me").status_code == 200
+
+        # Demo account cannot use password reset
+        token = tokens.create_reset_token(auth.DEMO_EMAIL)
+        assert client.post("/auth/reset-password", json={"token": token, "password": "new-password"}).status_code == 400
+        # Demo account cannot be deleted
+        assert client.delete("/auth/account").status_code == 403
+
+
+def test_delete_account_clears_user_and_cookies_and_serves_legal_pages(monkeypatch):
+    from backend.main import app as full_app
+
+    monkeypatch.setattr(tokens.settings, "JWT_SECRET", "test-only-signing-key-not-a-secret-123456")
+    monkeypatch.setattr(auth.settings, "APP_ENV", "development", raising=False)
+    monkeypatch.setenv("APP_ENV", "development")
+
+    uid = ObjectId()
+    user_doc = {
+        "_id": uid,
+        "name": "Learner",
+        "email": "learner@example.com",
+        "password_hash": tokens.hash_password("pw123456"),
+        "profile": {"experience_level": "fresher", "interests": []},
+        "created_at": datetime.now(timezone.utc),
+    }
+
+    class DeletableColl:
+        def __init__(self, docs):
+            self.docs = list(docs)
+
+        async def find_one(self, query):
+            for d in self.docs:
+                if all(d.get(k) == v for k, v in query.items()):
+                    return dict(d)
+            return None
+
+        async def insert_one(self, doc):
+            self.docs.append(dict(doc))
+            return SimpleNamespace(inserted_id=doc.get("_id"))
+
+        async def delete_one(self, query):
+            before = len(self.docs)
+            self.docs = [d for d in self.docs if not all(d.get(k) == v for k, v in query.items())]
+            return SimpleNamespace(deleted_count=before - len(self.docs))
+
+        async def delete_many(self, query):
+            return await self.delete_one(query)
+
+    colls = {
+        "users": DeletableColl([user_doc]),
+        "user_progress": DeletableColl([{"user_id": uid, "topic_slug": "t1"}]),
+        "refresh_sessions": DeletableColl([]),
+    }
+    monkeypatch.setattr(tokens, "get_collection", lambda name: colls.setdefault(name, DeletableColl([])))
+    monkeypatch.setattr(auth, "get_collection", lambda name: colls.setdefault(name, DeletableColl([])))
+
+    app = FastAPI()
+    app.include_router(auth.router)
+    with TestClient(app) as client:
+        assert client.post("/auth/login", json={"email": "learner@example.com", "password": "pw123456"}).status_code == 200
+        del_res = client.delete("/auth/account")
+        assert del_res.status_code == 200
+        assert del_res.json()["deleted"] is True
+        assert colls["users"].docs == []
+        assert colls["user_progress"].docs == []
+        assert client.get("/auth/me").status_code == 401
+
+    public_client = TestClient(full_app)
+    assert public_client.get("/privacy").status_code == 200
+    assert public_client.get("/terms").status_code == 200

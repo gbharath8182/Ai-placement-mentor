@@ -60,8 +60,9 @@
             <button type="submit" class="btn-primary" id="submit-btn" style="margin-top: 10px;">Sign Up</button>
         </form>
         
-        <div class="auth-footer">
-            Already have an account? <a href="/login" class="auth-link">Log In</a>
+        <div class="auth-footer" style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+            <div>Already have an account? <a href="/login" class="auth-link">Log In</a></div>
+            <div style="font-size:0.8rem;opacity:0.8;">By signing up, you agree to our <a href="/terms" class="auth-link">Terms</a> &amp; <a href="/privacy" class="auth-link">Privacy Policy</a>.</div>
         </div>
     </div>
     
@@ -120,14 +121,15 @@
                     // Let's automatically log them in!
                     const loginRes = await fetch("/auth/login", {
                         method: "POST",
+                        credentials: "same-origin",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ email, password })
                     });
                     
                     if (loginRes.ok) {
                         const data = await loginRes.json();
-                        setAccessToken(data.access_token);
-                        setRefreshToken(data.refresh_token);
+                        localStorage.removeItem("access_token");
+                        localStorage.removeItem("refresh_token");
                         setUser(data.user);
                         window.location.href = "/dashboard";
                     } else {

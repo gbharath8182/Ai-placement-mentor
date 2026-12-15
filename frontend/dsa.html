@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Placement Track | AI Placement Mentor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/js/app-shell.js" defer></script>
+    <script>(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();</script>
+</head>
+<body>
+    <nav class="app-fallback-nav" aria-label="Primary">
+        <a href="/dashboard">AI Placement Mentor</a>
+        <a href="/learn">Curriculum</a>
+        <a href="/dsa">DSA Track</a>
+        <a href="/mentor">AI Mentor</a>
+    </nav>
+
+    <main class="dashboard-container">
+        <header class="dashboard-hero">
+            <p class="workspace-eyebrow">Placement Practice / 55 Curated Problems</p>
+            <div class="workspace-heading-row">
+                <div>
+                    <h1 class="dashboard-title">DSA Placement Track</h1>
+                    <p class="dashboard-subtitle">Company- and pattern-tagged coding problems with Piston/Judge0 server grading and browser fallback.</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <span class="detail-chip" id="dsa-progress-badge">0 / 55 Solved</span>
+                    <a class="btn-secondary" href="/roadmap">Weekly Prep Plan</a>
+                </div>
+            </div>
+        </header>
+
+        <section class="glass-panel" style="padding:16px;margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <input type="search" id="dsa-search" class="workspace-search" placeholder="Search problem or company…" style="flex:1;min-width:200px;">
+            <select id="dsa-pattern-filter" class="form-select" style="width:auto;min-width:190px;" aria-label="Filter by pattern">
+                <option value="">All 11 Patterns</option>
+            </select>
+            <select id="dsa-difficulty-filter" class="form-select" style="width:auto;min-width:140px;" aria-label="Filter by difficulty">
+                <option value="">All Difficulties</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+            <select id="dsa-company-filter" class="form-select" style="width:auto;min-width:160px;" aria-label="Filter by company">
+                <option value="">All Companies</option>
+            </select>
+        </section>
+
+        <div style="display:grid;grid-template-columns:minmax(270px,360px) 1fr;gap:20px;align-items:start;">
+            <aside class="glass-panel" style="padding:14px;max-height:74vh;overflow-y:auto;" aria-label="DSA problem list">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h2 style="font-size:1rem;margin:0;">Problems (<span id="dsa-count">0</span>)</h2>
+                </div>
+                <div id="dsa-problem-list" style="display:flex;flex-direction:column;gap:8px;">
+                    <p class="muted-text">Loading DSA track…</p>
+                </div>
+            </aside>
+
+            <section class="glass-panel" style="padding:20px;" id="dsa-workbench" aria-live="polite">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+                    <div>
+                        <span class="detail-chip" id="dsa-active-pattern">Pattern</span>
+                        <span class="detail-chip" id="dsa-active-difficulty">Difficulty</span>
+                        <h2 id="dsa-active-title" style="margin:8px 0 6px;">Select a problem</h2>
+                        <div id="dsa-active-companies" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+                    </div>
+                    <button type="button" class="btn-secondary" id="dsa-ask-mentor-btn">Ask AI Mentor (Socratic)</button>
+                </div>
+
+                <p id="dsa-active-desc" style="line-height:1.6;"></p>
+                <div id="dsa-active-examples" style="display:grid;gap:10px;margin:14px 0;"></div>
+                <ul id="dsa-active-constraints" class="muted-text" style="padding-left:18px;margin-bottom:14px;"></ul>
+
+                <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="btn-chip" id="dsa-hint-btn">Show Hint</button>
+                    <p id="dsa-hint-text" class="muted-text" style="margin:0;"></p>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <label for="dsa-lang-select" class="form-label" style="margin:0;">Language:</label>
+                        <select id="dsa-lang-select" class="form-select" style="width:140px;">
+                            <option value="python">Python 3</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="cpp">C++</option>
+                            <option value="c">C</option>
+                            <option value="java">Java</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn-secondary" id="dsa-reset-btn">Reset</button>
+                        <button type="button" class="btn-primary" id="dsa-submit-btn">Run &amp; Verify</button>
+                    </div>
+                </div>
+
+                <textarea id="dsa-editor" class="editor-textarea" rows="13" spellcheck="false" aria-label="DSA code editor"></textarea>
+                <p id="dsa-run-status" class="muted-text" role="status" style="margin:10px 0 6px;">Choose a problem and write your solution.</p>
+                <div id="dsa-test-results" style="display:grid;gap:8px;"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/static/js/theme.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/code-editor.js"></script>
+    <script src="/static/js/code-runner.js"></script>
+    <script src="/static/js/dsa.js"></script>
+</body>
+</html>

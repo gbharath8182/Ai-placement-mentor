@@ -26,6 +26,10 @@ function setUser(user) {
     localStorage.setItem("user", JSON.stringify(user));
 }
 
+function isAuthenticated() {
+    return Boolean(getUser() || getAccessToken());
+}
+
 let refreshPromise = null;
 let authGeneration = 0;
 
@@ -39,6 +43,7 @@ async function attemptRefresh() {
             if (token) payload.refresh_token = token;
             const response = await fetch('/auth/refresh', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
                 body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
             });
             if (generation !== authGeneration) return null;
@@ -48,9 +53,13 @@ async function attemptRefresh() {
             }
             const data = await response.json();
             if (generation !== authGeneration) return null;
-            if (typeof data.access_token !== 'string' || !data.access_token || data.access_token.length > 8192) return null;
-            setAccessToken(data.access_token);
-            if (typeof data.refresh_token === 'string' && data.refresh_token && data.refresh_token.length <= 8192) setRefreshToken(data.refresh_token);
+            const hasToken = typeof data.access_token === 'string' && data.access_token && data.access_token.length <= 8192;
+            const hasCookieAuth = data.cookie_auth === true;
+            if (!hasToken && !hasCookieAuth) return null;
+            if (hasToken && (getAccessToken() || getRefreshToken())) {
+                setAccessToken(data.access_token);
+                if (typeof data.refresh_token === 'string' && data.refresh_token && data.refresh_token.length <= 8192) setRefreshToken(data.refresh_token);
+            }
             return true;
         } catch { return null; }
     })();
@@ -61,6 +70,7 @@ async function attemptRefresh() {
 // Authenticated fetch wrapper
 async function authFetch(url, options = {}) {
     options.headers = options.headers || {};
+    options.credentials = options.credentials || 'same-origin';
     
     const token = getAccessToken();
     if (token) {
@@ -79,9 +89,11 @@ async function authFetch(url, options = {}) {
         if (response.status === 401) {
             const refreshed = await attemptRefresh();
             if (refreshed) {
-                // Retry request with the new access token
+                // Retry request with refreshed cookie or Bearer token
                 const newToken = getAccessToken();
-                options.headers["Authorization"] = `Bearer ${newToken}`;
+                if (newToken) {
+                    options.headers["Authorization"] = `Bearer ${newToken}`;
+                }
                 response = await fetch(url, options);
             } else if (refreshed === false) {
                 // Refresh failed; clear cache and redirect to login
@@ -102,23 +114,23 @@ async function authFetch(url, options = {}) {
 
 function logoutUser() {
     clearAuthStorage();
-    fetch('/auth/logout', { method: 'POST', signal: AbortSignal.timeout(10000), keepalive: true }).catch(() => {});
+    fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(10000), keepalive: true }).catch(() => {});
     const path = window.location.pathname;
     if (!path.endsWith('login.html') && path !== '/' && path !== '/login') window.location.href = '/login';
 }
 
 // Simple route guard check
 function checkAuth() {
-    const token = getAccessToken();
+    const signedIn = isAuthenticated();
     const path = window.location.pathname;
     
-    const isPublicPage = path === "/" || path === "/learn" || path.startsWith("/topic/") || path === "/forgot-password" || path === "/reset-password";
+    const isPublicPage = path === "/" || path === "/learn" || path === "/dsa" || path === "/privacy" || path === "/terms" || path.startsWith("/topic/") || path === "/forgot-password" || path === "/reset-password";
     if (isPublicPage) return;
     const isAuthPage = path.endsWith("login.html") || path.endsWith("signup.html") || path === "/login" || path === "/signup";
     
-    if (!token && !isAuthPage) {
+    if (!signedIn && !isAuthPage) {
         window.location.href = "/login";
-    } else if (token && isAuthPage) {
+    } else if (signedIn && isAuthPage) {
         window.location.href = "/dashboard";
     }
 }

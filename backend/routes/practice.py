@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 from datetime import datetime, timezone
@@ -46,6 +47,14 @@ PISTON_LANG_MAP = {
     "java": {"name": "java", "version": "15.0.2", "filename": "Main.java"}
 }
 
+JUDGE0_LANG_MAP = {
+    "python": 71,
+    "javascript": 63,
+    "cpp": 54,
+    "c": 50,
+    "java": 62,
+}
+
 def serialize_problem(doc):
     if not doc:
         return None
@@ -67,7 +76,13 @@ def builtin_problems() -> list:
         from backend.curriculum import load_practice
     except ImportError:
         raise HTTPException(status_code=503, detail="Built-in practice curriculum unavailable") from None
-    return load_practice()
+    items = list(load_practice())
+    try:
+        from backend.dsa import load_dsa_problems
+        items.extend(load_dsa_problems())
+    except ImportError:
+        pass
+    return items
 
 
 async def get_problem(problem_id: str):
@@ -83,10 +98,9 @@ async def get_problem(problem_id: str):
     return None
 
 
-def sandbox_url() -> str:
-    endpoint = getattr(settings, "PISTON_EXECUTE_URL", "") or os.getenv("PISTON_EXECUTE_URL", "")
+def _validate_sandbox_url(endpoint: str, missing_message: str) -> str:
     if not endpoint:
-        raise HTTPException(status_code=503, detail="Remote execution is not configured")
+        raise HTTPException(status_code=503, detail=missing_message)
     try:
         parsed = urlsplit(endpoint)
         valid = (parsed.scheme == "https" and parsed.hostname and not parsed.username
@@ -99,21 +113,48 @@ def sandbox_url() -> str:
     return endpoint
 
 
-async def execute_test_case(client: httpx.AsyncClient, endpoint: str, submission: CodeSubmitRequest, test_case: dict):
-    runtime = PISTON_LANG_MAP[submission.language]
-    code = submission.code
-    if submission.language == "javascript":
-        code = ('const inputLines=require("fs").readFileSync(0,"utf8").split(/\\r?\\n/);'
-                'let inputCursor=0;const prompt=()=>inputLines[inputCursor++]||"";\n' + code)
-    payload = {
-        "language": runtime["name"], "version": runtime["version"],
-        "files": [{"name": runtime["filename"], "content": code}],
-        "stdin": test_case["input"], "args": [],
-        "compile_timeout": 10000, "run_timeout": 3000,
-        "compile_cpu_time": 10000, "run_cpu_time": 3000,
-        "compile_memory_limit": 256 * 1024 * 1024, "run_memory_limit": 128 * 1024 * 1024,
-    }
-    async with client.stream("POST", endpoint, json=payload) as remote_response:
+def sandbox_url() -> str:
+    endpoint = getattr(settings, "PISTON_EXECUTE_URL", "") or os.getenv("PISTON_EXECUTE_URL", "")
+    return _validate_sandbox_url(endpoint, "Remote execution is not configured")
+
+
+def judge0_url() -> str:
+    endpoint = getattr(settings, "JUDGE0_EXECUTE_URL", "") or os.getenv("JUDGE0_EXECUTE_URL", "")
+    return _validate_sandbox_url(endpoint, "Judge0 execution is not configured").rstrip("/")
+
+
+def resolve_sandbox() -> tuple[str, str]:
+    mode = (getattr(settings, "SANDBOX_PROVIDER", "") or os.getenv("SANDBOX_PROVIDER", "auto")).strip().lower()
+    if mode not in {"auto", "piston", "judge0"}:
+        raise HTTPException(status_code=503, detail="Invalid sandbox provider configuration")
+    piston = getattr(settings, "PISTON_EXECUTE_URL", "") or os.getenv("PISTON_EXECUTE_URL", "")
+    judge0 = getattr(settings, "JUDGE0_EXECUTE_URL", "") or os.getenv("JUDGE0_EXECUTE_URL", "")
+    if mode == "piston":
+        return "piston", sandbox_url()
+    if mode == "judge0":
+        return "judge0", judge0_url()
+    if piston:
+        return "piston", sandbox_url()
+    if judge0:
+        return "judge0", judge0_url()
+    raise HTTPException(status_code=503, detail="Remote execution is not configured")
+
+
+def _wrap_js_stdin(code: str) -> str:
+    return ('const inputLines=require("fs").readFileSync(0,"utf8").split(/\\r?\\n/);'
+            'let inputCursor=0;const prompt=()=>inputLines[inputCursor++]||"";\n' + code)
+
+
+def _decode_b64(value) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError()
+    return base64.b64decode(value.encode("ascii"), validate=False).decode("utf-8", errors="replace")
+
+
+async def _read_bounded_json(client: httpx.AsyncClient, url: str, payload: dict) -> dict:
+    async with client.stream("POST", url, json=payload) as remote_response:
         remote_response.raise_for_status()
         content = bytearray()
         async for chunk in remote_response.aiter_bytes(chunk_size=8192):
@@ -124,6 +165,24 @@ async def execute_test_case(client: httpx.AsyncClient, endpoint: str, submission
         result = json.loads(content)
         if not isinstance(result, dict):
             raise ValueError()
+        return result
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=502, detail="Invalid sandbox response")
+
+
+async def execute_test_case(client: httpx.AsyncClient, endpoint: str, submission: CodeSubmitRequest, test_case: dict):
+    runtime = PISTON_LANG_MAP[submission.language]
+    code = _wrap_js_stdin(submission.code) if submission.language == "javascript" else submission.code
+    payload = {
+        "language": runtime["name"], "version": runtime["version"],
+        "files": [{"name": runtime["filename"], "content": code}],
+        "stdin": test_case["input"], "args": [],
+        "compile_timeout": 10000, "run_timeout": 3000,
+        "compile_cpu_time": 10000, "run_cpu_time": 3000,
+        "compile_memory_limit": 256 * 1024 * 1024, "run_memory_limit": 128 * 1024 * 1024,
+    }
+    result = await _read_bounded_json(client, endpoint, payload)
+    try:
         run = result.get("run")
         compiled = result.get("compile")
         if compiled is not None and not isinstance(compiled, dict):
@@ -150,11 +209,64 @@ async def execute_test_case(client: httpx.AsyncClient, endpoint: str, submission
     }
 
 
-async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases: list):
+async def execute_judge0_case(client: httpx.AsyncClient, endpoint: str, submission: CodeSubmitRequest, test_case: dict):
+    code = _wrap_js_stdin(submission.code) if submission.language == "javascript" else submission.code
+    submit_base = endpoint if endpoint.endswith("/submissions") else f"{endpoint}/submissions"
+    target_url = f"{submit_base}?base64_encoded=true&wait=true"
+    payload = {
+        "language_id": JUDGE0_LANG_MAP[submission.language],
+        "source_code": base64.b64encode(code.encode("utf-8")).decode("ascii"),
+        "stdin": base64.b64encode(test_case["input"].encode("utf-8")).decode("ascii"),
+        "cpu_time_limit": 3,
+        "wall_time_limit": 10,
+        "memory_limit": 131072,
+    }
+    result = await _read_bounded_json(client, target_url, payload)
+    try:
+        status_obj = result.get("status")
+        if not isinstance(status_obj, dict) or type(status_obj.get("id")) is not int:
+            raise ValueError()
+        status_id = status_obj["id"]
+        if status_id in (1, 2):
+            raise ValueError()
+        stdout = _decode_b64(result.get("stdout"))
+        stderr = _decode_b64(result.get("stderr"))
+        compile_output = _decode_b64(result.get("compile_output"))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=502, detail="Invalid sandbox response")
+    combined_err = compile_output or stderr
+    actual = stdout.replace("\r\n", "\n").strip()
+    expected = test_case["expected_output"].replace("\r\n", "\n").strip()
+    return {
+        "input": test_case["input"], "expected": test_case["expected_output"],
+        "actual": stdout, "stderr": combined_err,
+        "passed": status_id == 3 and not combined_err and actual == expected,
+    }
+
+
+def _sandbox_headers(provider_kind: str) -> dict:
+    if provider_kind == "judge0":
+        api_key = getattr(settings, "JUDGE0_API_KEY", "") or os.getenv("JUDGE0_API_KEY", "")
+        api_host = getattr(settings, "JUDGE0_API_HOST", "") or os.getenv("JUDGE0_API_HOST", "")
+        for val in (api_key, api_host):
+            if not isinstance(val, str) or len(val) > 4096 or "\r" in val or "\n" in val:
+                raise HTTPException(status_code=503, detail="Invalid sandbox authentication configuration")
+        headers = {}
+        if api_key and api_host:
+            headers["X-RapidAPI-Key"] = api_key
+            headers["X-RapidAPI-Host"] = api_host
+        elif api_key:
+            headers["X-Auth-Token"] = api_key
+        return headers
     api_key = getattr(settings, "PISTON_API_KEY", "")
     if not isinstance(api_key, str) or len(api_key) > 4096 or "\r" in api_key or "\n" in api_key:
         raise HTTPException(status_code=503, detail="Invalid sandbox authentication configuration")
-    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+
+async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases: list, provider_kind: str = "piston"):
+    headers = _sandbox_headers(provider_kind)
+    runner = execute_judge0_case if provider_kind == "judge0" else execute_test_case
     results = []
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(15, connect=3, pool=3),
@@ -162,7 +274,7 @@ async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases
         limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
     ) as client:
         for index, test_case in enumerate(test_cases):
-            result = await execute_test_case(client, endpoint, submission, test_case)
+            result = await runner(client, endpoint, submission, test_case)
             result["test_case_index"] = index
             results.append(result)
     return results
@@ -170,11 +282,11 @@ async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases
 
 @router.post("/run")
 async def run_code(submission: CodeRunRequest, current_user: dict = Depends(get_current_user)):
-    endpoint = sandbox_url()
+    provider_kind, endpoint = resolve_sandbox()
     test_cases = [test_case.model_dump() for test_case in submission.test_cases]
     try:
         results = await asyncio.wait_for(
-            execute_cases(endpoint, submission, test_cases), timeout=SUBMISSION_TIMEOUT_SECONDS,
+            execute_cases(endpoint, submission, test_cases, provider_kind=provider_kind), timeout=SUBMISSION_TIMEOUT_SECONDS,
         )
     except (asyncio.TimeoutError, httpx.TimeoutException):
         raise HTTPException(status_code=504, detail="Sandbox execution timed out")
@@ -186,7 +298,7 @@ async def run_code(submission: CodeRunRequest, current_user: dict = Depends(get_
 @router.post("/{problem_id}/submit")
 async def submit_code(problem_id: str, submission: CodeSubmitRequest, current_user: dict = Depends(get_current_user)):
     object_id = parse_problem_id(problem_id)
-    endpoint = sandbox_url()
+    provider_kind, endpoint = resolve_sandbox()
 
     async def execute_submission():
         try:
@@ -210,7 +322,7 @@ async def submit_code(problem_id: str, submission: CodeSubmitRequest, current_us
                 value = test_case.get(key)
                 if not isinstance(value, str) or len(value.encode("utf-8")) > MAX_TEST_BYTES:
                     raise HTTPException(status_code=422, detail="Problem test case exceeds input/output bounds")
-        results = await execute_cases(endpoint, submission, test_cases)
+        results = await execute_cases(endpoint, submission, test_cases, provider_kind=provider_kind)
         passed_count = sum(result["passed"] for result in results)
         score = 100.0 * passed_count / len(results)
         await record_evidence(current_user["id"], topic_slug, "coding", score, source_id=str(object_id))
@@ -221,6 +333,19 @@ async def submit_code(problem_id: str, submission: CodeSubmitRequest, current_us
                 {"$set": {"status": "completed", "updated_at": datetime.now(timezone.utc)}},
                 upsert=True,
             )
+            if problem.get("track") == "dsa":
+                await get_collection("dsa_submissions").update_one(
+                    {"user_id": ObjectId(current_user["id"]), "problem_id": str(object_id)},
+                    {"$set": {
+                        "slug": problem.get("slug", ""),
+                        "pattern": problem.get("pattern", ""),
+                        "difficulty": problem.get("difficulty", "medium"),
+                        "language": submission.language,
+                        "passed": True,
+                        "updated_at": datetime.now(timezone.utc),
+                    }},
+                    upsert=True,
+                )
         return {"results": results, "overall_passed": overall_passed}
 
     try:

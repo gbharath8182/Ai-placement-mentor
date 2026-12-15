@@ -23,9 +23,51 @@
         </aside>
         <section class="roadmap-content">
             <header class="dashboard-hero roadmap-hero">
-                <h1 class="dashboard-title">Learning paths</h1>
-                <p class="dashboard-subtitle">A structured learning path through domains, topics, subtopics, and trusted external resources.</p>
+                <h1 class="dashboard-title">Placement prep plan &amp; learning paths</h1>
+                <p class="dashboard-subtitle">Turn your target role and interview date into a realistic weekly schedule built from your mastery evidence.</p>
             </header>
+
+            <section class="glass-panel" id="prep-plan-studio" style="padding:20px;margin-bottom:24px;" aria-label="Personalized placement prep plan">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+                    <div>
+                        <p class="workspace-eyebrow" style="margin:0 0 4px;">Adaptive Weekly Mentor</p>
+                        <h2 style="margin:0;">Your Personalized Prep Schedule</h2>
+                    </div>
+                    <button type="button" class="btn-secondary" id="prep-reschedule-btn" hidden>Reschedule Remaining</button>
+                </div>
+
+                <form id="prep-plan-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:end;">
+                    <div>
+                        <label for="prep-role" class="form-label">Target Role</label>
+                        <select id="prep-role" class="form-select">
+                            <option value="campus_general">Campus Placement (Product &amp; Service)</option>
+                            <option value="sde_backend">SDE / Backend Engineer</option>
+                            <option value="fullstack">Full-Stack Developer</option>
+                            <option value="data_ml">Data / ML Engineer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="prep-date" class="form-label">Interview Date</label>
+                        <input type="date" id="prep-date" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="prep-hours" class="form-label">Hours / Week</label>
+                        <input type="number" id="prep-hours" class="form-input" min="2" max="45" value="10" required>
+                    </div>
+                    <div>
+                        <label for="prep-companies" class="form-label">Target Companies (optional)</label>
+                        <input type="text" id="prep-companies" class="form-input" placeholder="e.g. Amazon, TCS, Zoho">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-primary" id="prep-generate-btn" style="width:100%;">Generate Weekly Plan</button>
+                    </div>
+                </form>
+
+                <p id="prep-plan-status" class="muted-text" role="status" style="margin:12px 0 0;">Set your target role and interview date to generate a weekly schedule from weak concepts and DSA patterns.</p>
+                <div id="prep-plan-summary" style="margin-top:14px;" hidden></div>
+                <div id="prep-plan-weeks" style="display:grid;gap:14px;margin-top:16px;"></div>
+            </section>
+
             <div id="roadmap-list" class="roadmap-list"></div>
         </section>
     </main>

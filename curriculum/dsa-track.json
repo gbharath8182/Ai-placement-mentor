@@ -1,0 +1,2744 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "9a6c817d7e0d4157a9177429",
+      "slug": "two-sum-indices",
+      "title": "Two Sum Indices",
+      "pattern": "Arrays & Hashing",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "Google",
+        "TCS"
+      ],
+      "topic_slug": "python-foundations-mappings-and-sets",
+      "description": "Given an integer array and a target sum, print the two 0-based indices (i < j) whose elements add up to target, space-separated. Input: line 1 has n and target; line 2 has n space-separated integers.",
+      "constraints": [
+        "2 <= n <= 10^4",
+        "Exactly one valid pair exists"
+      ],
+      "examples": [
+        "Input:\n4 9\n2 7 11 15\nOutput:\n0 1",
+        "Input:\n3 6\n3 2 4\nOutput:\n1 2"
+      ],
+      "hints": [
+        "Store each seen number's index in a dictionary/hash map.",
+        "Before inserting nums[i], check if target - nums[i] is already in the map."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n# Print i j\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n# Print i j\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4 9\n2 7 11 15",
+          "expected_output": "0 1"
+        },
+        {
+          "input": "3 6\n3 2 4",
+          "expected_output": "1 2"
+        },
+        {
+          "input": "2 6\n3 3",
+          "expected_output": "0 1"
+        },
+        {
+          "input": "5 0\n-3 4 3 90 1",
+          "expected_output": "0 2"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1]\nnums=d[2:2+n]\nseen={}\nfor i,x in enumerate(nums):\n    if t-x in seen:\n        print(seen[t-x],i)\n        break\n    seen[x]=i\n",
+      "track": "dsa"
+    },
+    {
+      "id": "88c55aeef4a1294e13e83a0a",
+      "slug": "contains-duplicate",
+      "title": "Contains Duplicate",
+      "pattern": "Arrays & Hashing",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "Infosys",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-mappings-and-sets",
+      "description": "Given n integers, print true if any value appears at least twice, else print false. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n4\n1 2 3 1\nOutput:\ntrue",
+        "Input:\n4\n1 2 3 4\nOutput:\nfalse"
+      ],
+      "hints": [
+        "Track seen integers using a hash set.",
+        "Return true immediately if an element is already in the set."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nnums = data[1:1+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nnums = data[1:1+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 2 3 1",
+          "expected_output": "true"
+        },
+        {
+          "input": "4\n1 2 3 4",
+          "expected_output": "false"
+        },
+        {
+          "input": "1\n42",
+          "expected_output": "false"
+        },
+        {
+          "input": "5\n-5 0 12 0 7",
+          "expected_output": "true"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]]\nprint('true' if len(set(a))<len(a) else 'false')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "7c7ed1f3fcb3a2bac6d44bc2",
+      "slug": "best-time-buy-sell-stock",
+      "title": "Best Time to Buy and Sell Stock",
+      "pattern": "Arrays & Hashing",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-mappings-and-sets",
+      "description": "Given daily stock prices, print the maximum profit achievable from one buy followed by one later sell (0 if no profit). Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5",
+        "0 <= price <= 10^4"
+      ],
+      "examples": [
+        "Input:\n6\n7 1 5 3 6 4\nOutput:\n5",
+        "Input:\n5\n7 6 4 3 1\nOutput:\n0"
+      ],
+      "hints": [
+        "Track the lowest price seen so far as you scan left to right.",
+        "Update best profit = max(best, price - min_price)."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nprices = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nprices = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6\n7 1 5 3 6 4",
+          "expected_output": "5"
+        },
+        {
+          "input": "5\n7 6 4 3 1",
+          "expected_output": "0"
+        },
+        {
+          "input": "1\n10",
+          "expected_output": "0"
+        },
+        {
+          "input": "4\n2 4 1 7",
+          "expected_output": "6"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\np=d[1:1+d[0]]\nmn=10**18;ans=0\nfor x in p:\n    mn=min(mn,x);ans=max(ans,x-mn)\nprint(ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "81decaa7fc4989995dcf59de",
+      "slug": "product-except-self",
+      "title": "Product of Array Except Self",
+      "pattern": "Arrays & Hashing",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Flipkart",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-mappings-and-sets",
+      "description": "Given n integers, print an array where out[i] is the product of all elements except nums[i], without using division. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "2 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n4\n1 2 3 4\nOutput:\n24 12 8 6"
+      ],
+      "hints": [
+        "Compute prefix products in a forward pass.",
+        "Multiply by suffix products in a backward pass in O(n) time."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 2 3 4",
+          "expected_output": "24 12 8 6"
+        },
+        {
+          "input": "5\n-1 1 0 -3 3",
+          "expected_output": "0 0 9 0 0"
+        },
+        {
+          "input": "2\n5 9",
+          "expected_output": "9 5"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]]\nn=len(a);out=[1]*n\np=1\nfor i in range(n): out[i]=p; p*=a[i]\ns=1\nfor i in range(n-1,-1,-1): out[i]*=s; s*=a[i]\nprint(*out)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "e267c0d167b4e95e1e356a95",
+      "slug": "longest-consecutive-sequence",
+      "title": "Longest Consecutive Sequence",
+      "pattern": "Arrays & Hashing",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Uber"
+      ],
+      "topic_slug": "python-foundations-mappings-and-sets",
+      "description": "Given an unsorted array of n integers, print the length of the longest consecutive elements sequence in O(n) time. Input: line 1 has n; line 2 has n integers (or empty if n=0).",
+      "constraints": [
+        "0 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6\n100 4 200 1 3 2\nOutput:\n4"
+      ],
+      "hints": [
+        "Put all numbers into a set.",
+        "Only start counting upward from x when (x - 1) is NOT in the set."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nnums = data[1:1+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nnums = data[1:1+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6\n100 4 200 1 3 2",
+          "expected_output": "4"
+        },
+        {
+          "input": "10\n0 3 7 2 5 8 4 6 0 1",
+          "expected_output": "9"
+        },
+        {
+          "input": "0",
+          "expected_output": "0"
+        },
+        {
+          "input": "3\n10 5 12",
+          "expected_output": "1"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\ns=set(d[1:1+d[0]])\nbest=0\nfor x in s:\n    if x-1 not in s:\n        y=x\n        while y in s: y+=1\n        best=max(best,y-x)\nprint(best)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "13ebd30ec6aab29293f598bc",
+      "slug": "valid-alphanumeric-palindrome",
+      "title": "Valid Palindrome",
+      "pattern": "Two Pointers",
+      "difficulty": "easy",
+      "companies": [
+        "Infosys",
+        "TCS",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given a line of text, print true if it is a palindrome considering only alphanumeric characters and ignoring case, else false.",
+      "constraints": [
+        "1 <= len(s) <= 10^5"
+      ],
+      "examples": [
+        "Input:\nA man, a plan, a canal: Panama\nOutput:\ntrue"
+      ],
+      "hints": [
+        "Use left and right pointers moving inward.",
+        "Skip non-alphanumeric characters and compare lowercased characters."
+      ],
+      "starter_code": "import sys\ns = sys.stdin.read().rstrip('\\r\\n')\n",
+      "starter_templates": {
+        "python": "import sys\ns = sys.stdin.read().rstrip('\\r\\n')\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "A man, a plan, a canal: Panama",
+          "expected_output": "true"
+        },
+        {
+          "input": "race a car",
+          "expected_output": "false"
+        },
+        {
+          "input": " ",
+          "expected_output": "true"
+        },
+        {
+          "input": "0P",
+          "expected_output": "false"
+        }
+      ],
+      "reference_solution": "import sys\ns=''.join(c.lower() for c in sys.stdin.read().rstrip('\\r\\n') if c.isalnum())\nprint('true' if s==s[::-1] else 'false')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "9a42058ec96bfeb008f1c63a",
+      "slug": "two-sum-sorted-array",
+      "title": "Two Sum II (Sorted Input)",
+      "pattern": "Two Pointers",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "Zoho",
+        "Capgemini"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given a 1-indexed sorted array and target, print the two 1-based indices whose values sum to target. Input: line 1 has n and target; line 2 has n sorted integers.",
+      "constraints": [
+        "2 <= n <= 10^4",
+        "O(1) extra space required"
+      ],
+      "examples": [
+        "Input:\n4 9\n2 7 11 15\nOutput:\n1 2"
+      ],
+      "hints": [
+        "Start left=0 and right=n-1.",
+        "If nums[left]+nums[right] > target decrement right; if smaller increment left."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4 9\n2 7 11 15",
+          "expected_output": "1 2"
+        },
+        {
+          "input": "3 6\n2 3 4",
+          "expected_output": "1 3"
+        },
+        {
+          "input": "2 -1\n-1 0",
+          "expected_output": "1 2"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];a=d[2:2+n]\nl,r=0,n-1\nwhile l<r:\n    s=a[l]+a[r]\n    if s==t: print(l+1,r+1); break\n    elif s<t: l+=1\n    else: r-=1\n",
+      "track": "dsa"
+    },
+    {
+      "id": "370743a486711f4551382f5a",
+      "slug": "three-sum-triplets",
+      "title": "Three Sum Unique Triplets",
+      "pattern": "Two Pointers",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given n integers, find all unique triplets (a <= b <= c) summing to 0. Print each triplet on its own sorted line, or NONE if no triplet exists. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "3 <= n <= 2000"
+      ],
+      "examples": [
+        "Input:\n6\n-1 0 1 2 -1 -4\nOutput:\n-1 -1 2\n-1 0 1"
+      ],
+      "hints": [
+        "Sort the array first.",
+        "Fix i, skip duplicate nums[i], and run two pointers on [i+1, n-1] skipping duplicate pairs."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6\n-1 0 1 2 -1 -4",
+          "expected_output": "-1 -1 2\n-1 0 1"
+        },
+        {
+          "input": "3\n0 1 1",
+          "expected_output": "NONE"
+        },
+        {
+          "input": "3\n0 0 0",
+          "expected_output": "0 0 0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=sorted(d[1:1+d[0]]);n=len(a);res=[]\nfor i in range(n):\n    if i>0 and a[i]==a[i-1]: continue\n    l,r=i+1,n-1\n    while l<r:\n        s=a[i]+a[l]+a[r]\n        if s==0:\n            res.append(f'{a[i]} {a[l]} {a[r]}')\n            l+=1;r-=1\n            while l<r and a[l]==a[l-1]: l+=1\n            while l<r and a[r]==a[r+1]: r-=1\n        elif s<0: l+=1\n        else: r-=1\nprint('\\n'.join(res) if res else 'NONE')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "f547419e567232c3d31b5da7",
+      "slug": "container-with-most-water",
+      "title": "Container With Most Water",
+      "pattern": "Two Pointers",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Adobe"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given n vertical line heights, print the maximum water area formed by choosing two lines and the x-axis. Input: line 1 has n; line 2 has n non-negative integers.",
+      "constraints": [
+        "2 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n9\n1 8 6 2 5 4 8 3 7\nOutput:\n49"
+      ],
+      "hints": [
+        "Start pointers at both ends (0 and n-1).",
+        "Always move the pointer pointing to the shorter line inward."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nh = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nh = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "9\n1 8 6 2 5 4 8 3 7",
+          "expected_output": "49"
+        },
+        {
+          "input": "2\n1 1",
+          "expected_output": "1"
+        },
+        {
+          "input": "5\n4 3 2 1 4",
+          "expected_output": "16"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nh=d[1:1+d[0]];l,r=0,len(h)-1;best=0\nwhile l<r:\n    best=max(best,(r-l)*min(h[l],h[r]))\n    if h[l]<h[r]: l+=1\n    else: r-=1\nprint(best)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "1ea1b60617d95202431d98b4",
+      "slug": "move-zeroes-in-place",
+      "title": "Move Zeroes Preserving Order",
+      "pattern": "Two Pointers",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Wipro",
+        "Accenture"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Move all 0s in the array to the end while keeping the relative order of non-zero elements, printing the resulting space-separated array. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n5\n0 1 0 3 12\nOutput:\n1 3 12 0 0"
+      ],
+      "hints": [
+        "Maintain a write pointer for the next non-zero slot.",
+        "Swap each non-zero value forward and advance the write pointer."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5\n0 1 0 3 12",
+          "expected_output": "1 3 12 0 0"
+        },
+        {
+          "input": "1\n0",
+          "expected_output": "0"
+        },
+        {
+          "input": "4\n4 0 5 0",
+          "expected_output": "4 5 0 0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]];w=0\nfor i in range(len(a)):\n    if a[i]!=0: a[w],a[i]=a[i],a[w]; w+=1\nprint(*a)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "b798e4817fd19a8c9006becc",
+      "slug": "max-sum-subarray-k",
+      "title": "Maximum Sum Subarray of Size K",
+      "pattern": "Sliding Window",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given n integers and window size k, print the maximum sum of any contiguous subarray of length k. Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 3\n2 1 5 1 3 2\nOutput:\n9"
+      ],
+      "hints": [
+        "Compute the sum of the first k elements.",
+        "Slide the window right by adding a[i] and subtracting a[i-k]."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 3\n2 1 5 1 3 2",
+          "expected_output": "9"
+        },
+        {
+          "input": "5 2\n2 3 4 1 5",
+          "expected_output": "7"
+        },
+        {
+          "input": "4 4\n-1 -2 5 2",
+          "expected_output": "4"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];a=d[2:2+n]\ns=sum(a[:k]);best=s\nfor i in range(k,n):\n    s+=a[i]-a[i-k]; best=max(best,s)\nprint(best)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "2e33bbe34f56309a55537017",
+      "slug": "longest-unique-substring",
+      "title": "Longest Substring Without Repeating Characters",
+      "pattern": "Sliding Window",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Google"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given a string, print the length of the longest substring without duplicate characters.",
+      "constraints": [
+        "0 <= len(s) <= 10^5"
+      ],
+      "examples": [
+        "Input:\nabcabcbb\nOutput:\n3"
+      ],
+      "hints": [
+        "Track the last seen index of each character.",
+        "When encountering a repeat inside the current window, advance left to last_seen[ch] + 1."
+      ],
+      "starter_code": "import sys\ns = sys.stdin.read().rstrip('\\r\\n')\n",
+      "starter_templates": {
+        "python": "import sys\ns = sys.stdin.read().rstrip('\\r\\n')\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "abcabcbb",
+          "expected_output": "3"
+        },
+        {
+          "input": "bbbbb",
+          "expected_output": "1"
+        },
+        {
+          "input": "pwwkew",
+          "expected_output": "3"
+        },
+        {
+          "input": "dvdf",
+          "expected_output": "3"
+        }
+      ],
+      "reference_solution": "import sys\ns=sys.stdin.read().rstrip('\\r\\n')\nseen={};l=best=0\nfor r,c in enumerate(s):\n    if c in seen and seen[c]>=l: l=seen[c]+1\n    seen[c]=r; best=max(best,r-l+1)\nprint(best)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "f71c5b9b10a707d152217f39",
+      "slug": "longest-repeating-char-replacement",
+      "title": "Longest Repeating Character Replacement",
+      "pattern": "Sliding Window",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given an uppercase string s and integer k, you may replace at most k characters with any uppercase letter. Print the length of the longest substring with identical letters. Input: line 1 has k; line 2 has string s.",
+      "constraints": [
+        "1 <= len(s) <= 10^5",
+        "0 <= k <= len(s)"
+      ],
+      "examples": [
+        "Input:\n2\nABAB\nOutput:\n4"
+      ],
+      "hints": [
+        "Window is valid if window_len - max_freq <= k.",
+        "Shrink left by 1 whenever replacements needed exceed k."
+      ],
+      "starter_code": "import sys\nlines = sys.stdin.read().splitlines()\nk = int(lines[0])\ns = lines[1].strip()\n",
+      "starter_templates": {
+        "python": "import sys\nlines = sys.stdin.read().splitlines()\nk = int(lines[0])\ns = lines[1].strip()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2\nABAB",
+          "expected_output": "4"
+        },
+        {
+          "input": "1\nAABABBA",
+          "expected_output": "4"
+        },
+        {
+          "input": "0\nAAAB",
+          "expected_output": "3"
+        }
+      ],
+      "reference_solution": "import sys\nlines=sys.stdin.read().splitlines()\nk=int(lines[0]);s=lines[1].strip()\ncnt={};l=mf=best=0\nfor r,c in enumerate(s):\n    cnt[c]=cnt.get(c,0)+1; mf=max(mf,cnt[c])\n    while (r-l+1)-mf>k:\n        cnt[s[l]]-=1; l+=1\n    best=max(best,r-l+1)\nprint(best)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "749cc04d9a3eef92bc9c052c",
+      "slug": "min-size-subarray-sum",
+      "title": "Minimum Size Subarray Sum",
+      "pattern": "Sliding Window",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Goldman Sachs",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Given positive integers and a target, print the minimal length of a contiguous subarray with sum >= target, or 0 if none exists. Input: line 1 has n and target; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 7\n2 3 1 2 4 3\nOutput:\n2"
+      ],
+      "hints": [
+        "Expand right pointer to add elements to the window sum.",
+        "While sum >= target, record min length and shrink from left."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 7\n2 3 1 2 4 3",
+          "expected_output": "2"
+        },
+        {
+          "input": "3 4\n1 4 4",
+          "expected_output": "1"
+        },
+        {
+          "input": "8 11\n1 1 1 1 1 1 1 1",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];a=d[2:2+n]\nl=s=0;ans=n+1\nfor r,x in enumerate(a):\n    s+=x\n    while s>=t:\n        ans=min(ans,r-l+1); s-=a[l]; l+=1\nprint(0 if ans>n else ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "32836fe12f601ecca1389636",
+      "slug": "max-average-subarray-k",
+      "title": "Maximum Subarray Average (K)",
+      "pattern": "Sliding Window",
+      "difficulty": "easy",
+      "companies": [
+        "Infosys",
+        "Cognizant",
+        "Wipro"
+      ],
+      "topic_slug": "python-foundations-loops-and-invariants",
+      "description": "Print the maximum average of a contiguous subarray of size k, formatted to 2 decimal places. Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 4\n1 12 -5 -6 50 3\nOutput:\n12.75"
+      ],
+      "hints": [
+        "Find the maximum window sum of size k first.",
+        "Divide the max sum by k and format with {:.2f}."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 4\n1 12 -5 -6 50 3",
+          "expected_output": "12.75"
+        },
+        {
+          "input": "1 1\n5",
+          "expected_output": "5.00"
+        },
+        {
+          "input": "4 2\n-1 -2 -3 -4",
+          "expected_output": "-1.50"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];a=d[2:2+n]\ns=sum(a[:k]);best=s\nfor i in range(k,n): s+=a[i]-a[i-k]; best=max(best,s)\nprint(f'{best/k:.2f}')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "5ba7eba9980d78bfcbb2e289",
+      "slug": "valid-parentheses-brackets",
+      "title": "Valid Parentheses",
+      "pattern": "Stack & Queue",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "TCS",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Given a string containing (), {}, [], print true if brackets are balanced and properly nested, else false.",
+      "constraints": [
+        "1 <= len(s) <= 10^4"
+      ],
+      "examples": [
+        "Input:\n()[]{}\nOutput:\ntrue",
+        "Input:\n([)]\nOutput:\nfalse"
+      ],
+      "hints": [
+        "Push opening brackets onto a stack.",
+        "On a closing bracket, check that the stack is non-empty and top matches."
+      ],
+      "starter_code": "import sys\ns = sys.stdin.read().strip()\n",
+      "starter_templates": {
+        "python": "import sys\ns = sys.stdin.read().strip()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "()[]{}",
+          "expected_output": "true"
+        },
+        {
+          "input": "([)]",
+          "expected_output": "false"
+        },
+        {
+          "input": "{[]}",
+          "expected_output": "true"
+        },
+        {
+          "input": "(",
+          "expected_output": "false"
+        }
+      ],
+      "reference_solution": "import sys\ns=sys.stdin.read().strip()\npairs={')':'(',']':'[','}':'{'}\nst=[]\nok=True\nfor c in s:\n    if c in '([{': st.append(c)\n    elif not st or st.pop()!=pairs.get(c): ok=False; break\nprint('true' if ok and not st else 'false')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "922fb6256d06d60d90982e71",
+      "slug": "next-greater-element",
+      "title": "Next Greater Element",
+      "pattern": "Stack & Queue",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Flipkart",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "For each element in an array of n integers, print the first greater element to its right, or -1 if none exists. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n4\n4 5 2 25\nOutput:\n5 25 25 -1"
+      ],
+      "hints": [
+        "Maintain a monotonic decreasing stack of indices.",
+        "When nums[i] > nums[stack[-1]], pop and assign ans[idx] = nums[i]."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n4 5 2 25",
+          "expected_output": "5 25 25 -1"
+        },
+        {
+          "input": "4\n13 7 6 12",
+          "expected_output": "-1 12 12 -1"
+        },
+        {
+          "input": "3\n3 2 1",
+          "expected_output": "-1 -1 -1"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]];ans=[-1]*len(a);st=[]\nfor i,x in enumerate(a):\n    while st and a[st[-1]]<x: ans[st.pop()]=x\n    st.append(i)\nprint(*ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "49ab6ce8ded5e7dd5a47c162",
+      "slug": "daily-temperatures-wait",
+      "title": "Daily Temperatures",
+      "pattern": "Stack & Queue",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Uber"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Given daily temperatures, print for each day how many days to wait until a warmer temperature (0 if none). Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n8\n73 74 75 71 69 72 76 73\nOutput:\n1 1 4 2 1 1 0 0"
+      ],
+      "hints": [
+        "Store day indices in a monotonic decreasing temperature stack.",
+        "Distance is i - prev_index."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\ntemps = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\ntemps = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "8\n73 74 75 71 69 72 76 73",
+          "expected_output": "1 1 4 2 1 1 0 0"
+        },
+        {
+          "input": "4\n30 40 50 60",
+          "expected_output": "1 1 1 0"
+        },
+        {
+          "input": "3\n90 80 70",
+          "expected_output": "0 0 0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nt=d[1:1+d[0]];ans=[0]*len(t);st=[]\nfor i,x in enumerate(t):\n    while st and t[st[-1]]<x: j=st.pop(); ans[j]=i-j\n    st.append(i)\nprint(*ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "75078ca46ebd40133186337b",
+      "slug": "evaluate-rpn-expression",
+      "title": "Evaluate Reverse Polish Notation",
+      "pattern": "Stack & Queue",
+      "difficulty": "medium",
+      "companies": [
+        "Microsoft",
+        "Amazon",
+        "Adobe"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Evaluate a space-separated Reverse Polish Notation expression with +, -, *, / (integer division truncating toward zero). Input: line 1 has tokens.",
+      "constraints": [
+        "1 <= tokens <= 10^4",
+        "Expression is guaranteed valid"
+      ],
+      "examples": [
+        "Input:\n2 1 + 3 *\nOutput:\n9"
+      ],
+      "hints": [
+        "Push integer operands onto a stack.",
+        "On an operator, pop b then a, compute int(a / b) for division, and push back."
+      ],
+      "starter_code": "import sys\ntokens = sys.stdin.read().split()\n",
+      "starter_templates": {
+        "python": "import sys\ntokens = sys.stdin.read().split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2 1 + 3 *",
+          "expected_output": "9"
+        },
+        {
+          "input": "4 13 5 / +",
+          "expected_output": "6"
+        },
+        {
+          "input": "10 6 9 3 + -11 * / * 17 + 5 +",
+          "expected_output": "22"
+        }
+      ],
+      "reference_solution": "import sys\ntoks=sys.stdin.read().split();st=[]\nfor t in toks:\n    if t in '+-*/':\n        b,a=st.pop(),st.pop()\n        if t=='+': st.append(a+b)\n        elif t=='-': st.append(a-b)\n        elif t=='*': st.append(a*b)\n        else: st.append(int(a/b))\n    else: st.append(int(t))\nprint(st[-1])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "31ac818f4cb258e996b7cf29",
+      "slug": "sliding-window-maximum",
+      "title": "Sliding Window Maximum",
+      "pattern": "Stack & Queue",
+      "difficulty": "hard",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Given an integer array and window size k, print the maximum in each sliding window from left to right. Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n8 3\n1 3 -1 -3 5 3 6 7\nOutput:\n3 3 5 5 6 7"
+      ],
+      "hints": [
+        "Use a monotonic decreasing deque storing indices.",
+        "Evict front index when idx <= i - k, and pop smaller indices from the back."
+      ],
+      "starter_code": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "8 3\n1 3 -1 -3 5 3 6 7",
+          "expected_output": "3 3 5 5 6 7"
+        },
+        {
+          "input": "1 1\n5",
+          "expected_output": "5"
+        },
+        {
+          "input": "4 2\n9 7 5 3",
+          "expected_output": "9 7 5"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];a=d[2:2+n];dq=deque();out=[]\nfor i,x in enumerate(a):\n    while dq and dq[0]<=i-k: dq.popleft()\n    while dq and a[dq[-1]]<=x: dq.pop()\n    dq.append(i)\n    if i>=k-1: out.append(a[dq[0]])\nprint(*out)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "3231b168fc221e2a67703a11",
+      "slug": "classic-binary-search",
+      "title": "Binary Search Index",
+      "pattern": "Binary Search",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Amazon"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given a sorted array of distinct integers and a target, print its 0-based index or -1 if absent. Input: line 1 has n and target; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 9\n-1 0 3 5 9 12\nOutput:\n4"
+      ],
+      "hints": [
+        "Use mid = low + (high - low) // 2.",
+        "Halve the search interval [low, high] on each comparison."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 9\n-1 0 3 5 9 12",
+          "expected_output": "4"
+        },
+        {
+          "input": "6 2\n-1 0 3 5 9 12",
+          "expected_output": "-1"
+        },
+        {
+          "input": "1 5\n5",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];a=d[2:2+n]\nl,r=0,n-1;ans=-1\nwhile l<=r:\n    m=(l+r)//2\n    if a[m]==t: ans=m; break\n    if a[m]<t: l=m+1\n    else: r=m-1\nprint(ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "ca1568852f283ed79392757d",
+      "slug": "first-and-last-position",
+      "title": "First and Last Position in Sorted Array",
+      "pattern": "Binary Search",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given a sorted array with duplicates and target, print the first and last 0-based index of target (or -1 -1). Input: line 1 has n and target; line 2 has n integers.",
+      "constraints": [
+        "0 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 8\n5 7 7 8 8 10\nOutput:\n3 4"
+      ],
+      "hints": [
+        "Run two binary searches: one biased left when a[mid] == target, one biased right."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 8\n5 7 7 8 8 10",
+          "expected_output": "3 4"
+        },
+        {
+          "input": "6 6\n5 7 7 8 8 10",
+          "expected_output": "-1 -1"
+        },
+        {
+          "input": "0 0",
+          "expected_output": "-1 -1"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];a=d[2:2+n]\ndef bound(first):\n    l,r,res=0,n-1,-1\n    while l<=r:\n        m=(l+r)//2\n        if a[m]==t:\n            res=m\n            if first: r=m-1\n            else: l=m+1\n        elif a[m]<t: l=m+1\n        else: r=m-1\n    return res\nprint(bound(True),bound(False))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "7e7213b347fb8c7f8ceb6f6a",
+      "slug": "search-rotated-sorted-array",
+      "title": "Search in Rotated Sorted Array",
+      "pattern": "Binary Search",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "A sorted array of distinct integers was rotated at an unknown pivot. Print the index of target or -1. Input: line 1 has n and target; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5",
+        "O(log n) required"
+      ],
+      "examples": [
+        "Input:\n7 0\n4 5 6 7 0 1 2\nOutput:\n4"
+      ],
+      "hints": [
+        "At least one half ([low..mid] or [mid..high]) is strictly sorted.",
+        "Check if target lies within the sorted half's bounds to discard the other half."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "7 0\n4 5 6 7 0 1 2",
+          "expected_output": "4"
+        },
+        {
+          "input": "7 3\n4 5 6 7 0 1 2",
+          "expected_output": "-1"
+        },
+        {
+          "input": "1 1\n1",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];a=d[2:2+n]\nl,r=0,n-1;ans=-1\nwhile l<=r:\n    m=(l+r)//2\n    if a[m]==t: ans=m; break\n    if a[l]<=a[m]:\n        if a[l]<=t<a[m]: r=m-1\n        else: l=m+1\n    else:\n        if a[m]<t<=a[r]: l=m+1\n        else: r=m-1\nprint(ans)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "0835a95a09680498ffaf149f",
+      "slug": "find-min-rotated-array",
+      "title": "Find Minimum in Rotated Sorted Array",
+      "pattern": "Binary Search",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Adobe"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given a rotated sorted array of unique elements, print the minimum element in O(log n) time. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n5\n3 4 5 1 2\nOutput:\n1"
+      ],
+      "hints": [
+        "Compare a[mid] with a[right].",
+        "If a[mid] > a[right], the inflection point is to the right (low = mid + 1)."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5\n3 4 5 1 2",
+          "expected_output": "1"
+        },
+        {
+          "input": "7\n4 5 6 7 0 1 2",
+          "expected_output": "0"
+        },
+        {
+          "input": "4\n11 13 15 17",
+          "expected_output": "11"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]];l,r=0,len(a)-1\nwhile l<r:\n    m=(l+r)//2\n    if a[m]>a[r]: l=m+1\n    else: r=m\nprint(a[l])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "468058b6f0c72968f8b7a226",
+      "slug": "koko-eating-bananas",
+      "title": "Koko Eating Bananas",
+      "pattern": "Binary Search",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Uber"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n banana piles and h total hours, print the minimum integer eating speed k (bananas/hour) so all piles finish within h hours. Input: line 1 has n and h; line 2 has n pile sizes.",
+      "constraints": [
+        "n <= h <= 10^9",
+        "1 <= pile <= 10^9"
+      ],
+      "examples": [
+        "Input:\n4 8\n3 6 7 11\nOutput:\n4"
+      ],
+      "hints": [
+        "Binary search on speed k in [1, max(piles)].",
+        "Hours needed at speed k is sum((p + k - 1) // k for p in piles)."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, h = data[0], data[1]\npiles = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, h = data[0], data[1]\npiles = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4 8\n3 6 7 11",
+          "expected_output": "4"
+        },
+        {
+          "input": "5 5\n30 11 23 4 20",
+          "expected_output": "30"
+        },
+        {
+          "input": "5 6\n30 11 23 4 20",
+          "expected_output": "23"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,h=d[0],d[1];p=d[2:2+n]\nl,r=1,max(p)\nwhile l<r:\n    m=(l+r)//2\n    if sum((x+m-1)//m for x in p)<=h: r=m\n    else: l=m+1\nprint(l)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "b26c5503e64b92c2eb6db5f2",
+      "slug": "reverse-linked-list-values",
+      "title": "Reverse Linked List",
+      "pattern": "Linked List",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Amazon"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Build a singly linked list from n integers, reverse its node links iteratively in O(1) extra space, and print the reversed list space-separated (or EMPTY if n=0). Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "0 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n5\n1 2 3 4 5\nOutput:\n5 4 3 2 1"
+      ],
+      "hints": [
+        "Use prev=None and curr=head.",
+        "At each step save nxt=curr.next, set curr.next=prev, advance prev and curr."
+      ],
+      "starter_code": "import sys\nclass Node:\n    def __init__(self, val, nxt=None):\n        self.val, self.next = val, nxt\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\nclass Node:\n    def __init__(self, val, nxt=None):\n        self.val, self.next = val, nxt\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5\n1 2 3 4 5",
+          "expected_output": "5 4 3 2 1"
+        },
+        {
+          "input": "2\n10 20",
+          "expected_output": "20 10"
+        },
+        {
+          "input": "0",
+          "expected_output": "EMPTY"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nv=d[1:1+d[0]]\nprint(' '.join(map(str,v[::-1])) if v else 'EMPTY')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "0989e399d6a403f5fafd4faf",
+      "slug": "merge-two-sorted-lists",
+      "title": "Merge Two Sorted Lists",
+      "pattern": "Linked List",
+      "difficulty": "easy",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Merge two sorted lists of lengths n and m into a single sorted list and print space-separated values (or EMPTY if both empty). Input: line 1 has n and m; line 2 has n sorted ints; line 3 has m sorted ints.",
+      "constraints": [
+        "0 <= n, m <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3 3\n1 2 4\n1 3 4\nOutput:\n1 1 2 3 4 4"
+      ],
+      "hints": [
+        "Use a dummy head node and a tail pointer.",
+        "Repeatedly attach the smaller head of list1/list2."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, m = data[0], data[1]\na = data[2:2+n]\nb = data[2+n:2+n+m]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, m = data[0], data[1]\na = data[2:2+n]\nb = data[2+n:2+n+m]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 3\n1 2 4\n1 3 4",
+          "expected_output": "1 1 2 3 4 4"
+        },
+        {
+          "input": "0 0",
+          "expected_output": "EMPTY"
+        },
+        {
+          "input": "0 2\n\n5 8",
+          "expected_output": "5 8"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,m=d[0],d[1];a=d[2:2+n];b=d[2+n:2+n+m]\nout=[];i=j=0\nwhile i<n and j<m:\n    if a[i]<=b[j]: out.append(a[i]); i+=1\n    else: out.append(b[j]); j+=1\nout.extend(a[i:]); out.extend(b[j:])\nprint(' '.join(map(str,out)) if out else 'EMPTY')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "51fd39b2719efe0f77bc6b5b",
+      "slug": "middle-of-linked-list",
+      "title": "Middle of Linked List",
+      "pattern": "Linked List",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Wipro",
+        "Cognizant"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Given n elements of a singly linked list, print values from the middle node to the end (for even length, pick the second middle node). Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n6\n1 2 3 4 5 6\nOutput:\n4 5 6"
+      ],
+      "hints": [
+        "Advance slow by 1 step and fast by 2 steps.",
+        "When fast reaches the end, slow points to the middle."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5\n1 2 3 4 5",
+          "expected_output": "3 4 5"
+        },
+        {
+          "input": "6\n1 2 3 4 5 6",
+          "expected_output": "4 5 6"
+        },
+        {
+          "input": "1\n9",
+          "expected_output": "9"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nv=d[1:1+d[0]]\nprint(*v[len(v)//2:])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "516fdaaf648fb281256b761c",
+      "slug": "reorder-list-alternating",
+      "title": "Reorder List Alternating Ends",
+      "pattern": "Linked List",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Flipkart",
+        "Adobe"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Reorder L0->L1->...->Ln into L0->Ln->L1->Ln-1... and print space-separated values. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n5\n1 2 3 4 5\nOutput:\n1 5 2 4 3"
+      ],
+      "hints": [
+        "Find the middle, reverse the second half, then weave the two halves together."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nvals = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 2 3 4",
+          "expected_output": "1 4 2 3"
+        },
+        {
+          "input": "5\n1 2 3 4 5",
+          "expected_output": "1 5 2 4 3"
+        },
+        {
+          "input": "1\n7",
+          "expected_output": "7"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nv=d[1:1+d[0]];l,r=0,len(v)-1;out=[]\nwhile l<=r:\n    out.append(v[l])\n    if l!=r: out.append(v[r])\n    l+=1;r-=1\nprint(*out)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "b8fab1568c8e35d13533ef10",
+      "slug": "remove-nth-from-end",
+      "title": "Remove Nth Node From End",
+      "pattern": "Linked List",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Google"
+      ],
+      "topic_slug": "python-foundations-sequences-and-copying",
+      "description": "Remove the k-th node from the end of a linked list of length n and print remaining values (or EMPTY). Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n5 2\n1 2 3 4 5\nOutput:\n1 2 3 5"
+      ],
+      "hints": [
+        "Use a dummy node and advance fast pointer k+1 steps ahead of slow.",
+        "When fast hits None, slow.next is the node to delete."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nvals = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nvals = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5 2\n1 2 3 4 5",
+          "expected_output": "1 2 3 5"
+        },
+        {
+          "input": "1 1\n1",
+          "expected_output": "EMPTY"
+        },
+        {
+          "input": "2 2\n1 2",
+          "expected_output": "2"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];v=d[2:2+n]\ndel v[n-k]\nprint(' '.join(map(str,v)) if v else 'EMPTY')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "d364163cd051b0b5f1c60d51",
+      "slug": "max-depth-binary-tree",
+      "title": "Maximum Depth of Binary Tree",
+      "pattern": "Trees & BST",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Amazon"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given a binary tree in level-order tokens (using 'null' for absent children), print its maximum depth (number of nodes along longest root-to-leaf path).",
+      "constraints": [
+        "0 <= nodes <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3 9 20 null null 15 7\nOutput:\n3"
+      ],
+      "hints": [
+        "Reconstruct the tree using a queue from level-order tokens.",
+        "Compute 1 + max(depth(left), depth(right))."
+      ],
+      "starter_code": "import sys\ntokens = sys.stdin.read().split()\n",
+      "starter_templates": {
+        "python": "import sys\ntokens = sys.stdin.read().split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 9 20 null null 15 7",
+          "expected_output": "3"
+        },
+        {
+          "input": "1 null 2",
+          "expected_output": "2"
+        },
+        {
+          "input": "null",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nt=sys.stdin.read().split()\nif not t or t[0]=='null': print(0); raise SystemExit\nclass N:\n    def __init__(self,v): self.v=v;self.l=None;self.r=None\nroot=N(t[0]);q=deque([root]);i=1\nwhile q and i<len(t):\n    cur=q.popleft()\n    if i<len(t) and t[i]!='null': cur.l=N(t[i]); q.append(cur.l)\n    i+=1\n    if i<len(t) and t[i]!='null': cur.r=N(t[i]); q.append(cur.r)\n    i+=1\ndef depth(n): return 0 if not n else 1+max(depth(n.l),depth(n.r))\nprint(depth(root))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "da0b68cdca55500c695a06ca",
+      "slug": "binary-tree-level-order",
+      "title": "Binary Tree Level Order Traversal",
+      "pattern": "Trees & BST",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given level-order tokens of a binary tree ('null' for missing nodes), print each tree level on its own line (or EMPTY if tree is empty).",
+      "constraints": [
+        "0 <= nodes <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3 9 20 null null 15 7\nOutput:\n3\n9 20\n15 7"
+      ],
+      "hints": [
+        "Use BFS with a queue.",
+        "Process len(queue) nodes at each iteration to group one level."
+      ],
+      "starter_code": "import sys\ntokens = sys.stdin.read().split()\n",
+      "starter_templates": {
+        "python": "import sys\ntokens = sys.stdin.read().split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 9 20 null null 15 7",
+          "expected_output": "3\n9 20\n15 7"
+        },
+        {
+          "input": "1",
+          "expected_output": "1"
+        },
+        {
+          "input": "null",
+          "expected_output": "EMPTY"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nt=sys.stdin.read().split()\nif not t or t[0]=='null': print('EMPTY'); raise SystemExit\nclass N:\n    def __init__(self,v): self.v=v;self.l=None;self.r=None\nroot=N(t[0]);q=deque([root]);i=1\nwhile q and i<len(t):\n    c=q.popleft()\n    if i<len(t) and t[i]!='null': c.l=N(t[i]); q.append(c.l)\n    i+=1\n    if i<len(t) and t[i]!='null': c.r=N(t[i]); q.append(c.r)\n    i+=1\nq=deque([root]);levels=[]\nwhile q:\n    lvl=[]\n    for _ in range(len(q)):\n        c=q.popleft(); lvl.append(c.v)\n        if c.l: q.append(c.l)\n        if c.r: q.append(c.r)\n    levels.append(' '.join(lvl))\nprint('\\n'.join(levels))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "6cc020a9eee8045a074f68ca",
+      "slug": "validate-bst",
+      "title": "Validate Binary Search Tree",
+      "pattern": "Trees & BST",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given level-order tokens of a binary tree, print true if it is a strict Binary Search Tree (left < node < right), else false.",
+      "constraints": [
+        "1 <= nodes <= 10^4"
+      ],
+      "examples": [
+        "Input:\n2 1 3\nOutput:\ntrue",
+        "Input:\n5 1 4 null null 3 6\nOutput:\nfalse"
+      ],
+      "hints": [
+        "Pass valid (low, high) value bounds down recursively.",
+        "Do not just compare direct children\u2014the entire left subtree must be < node.val."
+      ],
+      "starter_code": "import sys\ntokens = sys.stdin.read().split()\n",
+      "starter_templates": {
+        "python": "import sys\ntokens = sys.stdin.read().split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2 1 3",
+          "expected_output": "true"
+        },
+        {
+          "input": "5 1 4 null null 3 6",
+          "expected_output": "false"
+        },
+        {
+          "input": "5 4 6 null null 3 7",
+          "expected_output": "false"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nt=sys.stdin.read().split()\nclass N:\n    def __init__(self,v): self.v=v;self.l=None;self.r=None\nroot=N(int(t[0]));q=deque([root]);i=1\nwhile q and i<len(t):\n    c=q.popleft()\n    if i<len(t) and t[i]!='null': c.l=N(int(t[i])); q.append(c.l)\n    i+=1\n    if i<len(t) and t[i]!='null': c.r=N(int(t[i])); q.append(c.r)\n    i+=1\ndef ok(n,lo,hi):\n    if not n: return True\n    if not (lo<n.v<hi): return False\n    return ok(n.l,lo,n.v) and ok(n.r,n.v,hi)\nprint('true' if ok(root,-10**18,10**18) else 'false')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "67557d7d98880aa21c46b5da",
+      "slug": "kth-smallest-bst",
+      "title": "Kth Smallest Element in BST",
+      "pattern": "Trees & BST",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Adobe",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given k on line 1 and level-order tokens of a valid BST on line 2, print the k-th smallest (1-indexed) node value.",
+      "constraints": [
+        "1 <= k <= nodes <= 10^4"
+      ],
+      "examples": [
+        "Input:\n1\n3 1 4 null 2\nOutput:\n1"
+      ],
+      "hints": [
+        "Inorder traversal (left, node, right) visits BST nodes in ascending order.",
+        "Stop as soon as you visit the k-th node."
+      ],
+      "starter_code": "import sys\nlines = sys.stdin.read().splitlines()\nk = int(lines[0])\ntokens = lines[1].split()\n",
+      "starter_templates": {
+        "python": "import sys\nlines = sys.stdin.read().splitlines()\nk = int(lines[0])\ntokens = lines[1].split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "1\n3 1 4 null 2",
+          "expected_output": "1"
+        },
+        {
+          "input": "3\n5 3 6 2 4 null null 1",
+          "expected_output": "3"
+        },
+        {
+          "input": "2\n2 1 3",
+          "expected_output": "2"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nlines=sys.stdin.read().splitlines()\nk=int(lines[0]);t=lines[1].split()\nclass N:\n    def __init__(self,v): self.v=v;self.l=None;self.r=None\nroot=N(int(t[0]));q=deque([root]);i=1\nwhile q and i<len(t):\n    c=q.popleft()\n    if i<len(t) and t[i]!='null': c.l=N(int(t[i])); q.append(c.l)\n    i+=1\n    if i<len(t) and t[i]!='null': c.r=N(int(t[i])); q.append(c.r)\n    i+=1\nst=[];cur=root\nwhile cur or st:\n    while cur: st.append(cur); cur=cur.l\n    cur=st.pop(); k-=1\n    if k==0: print(cur.v); break\n    cur=cur.r\n",
+      "track": "dsa"
+    },
+    {
+      "id": "8c72f21d8cb1e54b63a20a80",
+      "slug": "lca-in-bst",
+      "title": "Lowest Common Ancestor in BST",
+      "pattern": "Trees & BST",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given two target node values p and q on line 1, and level-order tokens of a BST on line 2, print their Lowest Common Ancestor value.",
+      "constraints": [
+        "All node values unique; p and q exist in tree"
+      ],
+      "examples": [
+        "Input:\n2 8\n6 2 8 0 4 7 9 null null 3 5\nOutput:\n6"
+      ],
+      "hints": [
+        "If both p and q are smaller than node.val, move left; if both larger, move right.",
+        "The split point is the LCA."
+      ],
+      "starter_code": "import sys\nlines = sys.stdin.read().splitlines()\np, q_val = map(int, lines[0].split())\ntokens = lines[1].split()\n",
+      "starter_templates": {
+        "python": "import sys\nlines = sys.stdin.read().splitlines()\np, q_val = map(int, lines[0].split())\ntokens = lines[1].split()\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2 8\n6 2 8 0 4 7 9 null null 3 5",
+          "expected_output": "6"
+        },
+        {
+          "input": "2 4\n6 2 8 0 4 7 9 null null 3 5",
+          "expected_output": "2"
+        },
+        {
+          "input": "1 3\n2 1 3",
+          "expected_output": "2"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nlines=sys.stdin.read().splitlines()\np,qv=map(int,lines[0].split());t=lines[1].split()\nclass N:\n    def __init__(self,v): self.v=v;self.l=None;self.r=None\nroot=N(int(t[0]));qu=deque([root]);i=1\nwhile qu and i<len(t):\n    c=qu.popleft()\n    if i<len(t) and t[i]!='null': c.l=N(int(t[i])); qu.append(c.l)\n    i+=1\n    if i<len(t) and t[i]!='null': c.r=N(int(t[i])); qu.append(c.r)\n    i+=1\ncur=root\nwhile cur:\n    if p<cur.v and qv<cur.v: cur=cur.l\n    elif p>cur.v and qv>cur.v: cur=cur.r\n    else: print(cur.v); break\n",
+      "track": "dsa"
+    },
+    {
+      "id": "f2b7a4cc28164ed6e2a8b637",
+      "slug": "kth-largest-in-array",
+      "title": "Kth Largest Element in Array",
+      "pattern": "Heaps & Intervals",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n integers and k, print the k-th largest element. Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 2\n3 2 1 5 6 4\nOutput:\n5"
+      ],
+      "hints": [
+        "Maintain a min-heap of size k.",
+        "The root of the size-k min-heap is the k-th largest element."
+      ],
+      "starter_code": "import sys, heapq\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys, heapq\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 2\n3 2 1 5 6 4",
+          "expected_output": "5"
+        },
+        {
+          "input": "9 4\n3 2 3 1 2 4 5 5 6",
+          "expected_output": "4"
+        },
+        {
+          "input": "1 1\n10",
+          "expected_output": "10"
+        }
+      ],
+      "reference_solution": "import sys,heapq\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];a=d[2:2+n];h=[]\nfor x in a:\n    heapq.heappush(h,x)\n    if len(h)>k: heapq.heappop(h)\nprint(h[0])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "4babe19e91799acbc9b48828",
+      "slug": "top-k-frequent-elements",
+      "title": "Top K Frequent Elements",
+      "pattern": "Heaps & Intervals",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Uber"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n integers and k, print the k most frequent numbers sorted in ascending numerical order (ties broken by smaller value). Input: line 1 has n and k; line 2 has n integers.",
+      "constraints": [
+        "1 <= k <= unique(nums) <= n <= 10^5"
+      ],
+      "examples": [
+        "Input:\n6 2\n1 1 1 2 2 3\nOutput:\n1 2"
+      ],
+      "hints": [
+        "Count frequencies with a hash map.",
+        "Use a heap or bucket sort on frequency counts, then sort output."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, k = data[0], data[1]\nnums = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 2\n1 1 1 2 2 3",
+          "expected_output": "1 2"
+        },
+        {
+          "input": "1 1\n1",
+          "expected_output": "1"
+        },
+        {
+          "input": "7 2\n4 4 4 2 2 9 9",
+          "expected_output": "2 4"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import Counter\nd=list(map(int,sys.stdin.read().split()))\nn,k=d[0],d[1];c=Counter(d[2:2+n])\ntop=sorted(c.keys(),key=lambda x:(-c[x],x))[:k]\nprint(*sorted(top))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "144bd471118b0dc98d75d9ef",
+      "slug": "merge-overlapping-intervals",
+      "title": "Merge Overlapping Intervals",
+      "pattern": "Heaps & Intervals",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n intervals [start, end], merge all overlapping intervals and print each merged pair on its own line in ascending order. Input: line 1 has n; next n lines have start and end.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n4\n1 3\n2 6\n8 10\n15 18\nOutput:\n1 6\n8 10\n15 18"
+      ],
+      "hints": [
+        "Sort intervals by start time.",
+        "Compare current.start with merged[-1].end."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nintervals = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nintervals = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 3\n2 6\n8 10\n15 18",
+          "expected_output": "1 6\n8 10\n15 18"
+        },
+        {
+          "input": "2\n1 4\n4 5",
+          "expected_output": "1 5"
+        },
+        {
+          "input": "2\n6 8\n1 9",
+          "expected_output": "1 9"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn=d[0];iv=sorted([d[1+2*i],d[2+2*i]] for i in range(n))\nout=[iv[0]]\nfor s,e in iv[1:]:\n    if s<=out[-1][1]: out[-1][1]=max(out[-1][1],e)\n    else: out.append([s,e])\nprint('\\n'.join(f'{s} {e}' for s,e in out))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "d11294d35fd380c43aaa6feb",
+      "slug": "meeting-rooms-minimum",
+      "title": "Meeting Rooms II (Minimum Rooms)",
+      "pattern": "Heaps & Intervals",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n meeting intervals [start, end), print the minimum number of conference rooms required simultaneously. Input: line 1 has n; next n lines have start and end.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3\n0 30\n5 10\n15 20\nOutput:\n2"
+      ],
+      "hints": [
+        "Sort meetings by start time and track active end times in a min-heap.",
+        "If heap[0] <= start, reuse that room by popping."
+      ],
+      "starter_code": "import sys, heapq\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nmeetings = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+      "starter_templates": {
+        "python": "import sys, heapq\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nmeetings = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3\n0 30\n5 10\n15 20",
+          "expected_output": "2"
+        },
+        {
+          "input": "2\n7 10\n2 4",
+          "expected_output": "1"
+        },
+        {
+          "input": "3\n1 10\n2 10\n3 10",
+          "expected_output": "3"
+        }
+      ],
+      "reference_solution": "import sys,heapq\nd=list(map(int,sys.stdin.read().split()))\nn=d[0];m=sorted([d[1+2*i],d[2+2*i]] for i in range(n))\nh=[]\nfor s,e in m:\n    if h and h[0]<=s: heapq.heappop(h)\n    heapq.heappush(h,e)\nprint(len(h))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "aa6caaee37106da9be1e8f4c",
+      "slug": "task-scheduler-cooldown",
+      "title": "Task Scheduler Minimum Intervals",
+      "pattern": "Heaps & Intervals",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Uber"
+      ],
+      "topic_slug": "python-foundations-comprehensions-and-sorting",
+      "description": "Given n uppercase task IDs and cooldown k between identical tasks, print the minimum CPU intervals required. Input: line 1 has n and k; line 2 has n space-separated task letters.",
+      "constraints": [
+        "1 <= n <= 10^4",
+        "0 <= k <= 100"
+      ],
+      "examples": [
+        "Input:\n6 2\nA A A B B B\nOutput:\n8"
+      ],
+      "hints": [
+        "The most frequent task dictates the frame count: (max_freq - 1) * (k + 1) + count_of_max_freq.",
+        "Answer is max(len(tasks), formula)."
+      ],
+      "starter_code": "import sys\ntokens = sys.stdin.read().split()\nn, k = int(tokens[0]), int(tokens[1])\ntasks = tokens[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ntokens = sys.stdin.read().split()\nn, k = int(tokens[0]), int(tokens[1])\ntasks = tokens[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "6 2\nA A A B B B",
+          "expected_output": "8"
+        },
+        {
+          "input": "6 0\nA A A B B B",
+          "expected_output": "6"
+        },
+        {
+          "input": "12 2\nA A A A A A B C D E F G",
+          "expected_output": "16"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import Counter\nt=sys.stdin.read().split()\nn,k=int(t[0]),int(t[1]);c=Counter(t[2:2+n])\nmf=max(c.values());mc=sum(1 for v in c.values() if v==mf)\nprint(max(n,(mf-1)*(k+1)+mc))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "eeec9f802ed6ef8d11bde93c",
+      "slug": "number-of-islands",
+      "title": "Number of Islands",
+      "pattern": "Graphs & Grids",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Google"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given an R x C grid of '1' (land) and '0' (water), print the number of 4-directionally connected islands. Input: line 1 has R and C; next R lines have C characters.",
+      "constraints": [
+        "1 <= R, C <= 300"
+      ],
+      "examples": [
+        "Input:\n4 5\n11110\n11010\n11000\n00000\nOutput:\n1"
+      ],
+      "hints": [
+        "Scan every cell; when you see '1', increment island count and flood-fill/DFS/BFS all connected '1's to '0'."
+      ],
+      "starter_code": "import sys\nlines = sys.stdin.read().splitlines()\nR, C = map(int, lines[0].split())\ngrid = [list(lines[i+1].strip()) for i in range(R)]\n",
+      "starter_templates": {
+        "python": "import sys\nlines = sys.stdin.read().splitlines()\nR, C = map(int, lines[0].split())\ngrid = [list(lines[i+1].strip()) for i in range(R)]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4 5\n11110\n11010\n11000\n00000",
+          "expected_output": "1"
+        },
+        {
+          "input": "4 5\n11000\n11000\n00100\n00011",
+          "expected_output": "3"
+        },
+        {
+          "input": "2 2\n00\n00",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nlines=sys.stdin.read().splitlines()\nR,C=map(int,lines[0].split());g=[list(lines[i+1].strip()) for i in range(R)];cnt=0\nfor r in range(R):\n    for c in range(C):\n        if g[r][c]=='1':\n            cnt+=1; g[r][c]='0'; q=deque([(r,c)])\n            while q:\n                x,y=q.popleft()\n                for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):\n                    nx,ny=x+dx,y+dy\n                    if 0<=nx<R and 0<=ny<C and g[nx][ny]=='1': g[nx][ny]='0'; q.append((nx,ny))\nprint(cnt)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "c3d2e23fe3e280fa9c0a25c8",
+      "slug": "bfs-shortest-path-unweighted",
+      "title": "BFS Shortest Path in Unweighted Graph",
+      "pattern": "Graphs & Grids",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Flipkart",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given an undirected graph with V vertices (0..V-1), E edges, source s, and target t, print the shortest edge distance from s to t (or -1). Input: line 1 has V E s t; next E lines have u v.",
+      "constraints": [
+        "1 <= V <= 10^4"
+      ],
+      "examples": [
+        "Input:\n5 5 0 4\n0 1\n0 2\n1 3\n2 3\n3 4\nOutput:\n3"
+      ],
+      "hints": [
+        "Use BFS starting at s with dist[s] = 0.",
+        "Mark vertices visited when enqueueing, not when popping."
+      ],
+      "starter_code": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nV, E, s, t = data[0], data[1], data[2], data[3]\n",
+      "starter_templates": {
+        "python": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nV, E, s, t = data[0], data[1], data[2], data[3]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5 5 0 4\n0 1\n0 2\n1 3\n2 3\n3 4",
+          "expected_output": "3"
+        },
+        {
+          "input": "4 2 0 3\n0 1\n1 2",
+          "expected_output": "-1"
+        },
+        {
+          "input": "3 2 1 1\n0 1\n1 2",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nd=list(map(int,sys.stdin.read().split()))\nV,E,s,t=d[0],d[1],d[2],d[3];adj=[[] for _ in range(V)]\nfor i in range(E):\n    u,v=d[4+2*i],d[5+2*i]; adj[u].append(v); adj[v].append(u)\ndist=[-1]*V; dist[s]=0; q=deque([s])\nwhile q:\n    u=q.popleft()\n    for v in adj[u]:\n        if dist[v]==-1: dist[v]=dist[u]+1; q.append(v)\nprint(dist[t])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "836a50cef8415d18aea59914",
+      "slug": "course-schedule-cycle",
+      "title": "Course Schedule (Can Finish All)",
+      "pattern": "Graphs & Grids",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given n courses (0..n-1) and m prerequisite pairs [a, b] meaning b must be taken before a, print true if all courses can be finished (no cycle), else false. Input: line 1 has n m; next m lines have a b.",
+      "constraints": [
+        "1 <= n <= 2000"
+      ],
+      "examples": [
+        "Input:\n2 2\n1 0\n0 1\nOutput:\nfalse"
+      ],
+      "hints": [
+        "Build in-degree counts and adjacency list.",
+        "Run Kahn's BFS topological sort; check if visited count == n."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, m = data[0], data[1]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, m = data[0], data[1]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2 1\n1 0",
+          "expected_output": "true"
+        },
+        {
+          "input": "2 2\n1 0\n0 1",
+          "expected_output": "false"
+        },
+        {
+          "input": "4 3\n1 0\n2 1\n3 2",
+          "expected_output": "true"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nd=list(map(int,sys.stdin.read().split()))\nn,m=d[0],d[1];adj=[[] for _ in range(n)];ind=[0]*n\nfor i in range(m):\n    a,b=d[2+2*i],d[3+2*i]; adj[b].append(a); ind[a]+=1\nq=deque([i for i in range(n) if ind[i]==0]);vis=0\nwhile q:\n    u=q.popleft(); vis+=1\n    for v in adj[u]:\n        ind[v]-=1\n        if ind[v]==0: q.append(v)\nprint('true' if vis==n else 'false')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "f64bd5fd770cdd0f88d862ac",
+      "slug": "flood-fill-grid",
+      "title": "Flood Fill Image Grid",
+      "pattern": "Graphs & Grids",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "Given an R x C integer color grid, start cell (sr, sc), and new_color, recolor the connected component matching the original color and print the updated grid. Input: line 1 has R C sr sc new_color; next R lines have C integers.",
+      "constraints": [
+        "1 <= R, C <= 50"
+      ],
+      "examples": [
+        "Input:\n3 3 1 1 2\n1 1 1\n1 1 0\n1 0 1\nOutput:\n2 2 2\n2 2 0\n2 0 1"
+      ],
+      "hints": [
+        "If original_color == new_color, return immediately to avoid infinite loops.",
+        "Flood-fill 4-directionally using DFS or BFS."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nR, C, sr, sc, nc = data[:5]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nR, C, sr, sc, nc = data[:5]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 3 1 1 2\n1 1 1\n1 1 0\n1 0 1",
+          "expected_output": "2 2 2\n2 2 0\n2 0 1"
+        },
+        {
+          "input": "2 3 0 0 0\n0 0 0\n0 0 0",
+          "expected_output": "0 0 0\n0 0 0"
+        },
+        {
+          "input": "2 2 0 1 9\n1 3\n3 3",
+          "expected_output": "1 9\n9 9"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nd=list(map(int,sys.stdin.read().split()))\nR,C,sr,sc,nc=d[:5];g=[d[5+r*C:5+(r+1)*C] for r in range(R)]\norig=g[sr][sc]\nif orig!=nc:\n    g[sr][sc]=nc; q=deque([(sr,sc)])\n    while q:\n        x,y=q.popleft()\n        for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):\n            nx,ny=x+dx,y+dy\n            if 0<=nx<R and 0<=ny<C and g[nx][ny]==orig: g[nx][ny]=nc; q.append((nx,ny))\nprint('\\n'.join(' '.join(map(str,row)) for row in g))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "2ae988934ec222560e0e818e",
+      "slug": "rotten-oranges-bfs",
+      "title": "Rotten Oranges Minimum Minutes",
+      "pattern": "Graphs & Grids",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Flipkart",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-classes-and-state",
+      "description": "In an R x C grid (0=empty, 1=fresh, 2=rotten), every minute rotten oranges rot adjacent fresh oranges. Print minimum minutes until none remain fresh, or -1 if impossible. Input: line 1 has R C; next R lines have C ints.",
+      "constraints": [
+        "1 <= R, C <= 100"
+      ],
+      "examples": [
+        "Input:\n3 3\n2 1 1\n1 1 0\n0 1 1\nOutput:\n4"
+      ],
+      "hints": [
+        "Enqueue ALL initial rotten oranges simultaneously (multi-source BFS).",
+        "Count fresh oranges; decrement whenever a fresh orange becomes rotten."
+      ],
+      "starter_code": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nR, C = data[0], data[1]\n",
+      "starter_templates": {
+        "python": "import sys\nfrom collections import deque\ndata = list(map(int, sys.stdin.read().split()))\nR, C = data[0], data[1]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 3\n2 1 1\n1 1 0\n0 1 1",
+          "expected_output": "4"
+        },
+        {
+          "input": "3 3\n2 1 1\n0 1 1\n1 0 1",
+          "expected_output": "-1"
+        },
+        {
+          "input": "1 2\n0 2",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nfrom collections import deque\nd=list(map(int,sys.stdin.read().split()))\nR,C=d[0],d[1];g=[d[2+r*C:2+(r+1)*C] for r in range(R)]\nq=deque();fresh=0\nfor r in range(R):\n    for c in range(C):\n        if g[r][c]==2: q.append((r,c))\n        elif g[r][c]==1: fresh+=1\nmins=0\nwhile q and fresh>0:\n    mins+=1\n    for _ in range(len(q)):\n        x,y=q.popleft()\n        for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):\n            nx,ny=x+dx,y+dy\n            if 0<=nx<R and 0<=ny<C and g[nx][ny]==1: g[nx][ny]=2; fresh-=1; q.append((nx,ny))\nprint(-1 if fresh>0 else mins)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "f6652456a4b1c498b0e3df6b",
+      "slug": "climbing-stairs-ways",
+      "title": "Climbing Stairs",
+      "pattern": "Dynamic Programming",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Amazon"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n stairs and taking 1 or 2 steps at a time, print the number of distinct ways to reach the top.",
+      "constraints": [
+        "1 <= n <= 45"
+      ],
+      "examples": [
+        "Input:\n3\nOutput:\n3"
+      ],
+      "hints": [
+        "ways(n) = ways(n-1) + ways(n-2) with ways(1)=1, ways(2)=2."
+      ],
+      "starter_code": "import sys\nn = int(sys.stdin.read().strip())\n",
+      "starter_templates": {
+        "python": "import sys\nn = int(sys.stdin.read().strip())\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "1",
+          "expected_output": "1"
+        },
+        {
+          "input": "3",
+          "expected_output": "3"
+        },
+        {
+          "input": "5",
+          "expected_output": "8"
+        },
+        {
+          "input": "10",
+          "expected_output": "89"
+        }
+      ],
+      "reference_solution": "import sys\nn=int(sys.stdin.read().strip())\na,b=1,1\nfor _ in range(n-1): a,b=b,a+b\nprint(b)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "3600d29a988951d70e1f6ced",
+      "slug": "house-robber-dp",
+      "title": "House Robber Maximum Loot",
+      "pattern": "Dynamic Programming",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n non-negative house values in a row where adjacent houses cannot both be robbed, print the maximum total loot. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n4\n1 2 3 1\nOutput:\n4"
+      ],
+      "hints": [
+        "At each house i: dp[i] = max(dp[i-1], dp[i-2] + val[i]).",
+        "Keep only two rolling variables prev2, prev1."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 2 3 1",
+          "expected_output": "4"
+        },
+        {
+          "input": "5\n2 7 9 3 1",
+          "expected_output": "12"
+        },
+        {
+          "input": "1\n50",
+          "expected_output": "50"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\np1=p2=0\nfor x in d[1:1+d[0]]: p1,p2=max(p1,p2+x),p1\nprint(p1)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "eec89e26d18a9c1089b2f49c",
+      "slug": "coin-change-min-coins",
+      "title": "Coin Change Minimum Coins",
+      "pattern": "Dynamic Programming",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n coin denominations and target amount, print the fewest coins needed to make amount (or -1 if impossible). Input: line 1 has n and amount; line 2 has n coin values.",
+      "constraints": [
+        "1 <= n <= 20",
+        "0 <= amount <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3 11\n1 2 5\nOutput:\n3"
+      ],
+      "hints": [
+        "Bottom-up DP array dp[0..amount] initialized to INF with dp[0]=0.",
+        "For each a in 1..amount, dp[a] = min(dp[a], 1 + dp[a - coin])."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, amount = data[0], data[1]\ncoins = data[2:2+n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, amount = data[0], data[1]\ncoins = data[2:2+n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 11\n1 2 5",
+          "expected_output": "3"
+        },
+        {
+          "input": "1 3\n2",
+          "expected_output": "-1"
+        },
+        {
+          "input": "1 0\n1",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,amt=d[0],d[1];coins=d[2:2+n]\ndp=[amt+1]*(amt+1);dp[0]=0\nfor c in coins:\n    for a in range(c,amt+1): dp[a]=min(dp[a],dp[a-c]+1)\nprint(-1 if dp[amt]>amt else dp[amt])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "065c9ab5867882d77c7453d6",
+      "slug": "longest-increasing-subsequence",
+      "title": "Longest Increasing Subsequence",
+      "pattern": "Dynamic Programming",
+      "difficulty": "medium",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n integers, print the length of the longest strictly increasing subsequence. Input: line 1 has n; line 2 has n integers.",
+      "constraints": [
+        "1 <= n <= 2500"
+      ],
+      "examples": [
+        "Input:\n8\n10 9 2 5 3 7 101 18\nOutput:\n4"
+      ],
+      "hints": [
+        "Either O(n^2) DP or O(n log n) patience sorting with bisect_left on tails."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "8\n10 9 2 5 3 7 101 18",
+          "expected_output": "4"
+        },
+        {
+          "input": "6\n0 1 0 3 2 3",
+          "expected_output": "4"
+        },
+        {
+          "input": "7\n7 7 7 7 7 7 7",
+          "expected_output": "1"
+        }
+      ],
+      "reference_solution": "import sys,bisect\nd=list(map(int,sys.stdin.read().split()))\ntails=[]\nfor x in d[1:1+d[0]]:\n    i=bisect.bisect_left(tails,x)\n    if i==len(tails): tails.append(x)\n    else: tails[i]=x\nprint(len(tails))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "0f24b771bf9a94065cb23e10",
+      "slug": "zero-one-knapsack",
+      "title": "0/1 Knapsack Maximum Value",
+      "pattern": "Dynamic Programming",
+      "difficulty": "medium",
+      "companies": [
+        "Flipkart",
+        "Amazon",
+        "Goldman Sachs"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n items with weight w[i] and value v[i], and capacity W, print the maximum total value fitting in W. Input: line 1 has n and W; line 2 has n weights; line 3 has n values.",
+      "constraints": [
+        "1 <= n <= 100",
+        "1 <= W <= 10^4"
+      ],
+      "examples": [
+        "Input:\n3 4\n4 5 1\n1 2 3\nOutput:\n3"
+      ],
+      "hints": [
+        "Iterate capacity backwards from W down to w[i] in a 1D dp array."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, W = data[0], data[1]\nweights = data[2:2+n]\nvalues = data[2+n:2+2*n]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, W = data[0], data[1]\nweights = data[2:2+n]\nvalues = data[2+n:2+2*n]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "3 4\n4 5 1\n1 2 3",
+          "expected_output": "3"
+        },
+        {
+          "input": "3 50\n10 20 30\n60 100 120",
+          "expected_output": "220"
+        },
+        {
+          "input": "2 3\n4 5\n10 20",
+          "expected_output": "0"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,W=d[0],d[1];w=d[2:2+n];v=d[2+n:2+2*n]\ndp=[0]*(W+1)\nfor wi,vi in zip(w,v):\n    for c in range(W,wi-1,-1): dp[c]=max(dp[c],dp[c-wi]+vi)\nprint(dp[W])\n",
+      "track": "dsa"
+    },
+    {
+      "id": "43eaa48d40cad88ca887db71",
+      "slug": "jump-game-reachability",
+      "title": "Jump Game Reachability",
+      "pattern": "Greedy & Backtracking",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Google"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n jump lengths starting at index 0, print true if you can reach the last index (n-1), else false. Input: line 1 has n; line 2 has n non-negative integers.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n5\n2 3 1 1 4\nOutput:\ntrue"
+      ],
+      "hints": [
+        "Track max_reach greedily as you scan left to right.",
+        "If i > max_reach, return false immediately."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = data[1:1+data[0]]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "5\n2 3 1 1 4",
+          "expected_output": "true"
+        },
+        {
+          "input": "5\n3 2 1 0 4",
+          "expected_output": "false"
+        },
+        {
+          "input": "1\n0",
+          "expected_output": "true"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]];far=0\nfor i,x in enumerate(a):\n    if i>far: print('false'); raise SystemExit\n    far=max(far,i+x)\nprint('true')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "df1868d1988df30617b1ee70",
+      "slug": "activity-selection-max",
+      "title": "Maximum Non-Overlapping Intervals",
+      "pattern": "Greedy & Backtracking",
+      "difficulty": "easy",
+      "companies": [
+        "TCS",
+        "Infosys",
+        "Zoho"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n intervals [start, end), print the maximum number of non-overlapping intervals that can be scheduled. Input: line 1 has n; next n lines have start and end.",
+      "constraints": [
+        "1 <= n <= 10^4"
+      ],
+      "examples": [
+        "Input:\n4\n1 2\n2 3\n3 4\n1 3\nOutput:\n3"
+      ],
+      "hints": [
+        "Sort intervals by end time ascending.",
+        "Always pick the next interval whose start >= last_end."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nintervals = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\nintervals = [[data[1+2*i], data[2+2*i]] for i in range(n)]\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4\n1 2\n2 3\n3 4\n1 3",
+          "expected_output": "3"
+        },
+        {
+          "input": "3\n1 2\n1 2\n1 2",
+          "expected_output": "1"
+        },
+        {
+          "input": "3\n1 5\n2 3\n3 4",
+          "expected_output": "2"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn=d[0];iv=sorted(([d[1+2*i],d[2+2*i]] for i in range(n)),key=lambda x:x[1])\nend=-10**18;cnt=0\nfor s,e in iv:\n    if s>=end: cnt+=1; end=e\nprint(cnt)\n",
+      "track": "dsa"
+    },
+    {
+      "id": "a56cc5f919903272a777764d",
+      "slug": "subsets-power-set",
+      "title": "Subsets (Power Set)",
+      "pattern": "Greedy & Backtracking",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Google",
+        "Adobe"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n distinct sorted integers, print all 2^n subsets lexicographically (each subset space-separated, EMPTY for the empty subset). Input: line 1 has n; line 2 has n distinct integers.",
+      "constraints": [
+        "1 <= n <= 10"
+      ],
+      "examples": [
+        "Input:\n2\n1 2\nOutput:\nEMPTY\n1\n1 2\n2"
+      ],
+      "hints": [
+        "Use backtracking choosing whether to include each index, then sort subsets lexicographically."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = sorted(data[1:1+data[0]])\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nnums = sorted(data[1:1+data[0]])\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "2\n1 2",
+          "expected_output": "EMPTY\n1\n1 2\n2"
+        },
+        {
+          "input": "1\n0",
+          "expected_output": "EMPTY\n0"
+        },
+        {
+          "input": "3\n1 2 3",
+          "expected_output": "EMPTY\n1\n1 2\n1 2 3\n1 3\n2\n2 3\n3"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\na=sorted(d[1:1+d[0]]);res=[]\ndef bt(i,cur):\n    res.append(tuple(cur))\n    for j in range(i,len(a)): cur.append(a[j]); bt(j+1,cur); cur.pop()\nbt(0,[]);res.sort()\nprint('\\n'.join(' '.join(map(str,r)) if r else 'EMPTY' for r in res))\n",
+      "track": "dsa"
+    },
+    {
+      "id": "91374a640fdf9030e47c5d51",
+      "slug": "combination-sum-target",
+      "title": "Combination Sum",
+      "pattern": "Greedy & Backtracking",
+      "difficulty": "medium",
+      "companies": [
+        "Amazon",
+        "Microsoft",
+        "Flipkart"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given n distinct positive integers and target, print all unique combinations summing to target (numbers reusable), each sorted ascending on its own line in lexicographic order (or NONE). Input: line 1 has n target; line 2 has n ints.",
+      "constraints": [
+        "1 <= n <= 20",
+        "1 <= target <= 40"
+      ],
+      "examples": [
+        "Input:\n4 7\n2 3 6 7\nOutput:\n2 2 3\n7"
+      ],
+      "hints": [
+        "Sort candidates first.",
+        "In DFS(start_idx, remaining), allow reusing start_idx and prune when candidate > remaining."
+      ],
+      "starter_code": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\ncandidates = sorted(data[2:2+n])\n",
+      "starter_templates": {
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn, target = data[0], data[1]\ncandidates = sorted(data[2:2+n])\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "4 7\n2 3 6 7",
+          "expected_output": "2 2 3\n7"
+        },
+        {
+          "input": "3 8\n2 3 5",
+          "expected_output": "2 2 2 2\n2 3 3\n3 5"
+        },
+        {
+          "input": "1 1\n2",
+          "expected_output": "NONE"
+        }
+      ],
+      "reference_solution": "import sys\nd=list(map(int,sys.stdin.read().split()))\nn,t=d[0],d[1];c=sorted(d[2:2+n]);res=[]\ndef bt(i,rem,cur):\n    if rem==0: res.append(' '.join(map(str,cur))); return\n    for j in range(i,len(c)):\n        if c[j]>rem: break\n        cur.append(c[j]); bt(j,rem-c[j],cur); cur.pop()\nbt(0,t,[])\nprint('\\n'.join(res) if res else 'NONE')\n",
+      "track": "dsa"
+    },
+    {
+      "id": "98275f6d07f0c39aa77ce3ce",
+      "slug": "n-queens-count",
+      "title": "N-Queens Total Solutions",
+      "pattern": "Greedy & Backtracking",
+      "difficulty": "hard",
+      "companies": [
+        "Google",
+        "Amazon",
+        "Microsoft"
+      ],
+      "topic_slug": "python-foundations-functions-and-contracts",
+      "description": "Given integer n, print the total number of distinct ways to place n non-attacking queens on an n x n chessboard.",
+      "constraints": [
+        "1 <= n <= 9"
+      ],
+      "examples": [
+        "Input:\n4\nOutput:\n2"
+      ],
+      "hints": [
+        "Track occupied columns, (r - c) main diagonals, and (r + c) anti-diagonals using sets."
+      ],
+      "starter_code": "import sys\nn = int(sys.stdin.read().strip())\n",
+      "starter_templates": {
+        "python": "import sys\nn = int(sys.stdin.read().strip())\n",
+        "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Print result to stdout\n",
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Read from cin and print to cout\n    return 0;\n}\n",
+        "c": "#include <stdio.h>\n\nint main(void) {\n    // Read from stdin and printf result\n    return 0;\n}\n",
+        "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print result\n    }\n}\n"
+      },
+      "language": "python",
+      "test_cases": [
+        {
+          "input": "1",
+          "expected_output": "1"
+        },
+        {
+          "input": "4",
+          "expected_output": "2"
+        },
+        {
+          "input": "5",
+          "expected_output": "10"
+        },
+        {
+          "input": "8",
+          "expected_output": "92"
+        }
+      ],
+      "reference_solution": "import sys\nn=int(sys.stdin.read().strip())\ncols=set();d1=set();d2=set()\ndef bt(r):\n    if r==n: return 1\n    ans=0\n    for c in range(n):\n        if c in cols or (r-c) in d1 or (r+c) in d2: continue\n        cols.add(c);d1.add(r-c);d2.add(r+c)\n        ans+=bt(r+1)\n        cols.remove(c);d1.remove(r-c);d2.remove(r+c)\n    return ans\nprint(bt(0))\n",
+      "track": "dsa"
+    }
+  ]
+}

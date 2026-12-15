@@ -16,7 +16,14 @@ class Grade(BaseModel):
 
 class ProviderTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.patches = [patch.object(settings, "GROQ_API_KEY", "test-key"), patch.object(settings, "GROQ_MAX_RETRIES", 1)]
+        self.patches = [
+            patch.object(settings, "GROQ_API_KEY", "test-key"),
+            patch.object(settings, "GROQ_MAX_RETRIES", 1),
+            patch.object(settings, "OPENROUTER_API_KEY", ""),
+            patch.object(settings, "CEREBRAS_API_KEY", ""),
+            patch.object(settings, "MISTRAL_API_KEY", ""),
+            patch.object(settings, "GEMINI_API_KEY", ""),
+        ]
         for replacement in self.patches:
             replacement.start()
             self.addCleanup(replacement.stop)

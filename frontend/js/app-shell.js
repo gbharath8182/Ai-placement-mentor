@@ -1,7 +1,7 @@
 (function () {
     const groups = [
         ['Workspace', [['Dashboard', '/dashboard'], ['AI Mentor', '/mentor'], ['Learning paths', '/roadmap'], ['Analytics', '/analytics']]],
-        ['Study', [['Curriculum', '/learn'], ['Code workspace', '/playground'], ['Reference library', '/cheatsheets'], ['Aptitude practice', '/aptitude']]],
+        ['Study', [['Curriculum', '/learn'], ['DSA Track', '/dsa'], ['CS Fundamentals', '/fundamentals'], ['Code workspace', '/playground'], ['Reference library', '/cheatsheets'], ['Aptitude practice', '/aptitude']]],
         ['Career', [['Mock interviews', '/mock-interview'], ['Resume studio', '/resume']]],
     ];
     const path = window.location.pathname;
@@ -85,10 +85,14 @@
         theme.type = 'button';
         footer.append(profile, theme);
         if (user) {
+            const reportBtn = element('button', 'workspace-signout', 'Report a problem');
+            reportBtn.type = 'button';
+            reportBtn.id = 'workspace-report-btn';
+            reportBtn.addEventListener('click', () => window.workspaceReportProblem?.());
             const logout = element('button', 'workspace-signout', 'Sign out');
             logout.type = 'button';
             logout.addEventListener('click', () => logoutUser());
-            footer.appendChild(logout);
+            footer.append(reportBtn, logout);
         } else {
             const login = element('a', 'workspace-signout', 'Sign in');
             login.href = '/login';
@@ -233,6 +237,92 @@
         });
     };
 
+    window.workspaceReportProblem = function () {
+        if (typeof HTMLDialogElement === 'undefined' || typeof document.createElement('dialog').showModal !== 'function') {
+            return;
+        }
+        const returnFocus = document.activeElement;
+        const dialog = element('dialog', 'workspace-command workspace-confirm-dialog');
+        dialog.setAttribute('aria-labelledby', 'workspace-report-title');
+        const heading = element('h2', '', 'Report a problem');
+        heading.id = 'workspace-report-title';
+        const intro = element('p', 'muted-text', 'Describe a bug, wrong answer key, or layout glitch. No private analytics or passwords are attached.');
+
+        const catSelect = element('select', 'form-select');
+        catSelect.setAttribute('aria-label', 'Issue category');
+        [['bug', 'Bug or error'], ['content', 'Wrong answer / content'], ['ui', 'Mobile / layout issue'], ['feature', 'Feature suggestion']].forEach(([val, lbl]) => {
+            const opt = element('option', '', lbl);
+            opt.value = val;
+            catSelect.appendChild(opt);
+        });
+
+        const msgBox = element('textarea', 'form-input');
+        msgBox.rows = 4;
+        msgBox.maxLength = 1500;
+        msgBox.placeholder = 'What happened and what did you expect to happen?';
+        msgBox.style.width = '100%';
+        msgBox.style.marginTop = '10px';
+
+        const status = element('p', 'muted-text', '');
+        status.style.fontSize = '0.84rem';
+        status.style.marginTop = '8px';
+
+        const actions = element('div', 'workspace-confirm-actions');
+        const cancelBtn = element('button', 'btn-secondary', 'Close');
+        cancelBtn.type = 'button';
+        const submitBtn = element('button', 'btn-primary', 'Send report');
+        submitBtn.type = 'button';
+
+        function closeDialog() {
+            if (dialog.open) dialog.close();
+            dialog.remove();
+            if (returnFocus?.isConnected) returnFocus.focus();
+        }
+        cancelBtn.addEventListener('click', closeDialog);
+        dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeDialog(); });
+        submitBtn.addEventListener('click', async () => {
+            const msg = msgBox.value.trim();
+            if (msg.length < 5) {
+                status.textContent = 'Please add at least 5 characters so we can reproduce the issue.';
+                return;
+            }
+            submitBtn.disabled = true;
+            status.textContent = 'Sending...';
+            try {
+                const res = await authFetch('/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category: catSelect.value, page: window.location.pathname || '/', message: msg }),
+                });
+                if (!res.ok) throw new Error('Could not send report right now.');
+                status.textContent = 'Thank you — report logged for review.';
+                msgBox.value = '';
+                submitBtn.hidden = true;
+            } catch (err) {
+                status.textContent = err.message || 'Could not send report.';
+                submitBtn.disabled = false;
+            }
+        });
+
+        actions.append(cancelBtn, submitBtn);
+        dialog.append(heading, intro, catSelect, msgBox, status, actions);
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        msgBox.focus();
+    };
+
     if (document.body.classList.contains('auth-container')) authLayout();
     else workspace();
+
+    if (document.head && !document.querySelector('link[rel="manifest"]')) {
+        const manifest = document.createElement('link');
+        manifest.rel = 'manifest';
+        manifest.href = '/manifest.webmanifest';
+        document.head.appendChild(manifest);
+    }
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(() => null);
+        });
+    }
 })();

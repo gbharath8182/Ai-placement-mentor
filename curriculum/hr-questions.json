@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "categories": [
+    "Ownership & Execution",
+    "Conflict & Feedback",
+    "Debugging & Failure",
+    "Ambiguity & Trade-offs",
+    "Collaboration & Mentoring"
+  ],
+  "questions": [
+    {
+      "id": "hr-hardest-bug-root-cause",
+      "category": "Debugging & Failure",
+      "question": "Tell me about the hardest production or project bug you tracked down. How did you isolate the root cause instead of patching symptoms?",
+      "what_interviewers_look_for": [
+        "Methodical reproduction and hypothesis testing rather than random edits",
+        "Clear explanation of how logs, isolated unit tests, or binary search narrowed the failing boundary",
+        "Follow-through fix plus regression test so it could not recur"
+      ],
+      "star_prompts": {
+        "situation": "What system failed, what broke for users, and what made it non-obvious?",
+        "task": "What did you need to restore and prove before shipping a fix?",
+        "action": "Walk through two hypotheses you ruled out and the exact evidence that exposed the root cause.",
+        "result": "What changed after the fix (latency, error rate, test coverage added)?"
+      },
+      "common_pitfalls": [
+        "Saying 'we just restarted the server' or skipping the diagnostic steps",
+        "Blaming teammates or third-party libraries instead of showing ownership"
+      ]
+    },
+    {
+      "id": "hr-technical-tradeoff",
+      "category": "Ambiguity & Trade-offs",
+      "question": "Describe a technical trade-off you consciously made in a project (e.g., simplicity vs scale, client fallback vs server cost). What did you give up?",
+      "what_interviewers_look_for": [
+        "Explicit articulation of constraints (cost, deadline, free tier, latency)",
+        "Honest downside of the chosen path—every real decision trades something",
+        "Clear condition under which you would revisit the choice later"
+      ],
+      "star_prompts": {
+        "situation": "What were you building and what constraint forced a choice?",
+        "task": "What two concrete architectures did you compare?",
+        "action": "Why did you choose your option and how did you mitigate its downside?",
+        "result": "How did it hold up under real usage or testing?"
+      },
+      "common_pitfalls": [
+        "Claiming your chosen option had zero downsides",
+        "Listing buzzwords without linking them to project constraints"
+      ]
+    },
+    {
+      "id": "hr-disagreed-with-teammate",
+      "category": "Conflict & Feedback",
+      "question": "Tell me about a time you disagreed with a teammate or reviewer on an engineering decision. How did you resolve it?",
+      "what_interviewers_look_for": [
+        "Debating ideas with evidence and benchmarks instead of ego",
+        "Genuine willingness to change your mind if data favors their approach",
+        "Maintaining team trust and commitment once decided"
+      ],
+      "star_prompts": {
+        "situation": "What design or implementation choice split opinions?",
+        "task": "What risk did each side care about?",
+        "action": "How did you prototype, measure, or narrow criteria to decide objectively?",
+        "result": "What shipped and how did the working relationship turn out?"
+      },
+      "common_pitfalls": [
+        "Framing the story as 'they were wrong and I proved them right'",
+        "Saying 'I never disagree with anyone' (signals passivity)"
+      ]
+    },
+    {
+      "id": "hr-mistake-or-missed-deadline",
+      "category": "Debugging & Failure",
+      "question": "Tell me about a time you broke something or missed an expectation. What did you tell stakeholders and what changed afterward?",
+      "what_interviewers_look_for": [
+        "Immediate transparency without hiding or softening blame",
+        "Concrete recovery plan delivered alongside the bad news",
+        "Systemic guardrail added afterward (checklist, validation script, CI test)"
+      ],
+      "star_prompts": {
+        "situation": "What broke or slipped, and who depended on it?",
+        "task": "How did you stabilize the situation quickly?",
+        "action": "What did you communicate, and what process/automation prevented a repeat?",
+        "result": "Outcome after fixing plus whether the guardrail caught similar issues later"
+      },
+      "common_pitfalls": [
+        "Turning a disguised strength ('I work too hard') into a fake failure",
+        "Stopping at 'I learned to be more careful' without a concrete mechanism"
+      ]
+    },
+    {
+      "id": "hr-ambiguity-unclear-requirements",
+      "category": "Ambiguity & Trade-offs",
+      "question": "Describe a time requirements were vague or changed midway. How did you avoid building the wrong thing?",
+      "what_interviewers_look_for": [
+        "Breaking ambiguity into crisp assumptions and minimal reversible slices",
+        "Early user/mentor validation before polishing edge cases",
+        "Documenting scope boundaries explicitly"
+      ],
+      "star_prompts": {
+        "situation": "Where was the spec underspecified or shifting?",
+        "task": "What core outcome actually mattered for the user?",
+        "action": "How did you scope an initial vertical slice and ask targeted clarifying questions?",
+        "result": "Time saved or rework avoided once feedback arrived"
+      },
+      "common_pitfalls": [
+        "Waiting passively until someone writes a full specification",
+        "Building everything imaginable 'just in case'"
+      ]
+    },
+    {
+      "id": "hr-ownership-outside-scope",
+      "category": "Ownership & Execution",
+      "question": "Tell me about a problem you fixed that nobody specifically assigned to you.",
+      "what_interviewers_look_for": [
+        "Noticing silent friction (flaky tests, slow onboarding, missing docs, security gaps)",
+        "Pragmatic execution that unblocked teammates without derailing main deliverables"
+      ],
+      "star_prompts": {
+        "situation": "What recurring pain point did everyone work around?",
+        "task": "Why did it matter to team velocity or reliability?",
+        "action": "What small focused fix or script did you build and verify?",
+        "result": "Measurable improvement (setup time cut, bugs prevented, adoption)"
+      },
+      "common_pitfalls": [
+        "Rewriting a core module unannounced without aligning with the team"
+      ]
+    },
+    {
+      "id": "hr-critical-feedback-received",
+      "category": "Conflict & Feedback",
+      "question": "What is the sharpest constructive feedback you received on your code or communication, and what did you change?",
+      "what_interviewers_look_for": [
+        "Non-defensive listening and reflection",
+        "Observable behavior change on later PRs or demos"
+      ],
+      "star_prompts": {
+        "situation": "Context of code review, hackathon feedback, or mock interview critique",
+        "task": "What blind spot did the reviewer point out?",
+        "action": "Specific habit you changed in your workflow",
+        "result": "Concrete example where the new habit helped later"
+      },
+      "common_pitfalls": [
+        "Dismissing the reviewer's point as 'just nitpicking'"
+      ]
+    },
+    {
+      "id": "hr-tight-deadline-prioritization",
+      "category": "Ownership & Execution",
+      "question": "When facing a tight deadline with too many features on your list, how did you decide what to cut vs polish?",
+      "what_interviewers_look_for": [
+        "Separating critical path reliability/security from cosmetic extras",
+        "Communicating cuts proactively before demo/submission"
+      ],
+      "star_prompts": {
+        "situation": "Project deadline and competing features",
+        "task": "Minimum bar needed for a trustworthy end-to-end demo",
+        "action": "What you shipped first, what you deferred, and how you tested core flows",
+        "result": "Final delivery state with zero half-broken UI left exposed"
+      },
+      "common_pitfalls": [
+        "Shipping five half-finished flows with broken happy paths"
+      ]
+    },
+    {
+      "id": "hr-helped-teammate-unblock",
+      "category": "Collaboration & Mentoring",
+      "question": "Describe a time you helped a teammate debug something tricky or get up to speed on an unfamiliar part of the codebase.",
+      "what_interviewers_look_for": [
+        "Teaching mental models rather than just pasting code over chat",
+        "Leaving better READMEs, comments, or examples afterward"
+      ],
+      "star_prompts": {
+        "situation": "What blocker was slowing down your peer?",
+        "task": "How did you balance your own deadline with pairing?",
+        "action": "How did you walk through the architecture or write a minimal repro together?",
+        "result": "Teammate shipped independently afterward and improved team throughput"
+      },
+      "common_pitfalls": [
+        "Grabbing the keyboard and rewriting their PR yourself"
+      ]
+    },
+    {
+      "id": "hr-why-backend-or-role",
+      "category": "Ownership & Execution",
+      "question": "Why are you targeting this software engineering role, and which part of your own project best proves you can do the job?",
+      "what_interviewers_look_for": [
+        "Direct bridge between concrete engineering work you built and the role's day-to-day problems",
+        "Specific file/system example rather than vague passion statements"
+      ],
+      "star_prompts": {
+        "situation": "Core problem your project solves",
+        "task": "Technical piece you personally architected (auth rotation, server grading, AI guardrails, etc.)",
+        "action": "Specific edge cases and failure modes you designed for",
+        "result": "Evidence (tests, metrics, real user feedback) and why that motivates you"
+      },
+      "common_pitfalls": [
+        "Reciting generic statements like 'I want to learn and grow in a dynamic environment'"
+      ]
+    },
+    {
+      "id": "hr-explain-complex-to-nontechnical",
+      "category": "Collaboration & Mentoring",
+      "question": "Tell me about a time you explained a complex technical limitation to a non-technical stakeholder or user.",
+      "what_interviewers_look_for": [
+        "Translating internal mechanics into user impact, cost, and options",
+        "Offering an actionable path forward rather than just saying 'impossible'"
+      ],
+      "star_prompts": {
+        "situation": "Who needed clarity and what decision hung on it?",
+        "task": "What technical jargon had to stay out of the explanation?",
+        "action": "Analogy, visual, or tradeoff options you presented",
+        "result": "Decision reached clearly without confusion or resentment"
+      },
+      "common_pitfalls": [
+        "Drowning the listener in protocol acronyms to sound smart"
+      ]
+    },
+    {
+      "id": "hr-security-or-reliability-catch",
+      "category": "Ownership & Execution",
+      "question": "Tell me about a security, privacy, or data-integrity issue you caught before users hit it.",
+      "what_interviewers_look_for": [
+        "Thinking like an attacker or failure-mode tester during normal development",
+        "Fixing both the instance and adding automated checks"
+      ],
+      "star_prompts": {
+        "situation": "Feature under review (auth cookies, quiz endpoints, AI input, DB cleanup)",
+        "task": "What could leak or break under adversarial input?",
+        "action": "Specific validation, server-side stripping, or revocation you implemented",
+        "result": "Automated security/regression tests locking the boundary permanently"
+      },
+      "common_pitfalls": [
+        "Assuming trusted frontend JavaScript prevents API abuse"
+      ]
+    }
+  ]
+}

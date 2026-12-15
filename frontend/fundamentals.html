@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS Fundamentals &amp; HR Bank | AI Placement Mentor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/js/app-shell.js" defer></script>
+    <script>
+(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();
+</script>
+</head>
+<body>
+    <nav class="app-fallback-nav" aria-label="Primary">
+        <a href="/dashboard">AI Placement Mentor</a>
+        <a href="/learn">Curriculum</a>
+        <a href="/profile">Profile</a>
+    </nav>
+
+    <main class="aptitude-container" id="main-content">
+        <header class="dashboard-hero" style="margin-bottom: 24px;">
+            <p class="workspace-eyebrow">Study / Core CS &amp; Behavioral</p>
+            <h1 class="dashboard-title">CS fundamentals &amp; HR bank.</h1>
+            <p class="dashboard-subtitle">Server-graded core CS questions (OS, DBMS, Networks, OOP) alongside structured STAR behavioral prompts and saved personal talking points.</p>
+        </header>
+
+        <section class="aptitude-stats-strip" aria-label="Fundamentals progress">
+            <div class="aptitude-stat-item">
+                <strong id="fund-stat-answered">—</strong>
+                <span>CS checks attempted</span>
+            </div>
+            <div class="aptitude-stat-item">
+                <strong id="fund-stat-accuracy">—</strong>
+                <span>CS accuracy</span>
+            </div>
+            <div class="aptitude-stat-item">
+                <strong id="fund-stat-hr-practiced">—</strong>
+                <span>HR STAR drafts saved</span>
+            </div>
+        </section>
+
+        <div class="aptitude-controls glass-panel">
+            <div class="aptitude-mode-tabs" role="tablist" aria-label="Practice track">
+                <button type="button" class="btn-secondary aptitude-mode-tab active" id="fund-tab-cs">CS Fundamentals (OS / DBMS / CN / OOP)</button>
+                <button type="button" class="btn-secondary aptitude-mode-tab" id="fund-tab-hr">HR &amp; Behavioral Bank</button>
+            </div>
+            <div class="aptitude-filters">
+                <label for="fund-subject-filter" class="sr-only">Subject filter</label>
+                <select id="fund-subject-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 195px;">
+                    <option value="all">All CS Subjects</option>
+                    <option value="os">Operating Systems</option>
+                    <option value="dbms">DBMS</option>
+                    <option value="cn">Computer Networks</option>
+                    <option value="oop">OOP &amp; Design</option>
+                </select>
+                <label for="fund-hr-filter" class="sr-only">HR category filter</label>
+                <select id="fund-hr-filter" class="form-select" hidden style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 215px;">
+                    <option value="all">All HR Categories</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="fund-banner" class="ui-status-banner is-error" hidden role="alert" aria-live="polite"></div>
+
+        <section id="fund-notes-strip" class="curriculum-grid" style="margin-bottom: 20px;" aria-label="Subject quick takeaways"></section>
+
+        <section id="fund-content" aria-label="Questions workspace">
+            <div style="color: var(--text-muted); text-align: center; padding: 40px;">
+                Loading CS fundamentals &amp; HR questions...
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/activity.js"></script>
+    <script src="/static/js/theme.js"></script>
+    <script src="/static/js/fundamentals.js"></script>
+</body>
+</html>

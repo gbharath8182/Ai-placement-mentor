@@ -63,6 +63,11 @@ async def smoke(options):
             print(json.dumps({"check": "database_ping", "passed": ready}))
             passed = passed and ready
             if ready:
+                from scripts.db_maintenance import inspect_storage
+                storage = await inspect_storage(db_client.db)
+                print(json.dumps({"check": "database_storage", **storage}))
+                if storage.get("warning"):
+                    print(json.dumps({"check": "database_storage_warning", "message": "Approaching 512 MiB Atlas M0 limit"}))
                 for collection in ["domains", "topics", "users", "user_progress"]:
                     count = await db_client.db[collection].count_documents({})
                     print(json.dumps({"check": "collection_count", "collection": collection, "count": count}))

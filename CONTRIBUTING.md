@@ -13,7 +13,6 @@ Only contribute code and assets you have the right to submit. Identify third-par
 - `backend/`: FastAPI application, request models, authentication, and API routes.
 - `frontend/`: HTML pages, shared CSS, and vanilla JavaScript served by FastAPI.
 - `scripts/`: maintained operational tools; start with [the tool guide](scripts/README.md).
-- `scripts/legacy/`: historical scripts and reference artifacts, **not supported tools**.
 - `docs/architecture.md`: [current architecture and boundaries](docs/architecture.md).
 - `requirements.txt`, `runtime.txt`, and `README.md`: dependency pins, deployment Python version, and setup overview.
 
@@ -30,9 +29,7 @@ Never use production database credentials for local development. AI calls can us
 
 ## Data and operational safety
 
-**Do NOT run anything in `scripts/legacy/` against production.** Some scripts delete or replace curriculum, migrate user data, or overwrite application source immediately when executed or imported. Names such as `check`, `verify`, and `seed` are not safety guarantees. Read the [archive warning](scripts/legacy/README.md) before investigating historical behavior.
-
-The deprecated backend seed file is not a bootstrap procedure either. Ask a maintainer for the supported curriculum import workflow before populating a database. New maintained tools belong directly in `scripts/` and must document their target, read/write scope, dry-run behavior, explicit write approval, and failure handling. Never substitute archived scripts for a missing maintained tool.
+Ask a maintainer for the supported curriculum import workflow before populating a database. New maintained tools belong directly in `scripts/` and must document their target, read/write scope, dry-run behavior, explicit write approval, and failure handling. (Historical one-off migration scripts were removed from `main`; retrieve older revisions via Git history if needed.)
 
 Do not commit `.env` files, secret-bearing backups, credentials, database exports containing personal data, or test account tokens. Do not modify or delete another contributor's local environment or backups. Check that staged files contain no secrets, even when ignore rules are present.
 
@@ -52,3 +49,12 @@ Frontend smoke tests execute the actual auth, AI sidebar, and resume scripts in 
 - Use the maintained live smoke tool only after reviewing its documented operations and selecting an approved test target. A live smoke check is not automatically read-only; authentication, progress, activity, or AI requests can have side effects.
 - Document validation performed, what was not tested, and any external-service requirements. Never claim live checks passed when only source inspection was performed.
 - Include architecture or tooling documentation changes when public behavior, configuration, or operational workflows change. Review the diff before proposing a pull request; exclude unrelated work.
+
+## Contributing DSA problems
+
+Classmates and contributors can add placement DSA problems to `curriculum/dsa-track.json` without editing application Python code:
+
+1. Inspect `backend/dsa.py` for valid `DSA_PATTERNS`, difficulty values (`easy`, `medium`, `hard`), and required fields (`examples`, `constraints`, `starter_code`, at least 3 stdin/stdout `test_cases`, `reference_solution`, and `hints`).
+2. Add your problem entry and validate schema plus all reference solutions locally with:
+   `python scripts/validate_dsa.py`
+3. Use `.github/PULL_REQUEST_TEMPLATE/dsa_problem.md` when opening your PR and run `python scripts/check_secrets.py --staged` before pushing.

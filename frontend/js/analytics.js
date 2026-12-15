@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
     hydrateUser();
+    document.getElementById("download-readiness-pdf-btn")?.addEventListener("click", downloadReadinessPdf);
     const [overview, domainTime, solved, coverage] = await Promise.all([
         fetchJson("/analytics/overview", {}),
         fetchJson("/analytics/domain-time?period=30", { series: [], data: [] }),
@@ -15,10 +16,41 @@ document.addEventListener("DOMContentLoaded", async () => {
 function hydrateUser() {
     const user = getUser();
     if (!user) return;
-    document.getElementById("user-name").textContent = user.name;
+    const nameEl = document.getElementById("user-name");
+    if (nameEl) nameEl.textContent = user.name;
     const badge = document.getElementById("user-exp-badge");
-    badge.textContent = user.profile.experience_level;
-    badge.className = `experience-tag exp-${user.profile.experience_level}`;
+    if (badge) {
+        badge.textContent = user.profile.experience_level;
+        badge.className = `experience-tag exp-${user.profile.experience_level}`;
+    }
+}
+
+async function downloadReadinessPdf() {
+    const btn = document.getElementById("download-readiness-pdf-btn");
+    const status = document.getElementById("readiness-pdf-status");
+    if (!btn) return;
+    btn.disabled = true;
+    if (status) status.textContent = "Generating evidence report...";
+    try {
+        const res = await authFetch("/analytics/readiness-report.pdf");
+        if (!res.ok || !(res.headers.get("content-type") || "").includes("application/pdf")) {
+            throw new Error("Could not generate readiness report right now.");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "readiness-evidence-report.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        if (status) status.textContent = "Evidence PDF downloaded (no synthetic scores).";
+    } catch (err) {
+        if (status) status.textContent = err.message || "PDF export failed.";
+    } finally {
+        btn.disabled = false;
+    }
 }
 
 async function fetchJson(url, fallback) {

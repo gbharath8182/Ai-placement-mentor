@@ -10,7 +10,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderHeatmap(heatmap);
     renderStudyChart(timeSpent);
     renderCoverage(coverage);
+    document.getElementById("delete-account-btn")?.addEventListener("click", handleDeleteAccount);
 });
+
+async function handleDeleteAccount() {
+    const statusEl = document.getElementById("delete-account-status");
+    const btn = document.getElementById("delete-account-btn");
+    if (!btn || btn.disabled) return;
+    const confirmed = typeof window.workspaceConfirm === "function"
+        ? await window.workspaceConfirm({
+            title: "Delete your account and all data?",
+            message: "This permanently deletes your profile, progress, mastery scores, prep plans, chat histories, and interview records.",
+            confirmLabel: "Delete permanently",
+        })
+        : true;
+    if (!confirmed) return;
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = "Deleting account and clearing data…";
+    try {
+        const res = await authFetch("/auth/account", { method: "DELETE" });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            if (statusEl) statusEl.textContent = typeof payload.detail === "string" ? payload.detail : "Could not delete account.";
+            btn.disabled = false;
+            return;
+        }
+        if (typeof clearAuthStorage === "function") clearAuthStorage();
+        window.location.href = "/";
+    } catch {
+        if (statusEl) statusEl.textContent = "Request failed. Please retry.";
+        btn.disabled = false;
+    }
+}
 
 function hydrateUser() {
     const user = getUser();

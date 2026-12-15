@@ -22,8 +22,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (activeDomainCard?.isConnected) activeDomainCard.focus();
         else document.getElementById('domain-search').focus();
     });
-    await Promise.allSettled([loadDashboardDomains(), loadDashboardStats(user), loadStudyOverview()]);
+    await Promise.allSettled([loadDashboardDomains(), loadDashboardStats(user), loadStudyOverview(), loadPrepPlanSummary()]);
 });
+
+async function loadPrepPlanSummary() {
+    const el = document.getElementById('prep-plan-card-note');
+    if (!el) return;
+    try {
+        const res = await authFetch('/prep-plan');
+        if (!res.ok) return;
+        const data = await res.json();
+        const plan = data.plan;
+        if (!plan) return;
+        const s = plan.summary || {};
+        el.textContent = `${plan.target_role_label} · ${plan.days_remaining}d left · ${s.completed_tasks || 0}/${s.total_tasks || 0} tasks done`;
+    } catch { }
+}
 
 function dashboardElement(tag, className, text) {
     const result = document.createElement(tag);

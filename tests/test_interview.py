@@ -151,6 +151,8 @@ class InterviewTests(unittest.IsolatedAsyncioTestCase):
         self.replace(interview, "provider", GroqProvider(httpx.MockTransport(handle)))
         self.replace(interview.settings, "GROQ_API_KEY", "offline-test-key")
         self.replace(interview.settings, "GROQ_MAX_RETRIES", 0)
+        for opt_key in ("OPENROUTER_API_KEY", "CEREBRAS_API_KEY", "MISTRAL_API_KEY", "GEMINI_API_KEY"):
+            self.replace(interview.settings, opt_key, "")
         return bodies
 
     def client(self):

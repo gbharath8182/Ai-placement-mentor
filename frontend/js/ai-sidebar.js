@@ -2,7 +2,10 @@ let aiBusy = false;
 let activeAIRequest = null;
 
 async function restoreTutorHistory() {
-    if (!getAccessToken() || !currentTopicSlug) return;
+    const signedIn = typeof isAuthenticated === "function"
+        ? isAuthenticated()
+        : Boolean((typeof getUser === "function" && getUser()) || (typeof getAccessToken === "function" && getAccessToken()));
+    if (!signedIn || !currentTopicSlug) return;
     setAIBusy(true);
     try {
         const response = await authFetch(`/ai/history/${encodeURIComponent(currentTopicSlug)}`);

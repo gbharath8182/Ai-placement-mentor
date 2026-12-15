@@ -5,6 +5,7 @@
         ['Dashboard', '/dashboard', 'Your study queue and recent work'],
         ['AI Mentor', '/mentor', 'Full-window tutor, chat history and interactive simulations'],
         ['Curriculum', '/learn', 'Public lessons and learning domains'],
+        ['DSA Track', '/dsa', '55 company- and pattern-tagged placement problems'],
         ['Learning paths', '/roadmap', 'Roadmaps and prerequisites'],
         ['Analytics', '/analytics', 'Activity and learning progress'],
         ['Code workspace', '/playground', 'Editor and remote code execution'],

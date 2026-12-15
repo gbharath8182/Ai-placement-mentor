@@ -70,6 +70,6 @@ In a separate terminal, run `node scripts/resume_smoke.cjs PATH_TO_PLAYWRIGHT ht
 
 `python -m scripts.check_interview_audio --confirm-provider-call` performs one billable synthetic Groq TTS/STT round-trip using server-side configuration. It does not use a real microphone, send candidate details, write to MongoDB or save audio. Run only with an explicitly approved provider/account. See [spoken interview operations](../docs/spoken-interviews.md).
 
-## Historical archive
+## Historical scripts removed
 
-[`legacy/README.md`](legacy/README.md) explains the archived file families and their risks. **Do NOT run archived scripts against production.** They are reference material, not supported imports, migrations, smoke checks, or a reproducible setup pipeline. Their old relative paths, absolute paths, and database assumptions have intentionally not been repaired.
+One-off historical migration and seed scripts were removed from `scripts/` to keep the active repository minimal (they remain accessible in Git commit history). Use only the maintained tools listed above.

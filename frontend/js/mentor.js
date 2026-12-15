@@ -426,6 +426,15 @@
         const modeParam = params.get("mode");
         if (topicParam) activeTopicSlug = topicParam;
 
+        let dsaPreload = null;
+        try {
+            const rawDsa = sessionStorage.getItem("mentor_dsa_preload");
+            if (rawDsa) {
+                sessionStorage.removeItem("mentor_dsa_preload");
+                dsaPreload = JSON.parse(rawDsa);
+            }
+        } catch { }
+
         await loadTopicChoices();
         updateChatHeader();
         await loadSessions({ selectFirst: false });
@@ -446,6 +455,19 @@
         }
 
         loadPresetSimulation(modeParam === "simulate" ? "searching:binary_search" : "sorting:quick_sort");
+
+        if (dsaPreload) {
+            const panel = document.getElementById("mentor-code-panel");
+            const codeEl = document.getElementById("mentor-code-input");
+            const langEl = document.getElementById("mentor-code-lang");
+            const inputEl = document.getElementById("mentor-input");
+            if (panel) panel.hidden = false;
+            if (codeEl && typeof dsaPreload.code === "string") codeEl.value = dsaPreload.code;
+            if (langEl && typeof dsaPreload.language === "string") langEl.value = dsaPreload.language;
+            if (inputEl && dsaPreload.title) {
+                inputEl.value = `Give me a Socratic hint for "${dsaPreload.title}" (${dsaPreload.pattern}, ${dsaPreload.difficulty}) based on my attached code.`;
+            }
+        }
 
         document.getElementById("mentor-form")?.addEventListener("submit", async e => {
             e.preventDefault();

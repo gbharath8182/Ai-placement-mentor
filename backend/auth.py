@@ -2,7 +2,7 @@ import bcrypt
 import jwt
 import secrets
 from datetime import datetime, timedelta, timezone
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from backend.config import settings
 from backend.database import get_collection
@@ -36,10 +36,16 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire, "type": "access", "iat": datetime.now(timezone.utc), "jti": secrets.token_hex(16)})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
-def create_refresh_token(data: dict) -> str:
+def create_refresh_token(data: dict, family_id: str | None = None) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh", "iat": datetime.now(timezone.utc), "jti": secrets.token_hex(16)})
+    to_encode.update({
+        "exp": expire,
+        "type": "refresh",
+        "iat": datetime.now(timezone.utc),
+        "jti": secrets.token_hex(16),
+        "fid": family_id or secrets.token_hex(16),
+    })
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 def create_reset_token(email: str) -> str:
@@ -86,10 +92,13 @@ def validate_user_token(payload: dict, user: dict) -> None:
         raise HTTPException(status_code=401, detail="Invalid token credentials", headers={"WWW-Authenticate": "Bearer"})
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
-    if credentials is None:
+async def get_current_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> dict:
+    token = credentials.credentials if credentials is not None else request.cookies.get("access_token")
+    if not token:
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
-    token = credentials.credentials
     payload = decode_token(token)
     
     if payload.get("type") != "access":
@@ -117,3 +126,15 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     # Return user with id string representation
     user["id"] = str(user["_id"])
     return user
+
+
+async def get_optional_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> dict | None:
+    if credentials is None and not request.cookies.get("access_token"):
+        return None
+    try:
+        return await get_current_user(request, credentials)
+    except HTTPException:
+        return None
