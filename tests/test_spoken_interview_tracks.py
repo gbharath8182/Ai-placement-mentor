@@ -215,6 +215,7 @@ def test_proctor_integrity_warnings_log_and_terminate_at_three(monkeypatch):
             "interview_type": "technical",
             "difficulty": "intermediate",
             "num_questions": 5,
+            "proctored": True,
             "consent": True,
         }).json()
         sid = start["session_id"]
@@ -230,5 +231,47 @@ def test_proctor_integrity_warnings_log_and_terminate_at_three(monkeypatch):
 
         ended = client.get(f"/mock-interview/spoken/session/{sid}").json()
         assert ended["status"] == "ended"
+        assert ended["summary"]["integrity"]["proctored"] is True
         assert ended["summary"]["integrity"]["warnings"] == 3
         assert ended["summary"]["integrity"]["ended_by_proctor"] is True
+
+
+def test_practice_mode_is_default_and_does_not_penalize_integrity(monkeypatch):
+    colls = {
+        "spoken_interview_sessions": Collection(),
+        "domains": Collection([{"_id": "py", "slug": "python-foundations", "title": "Python"}]),
+    }
+    monkeypatch.setattr(spoken, "get_collection", colls.__getitem__)
+    monkeypatch.setattr(spoken.settings, "GROQ_API_KEY", "offline-test-key")
+
+    async def no_ai_fallback(*args, **kwargs):
+        raise RuntimeError("trigger deterministic fallback")
+
+    monkeypatch.setattr(spoken.provider, "structured", no_ai_fallback)
+
+    with TestClient(_app(colls)) as client:
+        start = client.post("/mock-interview/spoken/start", json={
+            "domain_slug": "python-foundations",
+            "interview_type": "technical",
+            "difficulty": "intermediate",
+            "num_questions": 5,
+            "consent": True,
+        }).json()
+        assert start["proctored"] is False
+        sid = start["session_id"]
+
+        for event in ("fullscreen_exit", "tab_switch", "window_blur", "tab_switch"):
+            res = client.post("/mock-interview/spoken/integrity", json={"session_id": sid, "event_type": event})
+            assert res.status_code == 200
+            assert res.json()["warnings"] == 0
+            assert res.json()["terminated"] is False
+
+        session = client.get(f"/mock-interview/spoken/session/{sid}").json()
+        assert session["status"] == "active"
+        assert session["proctored"] is False
+        assert session["summary"] is None
+
+        ended = client.post("/mock-interview/spoken/end", json={"session_id": sid}).json()
+        assert ended["summary"]["integrity"]["proctored"] is False
+        assert ended["summary"]["integrity"]["warnings"] == 0
+        assert ended["summary"]["integrity"]["ended_by_proctor"] is False

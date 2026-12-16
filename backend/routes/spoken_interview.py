@@ -236,6 +236,7 @@ class StartRequest(StrictModel):
     difficulty: DifficultyTier = "auto"
     num_questions: Annotated[int, Field(ge=2, le=8)] = 5
     voice: Literal["autumn", "diana", "hannah"] = "hannah"
+    proctored: bool = False
     consent: Literal[True]
 
     @field_validator("consent", mode="before")
@@ -314,6 +315,7 @@ def public_session(session):
         "total_questions": session["num_questions"],
         "status": current_status,
         "voice": session["voice"],
+        "proctored": bool(session.get("proctored", False)),
         "interview_type": session.get("interview_type", "auto"),
         "difficulty": session.get("difficulty", "auto"),
         "stage_label": stage_info["label"],
@@ -358,7 +360,7 @@ def summary(session):
               for key in ("clarity", "relevance", "specificity", "technical_reasoning")}
     events = session.get("integrity_events", [])
     return {"answered": len(turns), "scores": scores, "turns": turns,
-            "integrity": {"warnings": len(events), "events": events, "ended_by_proctor": bool(session.get("ended_by_proctor"))},
+            "integrity": {"proctored": bool(session.get("proctored", False)), "warnings": len(events), "events": events, "ended_by_proctor": bool(session.get("ended_by_proctor"))},
             "limitations": "Feedback evaluates the confirmed transcript, not your accent, personality, confidence, appearance or eye contact. Camera video stays in your browser. Scores are practice guidance, not hiring decisions."}
 
 
@@ -386,7 +388,7 @@ async def start(req: StartRequest, user: dict = Depends(get_current_user)):
                "domain_title": domain.get("title", req.domain_slug), "target_role": req.target_role,
                "project_context": req.project_context,
                "interview_type": req.interview_type, "difficulty": req.difficulty, "stages": stages,
-               "domain_topics": domain_topics[:15], "last_reaction": "",
+               "domain_topics": domain_topics[:15], "last_reaction": "", "proctored": req.proctored,
                "voice": req.voice, "num_questions": req.num_questions, "questions": [opening], "turns": [],
                "status": "active", "version": 0, "consent_version": NOTICE_VERSION, "created_at": now,
                "expires_at": now + timedelta(hours=SESSION_HOURS)}
@@ -539,6 +541,8 @@ async def answer(req: AnswerRequest, user: dict = Depends(get_current_user)):
 @router.post("/integrity")
 async def record_integrity_event(req: IntegrityEventRequest, user: dict = Depends(get_current_user)):
     session = await load_session(req.session_id, user, active=True)
+    if not session.get("proctored"):
+        return {"warnings": 0, "max_warnings": 3, "terminated": False}
     events = list(session.get("integrity_events", []))
     if len(events) < 20:
         events.append({"event_type": req.event_type, "at": datetime.now(timezone.utc).isoformat()})

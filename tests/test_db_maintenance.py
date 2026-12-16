@@ -65,16 +65,24 @@ def test_prune_stale_records_dry_run_and_apply():
         "spoken_interview_sessions": FakeColl([
             {"_id": "old_spoken", "expires_at": now - timedelta(days=45)},
         ]),
+        "users": FakeColl([
+            {"_id": "expired_demo", "is_demo": True, "created_at": now - timedelta(hours=10)},
+            {"_id": "fresh_demo", "is_demo": True, "created_at": now - timedelta(minutes=30)},
+            {"_id": "regular_old", "is_demo": False, "created_at": now - timedelta(days=200)},
+        ]),
     }
 
     dry = asyncio.run(prune_stale_records(colls, chat_retention_days=90, apply=False))
     assert dry["mode"] == "dry_run"
     assert dry["collections"]["refresh_sessions"] == {"matched": 1, "deleted": 0}
+    assert dry["collections"]["users"] == {"matched": 1, "deleted": 0}
     assert len(colls["refresh_sessions"].docs) == 2
 
     applied = asyncio.run(prune_stale_records(colls, chat_retention_days=90, apply=True))
     assert applied["mode"] == "apply"
     assert applied["collections"]["refresh_sessions"] == {"matched": 1, "deleted": 1}
     assert applied["collections"]["chat_sessions"] == {"matched": 1, "deleted": 1}
+    assert applied["collections"]["users"] == {"matched": 1, "deleted": 1}
     assert [d["_id"] for d in colls["refresh_sessions"].docs] == ["active"]
     assert [d["_id"] for d in colls["chat_sessions"].docs] == ["recent"]
+    assert [d["_id"] for d in colls["users"].docs] == ["fresh_demo", "regular_old"]

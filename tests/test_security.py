@@ -398,32 +398,97 @@ def test_demo_login_sets_httponly_cookies_and_blocks_reset(monkeypatch):
     monkeypatch.setattr(auth.settings, "ENABLE_DEMO_LOGIN", True, raising=False)
     monkeypatch.setenv("APP_ENV", "development")
 
-    demo_user = {
-        "_id": ObjectId(),
+    now = datetime.now(timezone.utc)
+    expired_demo_id = ObjectId()
+    expired_demo = {
+        "_id": expired_demo_id,
         "name": "Demo Learner",
-        "email": auth.DEMO_EMAIL,
+        "email": "demo-expired01@example.com",
         "password_hash": tokens.hash_password("random-demo-pw"),
         "is_demo": True,
+        "demo_expires_at": now - timedelta(hours=1),
         "profile": {"experience_level": "fresher", "interests": ["python", "dsa"]},
-        "created_at": datetime.now(timezone.utc),
+        "created_at": now - timedelta(hours=7),
     }
 
-    class DemoCollections:
-        def __init__(self):
-            self.plans = []
+    def _matches(doc, query):
+        for k, v in (query or {}).items():
+            if k == "$or":
+                if not any(_matches(doc, branch) for branch in v):
+                    return False
+            elif isinstance(v, dict):
+                val = doc.get(k)
+                if "$lt" in v and (val is None or not (val < v["$lt"])):
+                    return False
+                if "$exists" in v and ((k in doc) != bool(v["$exists"])):
+                    return False
+            elif doc.get(k) != v:
+                return False
+        return True
+
+    class MemColl:
+        def __init__(self, docs=None):
+            self.docs = [dict(d) for d in (docs or [])]
 
         async def find_one(self, query):
-            if query.get("email") == auth.DEMO_EMAIL:
-                return dict(demo_user)
+            for doc in self.docs:
+                if _matches(doc, query):
+                    return dict(doc)
             return None
 
-        async def update_one(self, query, update, upsert=False):
-            return SimpleNamespace(modified_count=1)
+        def find(self, query=None):
+            matched = [dict(d) for d in self.docs if _matches(d, query)]
 
-    coll = DemoCollections()
-    sessions = RefreshSessionsColl()
-    monkeypatch.setattr(tokens, "get_collection", lambda name: coll)
-    monkeypatch.setattr(auth, "get_collection", lambda name: sessions if name == "refresh_sessions" else coll)
+            class Cursor:
+                def limit(self, n):
+                    matched[:] = matched[:n]
+                    return self
+
+                def __aiter__(self):
+                    self._it = iter(matched)
+                    return self
+
+                async def __anext__(self):
+                    try:
+                        return next(self._it)
+                    except StopIteration:
+                        raise StopAsyncIteration
+
+            return Cursor()
+
+        async def insert_one(self, doc):
+            stored = dict(doc)
+            stored.setdefault("_id", ObjectId())
+            self.docs.append(stored)
+            return SimpleNamespace(inserted_id=stored["_id"])
+
+        async def update_one(self, query, update, upsert=False):
+            for doc in self.docs:
+                if _matches(doc, query):
+                    doc.update(update.get("$set", {}))
+                    return SimpleNamespace(matched_count=1, modified_count=1)
+            if upsert:
+                created = {**query, **update.get("$set", {})}
+                created.setdefault("_id", ObjectId())
+                self.docs.append(created)
+                return SimpleNamespace(matched_count=0, modified_count=1)
+            return SimpleNamespace(matched_count=0, modified_count=0)
+
+        async def delete_one(self, query):
+            before = len(self.docs)
+            self.docs = [d for d in self.docs if not _matches(d, query)]
+            return SimpleNamespace(deleted_count=before - len(self.docs))
+
+        async def delete_many(self, query):
+            return await self.delete_one(query)
+
+    colls = {
+        "users": MemColl([expired_demo]),
+        "prep_plans": MemColl([{"_id": ObjectId(), "user_id": expired_demo_id, "target_role": "SDE"}]),
+        "refresh_sessions": RefreshSessionsColl(),
+    }
+    monkeypatch.setattr(tokens, "get_collection", lambda name: colls.setdefault(name, MemColl()))
+    monkeypatch.setattr(auth, "get_collection", lambda name: colls.setdefault(name, MemColl()))
 
     app = FastAPI()
     app.include_router(auth.router)
@@ -432,15 +497,30 @@ def test_demo_login_sets_httponly_cookies_and_blocks_reset(monkeypatch):
         assert res.status_code == 200
         body = res.json()
         assert body["demo"] is True and body["cookie_auth"] is True
+        assert body["user"]["email"].startswith("demo-") and body["user"]["email"].endswith("@example.com")
+        assert body["user"]["email"] != auth.DEMO_EMAIL
         assert "access_token" not in body and "refresh_token" not in body
         assert "access_token" in client.cookies and "refresh_token" in client.cookies
         assert client.get("/auth/me").status_code == 200
 
-        # Demo account cannot use password reset
-        token = tokens.create_reset_token(auth.DEMO_EMAIL)
+        # Expired demo user and its owned records were auto-cleaned on new demo creation
+        remaining_ids = [d["_id"] for d in colls["users"].docs]
+        assert expired_demo_id not in remaining_ids
+        assert all(p.get("user_id") != expired_demo_id for p in colls["prep_plans"].docs)
+
+        # Demo account cannot use password reset or account deletion
+        token = tokens.create_reset_token(body["user"]["email"])
         assert client.post("/auth/reset-password", json={"token": token, "password": "new-password"}).status_code == 400
-        # Demo account cannot be deleted
         assert client.delete("/auth/account").status_code == 403
+
+    # A second concurrent visitor receives an isolated ephemeral demo user
+    with TestClient(app) as client2:
+        res2 = client2.post("/auth/demo")
+        assert res2.status_code == 200
+        body2 = res2.json()
+        assert body2["user"]["id"] != body["user"]["id"]
+        assert body2["user"]["email"] != body["user"]["email"]
+        assert len(colls["users"].docs) == 2
 
 
 def test_delete_account_clears_user_and_cookies_and_serves_legal_pages(monkeypatch):
@@ -474,6 +554,21 @@ def test_delete_account_clears_user_and_cookies_and_serves_legal_pages(monkeypat
             self.docs.append(dict(doc))
             return SimpleNamespace(inserted_id=doc.get("_id"))
 
+        async def update_one(self, query, update):
+            for i, d in enumerate(self.docs):
+                if all(d.get(k) == v for k, v in query.items()):
+                    self.docs[i] = {**d, **update.get("$set", {})}
+                    return SimpleNamespace(modified_count=1)
+            return SimpleNamespace(modified_count=0)
+
+        async def update_many(self, query, update):
+            count = 0
+            for i, d in enumerate(self.docs):
+                if all(d.get(k) == v for k, v in query.items()):
+                    self.docs[i] = {**d, **update.get("$set", {})}
+                    count += 1
+            return SimpleNamespace(modified_count=count)
+
         async def delete_one(self, query):
             before = len(self.docs)
             self.docs = [d for d in self.docs if not all(d.get(k) == v for k, v in query.items())]
@@ -485,6 +580,10 @@ def test_delete_account_clears_user_and_cookies_and_serves_legal_pages(monkeypat
     colls = {
         "users": DeletableColl([user_doc]),
         "user_progress": DeletableColl([{"user_id": uid, "topic_slug": "t1"}]),
+        "user_mastery": DeletableColl([{"user_id": uid, "topic_slug": "t1", "score": 80}]),
+        "prep_plans": DeletableColl([{"user_id": uid, "target_role": "Backend"}]),
+        "spoken_interview_sessions": DeletableColl([{"user_id": str(uid), "domain_slug": "python"}]),
+        "interview_sessions": DeletableColl([{"user_id": uid, "domain_slug": "python"}]),
         "refresh_sessions": DeletableColl([]),
     }
     monkeypatch.setattr(tokens, "get_collection", lambda name: colls.setdefault(name, DeletableColl([])))
@@ -494,11 +593,17 @@ def test_delete_account_clears_user_and_cookies_and_serves_legal_pages(monkeypat
     app.include_router(auth.router)
     with TestClient(app) as client:
         assert client.post("/auth/login", json={"email": "learner@example.com", "password": "pw123456"}).status_code == 200
+        assert len(colls["refresh_sessions"].docs) == 1
         del_res = client.delete("/auth/account")
         assert del_res.status_code == 200
         assert del_res.json()["deleted"] is True
         assert colls["users"].docs == []
         assert colls["user_progress"].docs == []
+        assert colls["user_mastery"].docs == []
+        assert colls["prep_plans"].docs == []
+        assert colls["spoken_interview_sessions"].docs == []
+        assert colls["interview_sessions"].docs == []
+        assert colls["refresh_sessions"].docs == []
         assert client.get("/auth/me").status_code == 401
 
     public_client = TestClient(full_app)

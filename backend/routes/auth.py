@@ -183,6 +183,62 @@ async def login(credentials: UserLogin, response: Response):
 
 
 DEMO_EMAIL = "demo@example.com"
+DEMO_TTL_HOURS = 6
+
+
+async def _delete_user_owned_records(owner_oid, user_id_str: str) -> None:
+    """Remove all user-owned records across object-id and string-keyed collections."""
+    queries_by_collection = (
+        ("refresh_sessions", {"user_id": user_id_str}),
+        ("user_progress", {"user_id": owner_oid}),
+        ("user_mastery", {"user_id": owner_oid}),
+        ("prep_plans", {"user_id": owner_oid}),
+        ("dsa_submissions", {"user_id": owner_oid}),
+        ("chat_sessions", {"user_id": owner_oid}),
+        ("activity_log", {"user_id": owner_oid}),
+        ("streaks", {"user_id": owner_oid}),
+        ("interview_sessions", {"user_id": user_id_str}),
+        ("interview_sessions", {"user_id": owner_oid}),
+        ("spoken_interview_sessions", {"user_id": user_id_str}),
+        ("spoken_interview_sessions", {"user_id": owner_oid}),
+        ("aptitude_attempts", {"user_id": user_id_str}),
+        ("fundamentals_attempts", {"user_id": user_id_str}),
+        ("fundamentals_hr_notes", {"user_id": user_id_str}),
+        ("feedback_reports", {"user_id": user_id_str}),
+        ("ai_usage_daily", {"user_id": user_id_str}),
+    )
+    for coll_name, query in queries_by_collection:
+        coll = get_collection(coll_name)
+        if hasattr(coll, "delete_many"):
+            await coll.delete_many(query)
+        elif hasattr(coll, "delete_one"):
+            await coll.delete_one(query)
+
+
+async def _cleanup_expired_demos(users_coll, now: datetime) -> None:
+    """Best-effort cleanup of expired ephemeral demo accounts on new demo creation."""
+    if not hasattr(users_coll, "find"):
+        return
+    cutoff = now - timedelta(hours=DEMO_TTL_HOURS)
+    try:
+        cursor = users_coll.find({
+            "is_demo": True,
+            "$or": [
+                {"demo_expires_at": {"$lt": now}},
+                {"demo_expires_at": {"$exists": False}, "created_at": {"$lt": cutoff}},
+            ],
+        })
+        if hasattr(cursor, "limit"):
+            cursor = cursor.limit(15)
+        expired = [doc async for doc in cursor]
+        for doc in expired:
+            uid = doc.get("_id")
+            if uid is not None:
+                await _delete_user_owned_records(uid, str(uid))
+                if hasattr(users_coll, "delete_one"):
+                    await users_coll.delete_one({"_id": uid})
+    except Exception:
+        pass
 
 
 async def _seed_demo_workspace(user_id) -> None:
@@ -236,19 +292,22 @@ async def demo_login(response: Response):
     if not getattr(settings, "ENABLE_DEMO_LOGIN", True):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo account login is disabled")
     users_coll = get_collection("users")
-    user = await users_coll.find_one({"email": DEMO_EMAIL})
-    if not user:
-        demo_doc = {
-            "name": "Demo Learner",
-            "email": DEMO_EMAIL,
-            "password_hash": await run_in_threadpool(hash_password, secrets.token_urlsafe(24)),
-            "is_demo": True,
-            "created_at": datetime.now(timezone.utc),
-            "profile": {"experience_level": "fresher", "interests": ["python", "dsa"]},
-        }
-        inserted = await users_coll.insert_one(demo_doc)
-        demo_doc["_id"] = inserted.inserted_id
-        user = demo_doc
+    now = datetime.now(timezone.utc)
+    await _cleanup_expired_demos(users_coll, now)
+
+    demo_token = secrets.token_hex(6)
+    demo_doc = {
+        "name": "Demo Learner",
+        "email": f"demo-{demo_token}@example.com",
+        "password_hash": await run_in_threadpool(hash_password, secrets.token_urlsafe(24)),
+        "is_demo": True,
+        "demo_expires_at": now + timedelta(hours=DEMO_TTL_HOURS),
+        "created_at": now,
+        "profile": {"experience_level": "fresher", "interests": ["python", "dsa"]},
+    }
+    inserted = await users_coll.insert_one(demo_doc)
+    demo_doc["_id"] = inserted.inserted_id
+    user = demo_doc
     await _seed_demo_workspace(user["_id"])
 
     family_id = secrets.token_hex(16)
@@ -359,31 +418,10 @@ async def delete_account(response: Response, current_user: dict = Depends(get_cu
 
     response.headers["Cache-Control"] = "no-store"
     if current_user.get("is_demo") or current_user.get("email") == DEMO_EMAIL:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Shared demo account cannot be deleted")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ephemeral demo accounts expire automatically after 6 hours")
 
     owner = ObjectId(current_user["id"])
-    for coll_name, query in (
-        ("refresh_sessions", {"user_id": current_user["id"]}),
-        ("user_progress", {"user_id": owner}),
-        ("user_mastery", {"user_id": owner}),
-        ("prep_plans", {"user_id": owner}),
-        ("dsa_submissions", {"user_id": owner}),
-        ("chat_sessions", {"user_id": owner}),
-        ("activity_log", {"user_id": owner}),
-        ("streaks", {"user_id": owner}),
-        ("interview_sessions", {"user_id": owner}),
-        ("spoken_interview_sessions", {"user_id": owner}),
-        ("aptitude_attempts", {"user_id": current_user["id"]}),
-        ("fundamentals_attempts", {"user_id": current_user["id"]}),
-        ("fundamentals_hr_notes", {"user_id": current_user["id"]}),
-        ("feedback_reports", {"user_id": current_user["id"]}),
-        ("ai_usage_daily", {"user_id": current_user["id"]}),
-    ):
-        coll = get_collection(coll_name)
-        if hasattr(coll, "delete_many"):
-            await coll.delete_many(query)
-        elif hasattr(coll, "delete_one"):
-            await coll.delete_one(query)
+    await _delete_user_owned_records(owner, str(current_user["id"]))
 
     users_coll = get_collection("users")
     if hasattr(users_coll, "delete_one"):

@@ -406,6 +406,246 @@
       },
       "correct": "A",
       "explanation": "Interface Segregation states clients should not be forced to depend on methods they do not use; narrow role-specific interfaces prevent bloated implementations."
+    },
+    {
+      "id": "os-copy-on-write-fork",
+      "subject": "os",
+      "topic": "Virtual Memory",
+      "difficulty": "medium",
+      "question": "On Linux/POSIX, calling `fork()` in a process holding 2 GB of RAM completes in microseconds instead of copying all memory immediately. How does the OS manage those pages right after `fork()`?",
+      "options": {
+        "A": "The child reads all parent memory over a kernel pipe on each pointer dereference",
+        "B": "Both page tables mark shared writable pages read-only and copy a physical frame only on write fault (Copy-on-Write)",
+        "C": "The OS zeroes out the parent's address space and moves every frame to the child",
+        "D": "The CPU switches both processes into real mode without virtual paging"
+      },
+      "correct": "B",
+      "explanation": "Copy-on-Write (CoW) shares physical frames read-only between parent and child, duplicating only the specific pages either process actually modifies."
+    },
+    {
+      "id": "os-priority-inversion-inheritance",
+      "subject": "os",
+      "topic": "Synchronization",
+      "difficulty": "hard",
+      "question": "A low-priority thread holds a mutex required by a high-priority thread, while medium-priority CPU threads keep preempting the low-priority thread indefinitely. How do real-time kernels resolve this priority inversion?",
+      "options": {
+        "A": "Priority inheritance: temporarily elevate the lock holder's priority to match the waiting high-priority thread",
+        "B": "Convert all mutexes into busy-wait spinlocks inside user space",
+        "C": "Disable hardware interrupts whenever any thread acquires a heap allocation",
+        "D": "Kill every medium-priority thread during mutex contention"
+      },
+      "correct": "A",
+      "explanation": "Priority inheritance boosts the low-priority lock owner so medium-priority work cannot starve it from releasing the critical mutex."
+    },
+    {
+      "id": "os-bankers-algorithm-safety",
+      "subject": "os",
+      "topic": "Deadlocks",
+      "difficulty": "medium",
+      "question": "Before granting a dynamic resource request, what does Dijkstra's Banker's Algorithm check to avoid deadlock?",
+      "options": {
+        "A": "That CPU cache hit rates exceed 95% across all worker cores",
+        "B": "That at least one safe execution sequence exists where every process can obtain remaining max resources and finish",
+        "C": "That every running process drops all previously held locks before requesting another",
+        "D": "That the process with the highest PID always receives priority"
+      },
+      "correct": "B",
+      "explanation": "Banker's Algorithm simulates granting the request and verifies the resulting allocation state remains safe (deadlock-free execution ordering exists)."
+    },
+    {
+      "id": "os-zombie-process-reap",
+      "subject": "os",
+      "topic": "Processes & Threads",
+      "difficulty": "easy",
+      "question": "A background worker finishes execution, frees its RAM, yet keeps appearing in process listings in state `Z` (zombie). What prevents its PID entry from disappearing?",
+      "options": {
+        "A": "Open TCP sockets keep the child's instruction pointer executing",
+        "B": "The parent process has not yet called `wait()` or `waitpid()` to reap its exit status",
+        "C": "The OS scheduler pinned the dead thread to L2 cache",
+        "D": "The filesystem still holds an mmap lock on `/tmp`"
+      },
+      "correct": "B",
+      "explanation": "A terminated process stays in the kernel process table solely so its parent can collect the exit status via `wait()` / `SIGCHLD` handling."
+    },
+    {
+      "id": "dbms-covering-index-scan",
+      "subject": "dbms",
+      "topic": "Indexing",
+      "difficulty": "medium",
+      "question": "A composite index on `(user_id, status, updated_at)` satisfies `SELECT status, updated_at FROM tasks WHERE user_id = 7` purely from index pages without reading table heap rows. Why is this faster?",
+      "options": {
+        "A": "The query bypasses WAL durability completely",
+        "B": "It acts as a covering index (Index-Only Scan), eliminating extra random disk/heap lookups per matching row",
+        "C": "Composite indexes automatically compress rows into JSON strings",
+        "D": "It converts `SELECT` queries into sequential lock-free UDP packets"
+      },
+      "correct": "B",
+      "explanation": "Because every column needed by the filter and `SELECT` projection resides inside the index leaf entry, the engine skips secondary heap fetches."
+    },
+    {
+      "id": "dbms-mvcc-snapshot-isolation",
+      "subject": "dbms",
+      "topic": "Transactions & Isolation",
+      "difficulty": "hard",
+      "question": "Under Multi-Version Concurrency Control (MVCC), why do analytical `SELECT` queries avoid blocking concurrent `UPDATE` writers on the same rows?",
+      "options": {
+        "A": "MVCC disables transaction isolation during read queries",
+        "B": "Each transaction reads immutable row versions visible at its snapshot timestamp rather than waiting on exclusive write locks",
+        "C": "All updates are buffered only inside client browser localStorage",
+        "D": "MVCC executes every SQL statement single-threaded on one CPU core"
+      },
+      "correct": "B",
+      "explanation": "Readers don't block writers and writers don't block readers because MVCC preserves prior tuple versions tagged by transaction visibility ranges."
+    },
+    {
+      "id": "dbms-hash-join-memory",
+      "subject": "dbms",
+      "topic": "Query Optimization",
+      "difficulty": "hard",
+      "question": "When joining two large tables on an equality key (`events.user_id = users.id`) without suitable indexes, why does a query planner frequently choose Hash Join over Nested Loop Join?",
+      "options": {
+        "A": "Hash Join hashes the smaller build input in memory once and probes it in one pass over the larger table for O(M + N) work",
+        "B": "Nested Loop Join only supports `OUTER JOIN` syntax",
+        "C": "Hash Join stores all intermediate rows permanently on SSD before sorting",
+        "D": "Nested Loop Join requires every column to have a unique constraint"
+      },
+      "correct": "A",
+      "explanation": "Building a hash table from the smaller relation avoids scanning the inner relation repeatedly per outer tuple, shrinking O(M * N) down toward O(M + N)."
+    },
+    {
+      "id": "dbms-foreign-key-cascade-risk",
+      "subject": "dbms",
+      "topic": "Schema Design",
+      "difficulty": "medium",
+      "question": "Why do high-traffic services often avoid `ON DELETE CASCADE` from a `users` row directly to millions of `audit_events` rows inside one API call?",
+      "options": {
+        "A": "SQL databases forbid foreign keys on integer columns",
+        "B": "Deleting millions of child rows in one synchronous transaction acquires long locks, bloats WAL/undo logs, and risks request timeouts",
+        "C": "`ON DELETE CASCADE` silently converts relational tables into document stores",
+        "D": "Child rows without `CASCADE` consume zero disk bytes"
+      },
+      "correct": "B",
+      "explanation": "Unbounded synchronous cascade deletes can stall concurrent traffic; bounded batch cleanup or async deletion protects availability while keeping deletion complete."
+    },
+    {
+      "id": "cn-tcp-slow-start-cwnd",
+      "subject": "cn",
+      "topic": "Congestion Control",
+      "difficulty": "medium",
+      "question": "At the start of a new TCP connection during Slow Start (before reaching `ssthresh` or packet loss), how does the sender's congestion window (`cwnd`) grow?",
+      "options": {
+        "A": "It stays fixed at 1 MSS for the entire connection lifetime",
+        "B": "It doubles roughly every Round-Trip Time (exponential growth via +1 MSS per cumulative ACK)",
+        "C": "It halves whenever an acknowledgment arrives without error",
+        "D": "It immediately transmits the whole file in one jumbo Ethernet frame"
+      },
+      "correct": "B",
+      "explanation": "TCP Slow Start probes available link capacity exponentially (+1 MSS per ACK, roughly doubling `cwnd` each RTT) until loss or `ssthresh` transitions it to Congestion Avoidance."
+    },
+    {
+      "id": "cn-tls13-handshake-rtt",
+      "subject": "cn",
+      "topic": "Security & TLS",
+      "difficulty": "medium",
+      "question": "Why does TLS 1.3 cut initial HTTPS connection latency in half compared to classic TLS 1.2 (2-RTT)?",
+      "options": {
+        "A": "TLS 1.3 omits certificate verification altogether",
+        "B": "ClientHello speculatively sends Diffie-Hellman key shares upfront, completing key agreement in 1-RTT",
+        "C": "TLS 1.3 replaces symmetric AES encryption with plaintext headers",
+        "D": "TLS 1.3 embeds DNS MX records inside every GET request"
+      },
+      "correct": "B",
+      "explanation": "Removing obsolete cipher negotiation allows TLS 1.3 `ClientHello` + `ServerHello` to derive shared keys in a single round trip (1-RTT), plus optional 0-RTT resumption."
+    },
+    {
+      "id": "cn-http2-multiplexing-hol",
+      "subject": "cn",
+      "topic": "HTTP & Transport",
+      "difficulty": "hard",
+      "question": "HTTP/2 multiplexes many parallel API/asset requests over one TCP socket, eliminating HTTP/1.1 request queuing. What Head-of-Line blocking limitation still affects HTTP/2 until HTTP/3 (QUIC)?",
+      "options": {
+        "A": "Browsers cannot parse JSON payloads over HTTP/2",
+        "B": "Loss of a single underlying TCP packet stalls all multiplexed HTTP/2 streams on that socket until TCP retransmits it",
+        "C": "HTTP/2 forces every header to remain uncompressed ASCII",
+        "D": "HTTP/2 requires one new TCP handshake per image file"
+      },
+      "correct": "B",
+      "explanation": "Because TCP enforces ordered byte delivery across the whole socket, one dropped TCP segment delays unrelated HTTP/2 streams sharing that connection (solved by independent QUIC streams in HTTP/3)."
+    },
+    {
+      "id": "cn-cidr-subnet-hosts",
+      "subject": "cn",
+      "topic": "IP Addressing",
+      "difficulty": "easy",
+      "question": "In classic IPv4 CIDR routing, how many usable host addresses exist inside a `/26` subnet after reserving the network and broadcast addresses?",
+      "options": {
+        "A": "30 usable hosts",
+        "B": "62 usable hosts",
+        "C": "126 usable hosts",
+        "D": "254 usable hosts"
+      },
+      "correct": "B",
+      "explanation": "A `/26` mask leaves `32 - 26 = 6` host bits (`2^6 = 64` addresses), yielding `64 - 2 = 62` assignable host IPs."
+    },
+    {
+      "id": "oop-dependency-inversion-port",
+      "subject": "oop",
+      "topic": "SOLID Principles",
+      "difficulty": "medium",
+      "question": "Instead of hardcoding `GroqClient` and `MongoClient` inside `InterviewEngine`, the engine accepts abstract `LLMGateway` and `SessionStore` interfaces injected at startup. Which principle does this follow?",
+      "options": {
+        "A": "Multiple inheritance via mixins",
+        "B": "Dependency Inversion Principle (high-level policy depends on abstractions, not concrete I/O drivers)",
+        "C": "Singleton global mutable state",
+        "D": "Operator overloading"
+      },
+      "correct": "B",
+      "explanation": "DIP keeps core domain logic testable and provider-agnostic by letting concrete adapters depend on domain-owned ports rather than vice versa."
+    },
+    {
+      "id": "oop-open-closed-strategy",
+      "subject": "oop",
+      "topic": "Design Patterns",
+      "difficulty": "medium",
+      "question": "Adding support for a new grading rubric (`SystemDesignRubric`) only requires registering one class implementing `EvaluationRubric` without editing existing scoring conditionals. Which principle + pattern pair enables this?",
+      "options": {
+        "A": "Open/Closed Principle paired with the Strategy Pattern",
+        "B": "Busy-waiting paired with Prototype cloning",
+        "C": "Circular inheritance paired with global flags",
+        "D": "God Object encapsulation"
+      },
+      "correct": "A",
+      "explanation": "Defining a stable Strategy interface keeps the orchestrator closed to modification while remaining open to new behavior extensions."
+    },
+    {
+      "id": "oop-immutable-value-object",
+      "subject": "oop",
+      "topic": "Domain Modeling",
+      "difficulty": "hard",
+      "question": "Why are domain Value Objects (such as `DateRange` or `Money(amount_minor, currency)`) commonly modeled as immutable rather than exposing setter methods?",
+      "options": {
+        "A": "Immutable instances prevent aliasing bugs across callers and keep equality/hash codes safe inside sets or cache keys",
+        "B": "Immutable classes bypass garbage collection in Python and Java",
+        "C": "Mutable classes cannot contain constructor validation",
+        "D": "Immutable objects automatically serialize directly to binary SQL tables"
+      },
+      "correct": "A",
+      "explanation": "Immutability ensures sharing references across services or caching them in dictionaries never suffers silent mutation surprises or corrupt hash buckets."
+    },
+    {
+      "id": "oop-facade-subsystem-boundary",
+      "subject": "oop",
+      "topic": "Design Patterns",
+      "difficulty": "easy",
+      "question": "A spoken-interview controller calls one method `voicePipeline.processTurn(audioBlob)` instead of manually coordinating MIME decoding, Whisper STT retries, LLM grading, and TTS synthesis in route handlers. What pattern is `voicePipeline`?",
+      "options": {
+        "A": "Facade Pattern",
+        "B": "Flyweight Pattern",
+        "C": "Visitor Pattern",
+        "D": "Bridge Pattern"
+      },
+      "correct": "A",
+      "explanation": "A Facade exposes a clean high-level workflow interface over several specialized subsystem collaborators."
     }
   ]
 }

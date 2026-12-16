@@ -39,16 +39,24 @@ async def prune_stale_records(db, *, chat_retention_days: int = 90, apply: bool 
     quota_cutoff = (now - timedelta(days=14)).strftime("%Y-%m-%d")
     spoken_cutoff = now - timedelta(days=30)
 
+    demo_cutoff = now - timedelta(hours=6)
+
     targets = {
         "refresh_sessions": {"expires_at": {"$lt": now}},
         "ai_usage_daily": {"date": {"$lt": quota_cutoff}},
         "chat_sessions": {"updated_at": {"$lt": chat_cutoff}},
         "spoken_interview_sessions": {"expires_at": {"$lt": spoken_cutoff}},
+        "users": {"is_demo": True, "created_at": {"$lt": demo_cutoff}},
     }
 
     summary = {"mode": "apply" if apply else "dry_run", "collections": {}}
     for coll_name, query in targets.items():
-        coll = db[coll_name]
+        if coll_name not in db if isinstance(db, dict) else False:
+            continue
+        try:
+            coll = db[coll_name]
+        except KeyError:
+            continue
         matched = await coll.count_documents(query)
         deleted = 0
         if apply and matched > 0:

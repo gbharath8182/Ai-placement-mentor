@@ -96,11 +96,22 @@
                         </div>
                     </div>
                     <div id="spoken-criteria-box" class="exhibit-insight" style="margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.85rem;"></div>
-                    <label for="spoken-turn-mode">Turn flow</label>
-                    <select id="spoken-turn-mode">
-                        <option value="handsfree" selected>Hands-free conversation (automatic pause detection &amp; contextual follow-ups)</option>
-                        <option value="manual">Manual review (stop and edit transcript before sending)</option>
-                    </select>
+                    <div class="spoken-fields">
+                        <div>
+                            <label for="spoken-proctor-mode">Interview environment</label>
+                            <select id="spoken-proctor-mode">
+                                <option value="practice" selected>Practice mode (flexible — no fullscreen lock or tab penalties)</option>
+                                <option value="exam">Exam simulation mode (fullscreen locked + tab-switch 3-strike guard)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="spoken-turn-mode">Turn flow</label>
+                            <select id="spoken-turn-mode">
+                                <option value="handsfree" selected>Hands-free conversation (auto-pause detection &amp; follow-ups)</option>
+                                <option value="manual">Manual review (stop and edit transcript before sending)</option>
+                            </select>
+                        </div>
+                    </div>
                     <button type="button" id="spoken-preview" class="btn-secondary" style="margin-top: 10px;">Listen to voice sample</button><p class="spoken-small">Uses Groq Orpheus speech when available, with automatic browser speech fallback so questions stay audible.</p><label for="spoken-saved">Recent saved sessions (up to 50)</label><select id="spoken-saved"><option value="">No saved session selected</option></select>
                 </div>
                 <div class="spoken-privacy"><p class="spoken-eyebrow">You control the session</p><h3>Camera stays on your device.</h3><p>Your camera is a local mirror for face-to-face practice. We do not upload video, track your gaze or score your appearance.</p><p>When you stop a recording, that answer’s audio is sent to Groq for transcription, then discarded by this app. Confirmed text answers and practice feedback are saved in your account until you delete the session. Groq’s own data policy also applies.</p><p>Sessions accept answers for 24 hours. Each recording is limited to 3 minutes or 8 MB. Feedback evaluates the confirmed transcript across Clarity, Relevance, Specific Evidence, and Technical Reasoning—not accent or eye contact. See our <a href="/privacy">Privacy Policy</a>.</p><label class="spoken-check"><input type="checkbox" id="spoken-camera" checked> Enable my local camera mirror</label><label class="spoken-check"><input type="checkbox" id="spoken-consent"> I agree to send recorded audio for transcription and save confirmed answers and feedback.</label><div class="spoken-actions"><button type="button" id="spoken-start" class="btn-primary">Start practice session</button><button type="button" id="spoken-resume" class="btn-secondary hidden">Resume saved session</button><button type="button" id="spoken-delete-saved" class="btn-secondary hidden">Delete saved session</button></div></div>

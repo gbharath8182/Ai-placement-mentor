@@ -90,21 +90,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (meter) meter.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
     }
 
+    const isExamMode = () => Boolean(session ? session.proctored : element('proctor-mode')?.value === 'exam');
+
     function updateProctorBadge() {
         const badge = element('proctor-badge');
         if (!badge) return;
-        badge.textContent = `Proctored Fullscreen · ${integrityWarnings}/3 warnings`;
+        if (!proctoredActive) {
+            badge.textContent = 'Practice mode · Notes & tabs allowed';
+            badge.classList.remove('has-warnings');
+            return;
+        }
+        badge.textContent = `Exam Mode · ${integrityWarnings}/3 warnings`;
         badge.classList.toggle('has-warnings', integrityWarnings > 0);
     }
 
-    function enterImmersiveMode() {
-        proctoredActive = true;
+    function enterImmersiveMode(enableProctoring = isExamMode()) {
+        proctoredActive = Boolean(enableProctoring);
         document.body.classList.add('spoken-immersive-active');
         element('session')?.classList.add('spoken-immersive');
         updateProctorBadge();
-        const target = element('studio') || document.documentElement;
-        if (target?.requestFullscreen && !document.fullscreenElement) {
-            target.requestFullscreen().catch(() => null);
+        if (proctoredActive) {
+            const target = element('studio') || document.documentElement;
+            if (target?.requestFullscreen && !document.fullscreenElement) {
+                target.requestFullscreen().catch(() => null);
+            }
         }
     }
 
@@ -137,9 +146,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!box) return;
         const count = element('count')?.value || '5';
         const track = element('type')?.value || 'technical';
+        const modeLabel = element('proctor-mode')?.value === 'exam' ? 'Exam simulation (fullscreen locked)' : 'Practice mode (flexible)';
         const stages = STAGE_CRITERIA[count] || STAGE_CRITERIA['5'];
         box.replaceChildren();
-        const heading = textNode('strong', `Round plan (${count} stages) · Proctored Fullscreen · Evaluates Clarity, Relevance, Evidence, Reasoning & Conciseness`);
+        const heading = textNode('strong', `Round plan (${count} stages) · ${modeLabel} · Evaluates Clarity, Relevance, Evidence, Reasoning & Conciseness`);
         heading.style.display = 'block';
         heading.style.marginBottom = '6px';
         const trackLine = textNode('p', TRACK_SUMMARY[track] || '');
@@ -717,9 +727,11 @@ document.addEventListener('DOMContentLoaded', () => {
         exitImmersiveMode();
         stopDevices();
         show('session', false); show('setup', false); show('report', true);
-        const integrityNote = report.integrity?.warnings
-            ? ` Proctor log: ${report.integrity.warnings} warning(s)${report.integrity.ended_by_proctor ? ' (session terminated after reaching limit).' : '.'}`
-            : ' Proctor log: 0 fullscreen/focus warnings.';
+        const integrityNote = report.integrity?.proctored
+            ? (report.integrity.warnings
+                ? ` Exam simulation proctor log: ${report.integrity.warnings} warning(s)${report.integrity.ended_by_proctor ? ' (session terminated after reaching limit).' : '.'}`
+                : ' Exam simulation proctor log: 0 fullscreen/focus warnings.')
+            : ' Session mode: Practice mode (flexible, unproctored).';
         element('report-limitations').textContent = report.limitations + integrityNote;
         element('scores').replaceChildren();
         const labels = { clarity: 'Clarity', relevance: 'Relevance', specificity: 'Specific evidence', technical_reasoning: 'Reasoning' };
@@ -810,6 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     element('count')?.addEventListener('change', renderCriteriaPreview);
     element('type')?.addEventListener('change', renderCriteriaPreview);
+    element('proctor-mode')?.addEventListener('change', renderCriteriaPreview);
     element('turn-mode')?.addEventListener('change', () => {
         if (element('auto-submit')) element('auto-submit').checked = element('turn-mode').value === 'handsfree';
     });
@@ -865,8 +878,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const current = generation;
         busy = true;
         refreshButtons();
-        status('Entering proctored fullscreen and starting interview…');
-        enterImmersiveMode();
+        const useExamMode = element('proctor-mode')?.value === 'exam';
+        status(useExamMode ? 'Entering proctored exam fullscreen and starting interview…' : 'Starting flexible voice & camera practice session…');
+        enterImmersiveMode(useExamMode);
         try {
             const projectContext = element('project-context')?.value?.trim() || '';
             const payload = {
@@ -877,6 +891,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ...(projectContext ? { project_context: projectContext } : {}),
                 num_questions: Number(element('count').value),
                 voice: element('voice').value,
+                proctored: useExamMode,
                 consent: true
             };
             const data = await (await call('/start', payload)).json();
@@ -913,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.status !== 'active') {
                 renderReport(data.summary);
             } else {
-                enterImmersiveMode();
+                enterImmersiveMode(Boolean(data.proctored));
                 renderQuestion(data);
                 await connectDevices();
                 busy = false;
@@ -952,7 +967,7 @@ document.addEventListener('DOMContentLoaded', () => {
     element('proctor-resume')?.addEventListener('click', () => {
         warmUpSpeechAndAudio();
         show('proctor-gate', false);
-        enterImmersiveMode();
+        enterImmersiveMode(true);
         if (session?.status === 'active') speakQuestion();
     });
     element('proctor-end')?.addEventListener('click', () => finishAndRenderReport(false));

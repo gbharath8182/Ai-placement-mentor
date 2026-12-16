@@ -60,7 +60,9 @@ def test_cs_and_hr_banks_validate_cleanly():
     hr_questions = load_hr_questions()
 
     assert {s["slug"] for s in subjects} == {"os", "dbms", "cn", "oop"}
-    assert len(cs_questions) >= 24
+    assert len(cs_questions) >= 40
+    for slug in ("os", "dbms", "cn", "oop"):
+        assert sum(1 for q in cs_questions if q["subject"] == slug) >= 10
     assert len(hr_questions) >= 12
 
 
@@ -79,7 +81,7 @@ def test_cs_endpoints_strip_answer_keys_and_grade_server_side(monkeypatch):
         res = client.get("/fundamentals/cs?subject=os")
         assert res.status_code == 200
         body = res.json()
-        assert len(body["questions"]) >= 6
+        assert len(body["questions"]) >= 10
         for item in body["questions"]:
             assert "correct" not in item
             assert "explanation" not in item
