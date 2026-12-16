@@ -25,7 +25,7 @@
             <p class="workspace-eyebrow">Your workspace / <span id="hero-user-name">Learner</span></p>
             <div class="workspace-heading-row">
                 <div>
-                    <h1 class="dashboard-title">Your next session.</h1>
+                    <h1 class="dashboard-title">Your next <span class="title-accent">session.</span></h1>
                     <p class="dashboard-subtitle">Continue your work, revisit a concept, or prepare for an interview.</p>
                 </div>
                 <a class="btn-secondary" href="/learn">Browse curriculum</a>
@@ -61,11 +61,11 @@
         </div>
         
         <section class="career-shortcuts" aria-label="Career preparation">
-            <a href="/roadmap"><span class="shortcut-index">01 / PREP PLAN</span><strong>Weekly schedule</strong><span id="prep-plan-card-note">Set target role &amp; interview date to prioritize weak topics.</span></a>
-            <a href="/dsa"><span class="shortcut-index">02 / DSA TRACK</span><strong>55 placement problems</strong><span>Filter by company, pattern, and difficulty.</span></a>
-            <a href="/mock-interview"><span class="shortcut-index">03 / INTERVIEW</span><strong>Practice your explanation</strong><span>Text or spoken sessions with contextual follow-ups.</span></a>
-            <a href="/resume"><span class="shortcut-index">04 / RESUME</span><strong>Update your project story</strong><span>Build a document and export a linked PDF.</span></a>
-            <a href="/playground"><span class="shortcut-index">05 / CODE</span><strong>Test an approach</strong><span id="runner-note">Execution requires a configured remote sandbox.</span></a>
+            <a href="/roadmap" id="prep-plan-card" data-icon="calendar"><span class="shortcut-index">01 / PREP PLAN</span><strong>Weekly schedule</strong><span id="prep-plan-card-note" class="shortcut-desc">Set target role &amp; interview date to prioritize weak topics.</span><div id="prep-progress-slot" hidden></div></a>
+            <a href="/dsa" data-icon="code"><span class="shortcut-index">02 / DSA TRACK</span><strong>55 placement problems</strong><span class="shortcut-desc">Filter by company, pattern, and difficulty.</span></a>
+            <a href="/mock-interview" data-icon="mic"><span class="shortcut-index">03 / INTERVIEW</span><strong>Practice your explanation</strong><span class="shortcut-desc">Text, voice, HR coaching, or proctored exam mode.</span></a>
+            <a href="/resume" data-icon="file"><span class="shortcut-index">04 / RESUME</span><strong>Update your project story</strong><span class="shortcut-desc">Build a document and export a linked PDF.</span></a>
+            <a href="/playground" data-icon="terminal"><span class="shortcut-index">05 / CODE</span><strong>Test an approach</strong><span id="runner-note" class="shortcut-desc">Execution requires a configured remote sandbox.</span></a>
         </section>
 
         <!-- Domain Cards Grid -->

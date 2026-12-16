@@ -130,7 +130,24 @@
         });
     }
 
+    function setHistoryDrawer(open) {
+        const pane = document.getElementById("mentor-sessions-pane");
+        const backdrop = document.getElementById("mentor-sessions-backdrop");
+        const toggle = document.getElementById("mentor-history-toggle-btn");
+        const visible = Boolean(open);
+        pane?.classList.toggle("is-open", visible);
+        if (backdrop) backdrop.hidden = !visible;
+        toggle?.setAttribute("aria-expanded", String(visible));
+    }
+
+    function updateHistoryToggleLabel() {
+        const toggle = document.getElementById("mentor-history-toggle-btn");
+        if (!toggle) return;
+        toggle.textContent = sessions.length ? `Chats (${sessions.length})` : "Chats";
+    }
+
     function renderSessionList(filterText = "") {
+        updateHistoryToggleLabel();
         const list = document.getElementById("mentor-session-list");
         if (!list) return;
         list.replaceChildren();
@@ -236,7 +253,7 @@
             if (select && [...select.options].some(o => o.value === activeTopicSlug)) {
                 select.value = activeTopicSlug;
             }
-            document.getElementById("mentor-sessions-pane")?.classList.remove("is-open");
+            setHistoryDrawer(false);
         } catch { }
     }
 
@@ -278,7 +295,17 @@
     function updateChatHeader() {
         const titleEl = document.getElementById("mentor-chat-title");
         const topicEl = document.getElementById("mentor-chat-topic");
-        if (titleEl) titleEl.textContent = activeTitle || "General Placement Mentor";
+        if (titleEl) {
+            const label = activeTitle || "General Placement Mentor";
+            if (label === "General Placement Mentor") {
+                const accent = document.createElement("span");
+                accent.className = "title-accent";
+                accent.textContent = "Mentor.";
+                titleEl.replaceChildren(document.createTextNode("General Placement "), accent);
+            } else {
+                titleEl.textContent = label;
+            }
+        }
         if (topicEl) topicEl.textContent = `Context: ${topicTitleMap[activeTopicSlug] || activeTopicSlug} · Safety & Hybrid RAG active`;
     }
 
@@ -489,10 +516,20 @@
             if (panel) panel.hidden = !panel.hidden;
         });
         document.getElementById("mentor-sim-toggle-btn")?.addEventListener("click", () => {
-            document.getElementById("mentor-sim-pane")?.classList.toggle("is-collapsed");
+            const collapsed = document.getElementById("mentor-sim-pane")?.classList.toggle("is-collapsed");
+            document.getElementById("mentor-workspace")?.classList.toggle("is-sim-collapsed", Boolean(collapsed));
+            document.getElementById("mentor-sim-toggle-btn")?.setAttribute("aria-expanded", String(!collapsed));
         });
         document.getElementById("mentor-history-toggle-btn")?.addEventListener("click", () => {
-            document.getElementById("mentor-sessions-pane")?.classList.toggle("is-open");
+            const pane = document.getElementById("mentor-sessions-pane");
+            setHistoryDrawer(!pane?.classList.contains("is-open"));
+        });
+        document.getElementById("mentor-history-close-btn")?.addEventListener("click", () => setHistoryDrawer(false));
+        document.getElementById("mentor-sessions-backdrop")?.addEventListener("click", () => setHistoryDrawer(false));
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && document.getElementById("mentor-sessions-pane")?.classList.contains("is-open")) {
+                setHistoryDrawer(false);
+            }
         });
         document.getElementById("mentor-export-btn")?.addEventListener("click", () => {
             const lines = activeMessages.map(m => `[${String(m.role || "").toUpperCase()}]\n${m.content || ""}`);

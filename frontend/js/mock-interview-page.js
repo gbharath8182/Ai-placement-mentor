@@ -1,3 +1,129 @@
+let miDomainsList = [];
+
+function miFormatDate(iso) {
+    if (!iso) return "";
+    try {
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    } catch { return ""; }
+}
+
+function miUpdateActiveDomainUI() {
+    const pill = document.getElementById("mi-active-domain-pill");
+    const active = miDomainsList.find(d => d.slug === miState.domainSlug) || miDomainsList[0];
+    if (active) miState.domainSlug = active.slug;
+    if (pill) {
+        pill.textContent = active ? `Focus: ${active.title || active.slug}` : "Focus: No domain selected";
+    }
+    document.querySelectorAll(".mi-domain-card").forEach(card => {
+        const isSel = card.getAttribute("data-slug") === miState.domainSlug;
+        card.classList.toggle("is-selected", isSel);
+        card.setAttribute("aria-pressed", String(isSel));
+    });
+}
+
+async function miLoadLastSession() {
+    const titleEl = document.getElementById("mi-last-session-title");
+    const metaEl = document.getElementById("mi-last-session-meta");
+    const actionsEl = document.getElementById("mi-last-session-actions");
+    if (!titleEl || !metaEl || !actionsEl) return;
+
+    try {
+        const [spokenRes, textRes] = await Promise.allSettled([
+            authFetch("/mock-interview/spoken/sessions"),
+            authFetch("/mock-interview/sessions"),
+        ]);
+        const spokenList = spokenRes.status === "fulfilled" && spokenRes.value.ok ? await spokenRes.value.json().catch(() => []) : [];
+        const textList = textRes.status === "fulfilled" && textRes.value.ok ? await textRes.value.json().catch(() => []) : [];
+
+        const candidates = [];
+        if (Array.isArray(spokenList) && spokenList.length) {
+            const latestSpoken = spokenList[0];
+            candidates.push({
+                kind: "spoken",
+                ts: new Date(latestSpoken.created_at || 0).getTime() || 0,
+                data: latestSpoken,
+            });
+        }
+        if (Array.isArray(textList) && textList.length) {
+            const latestText = textList[0];
+            candidates.push({
+                kind: "text",
+                ts: new Date(latestText.updated_at || 0).getTime() || 0,
+                data: latestText,
+            });
+        }
+
+        actionsEl.replaceChildren();
+        if (!candidates.length) {
+            titleEl.textContent = "No interview sessions recorded yet.";
+            metaEl.textContent = "Pick any mode below to complete your first round—your scores, transcript notes, and resume button will appear here.";
+            const quickBtn = document.createElement("button");
+            quickBtn.type = "button";
+            quickBtn.className = "btn-secondary";
+            quickBtn.textContent = "Try Voice Studio →";
+            quickBtn.addEventListener("click", () => {
+                window.openSpokenStudioPreset?.({ domainSlug: miState.domainSlug, interviewType: "technical", proctorMode: "practice" });
+            });
+            actionsEl.appendChild(quickBtn);
+            return;
+        }
+
+        candidates.sort((a, b) => b.ts - a.ts);
+        const top = candidates[0];
+        if (top.kind === "spoken") {
+            const s = top.data;
+            const trackLabel = (s.interview_type || "technical").replace(/^\w/, c => c.toUpperCase());
+            const statusLabel = s.status === "completed" ? "Completed" : s.status === "ended" ? "Ended" : "In progress";
+            const proctorLabel = s.proctored ? "Exam mode" : "Practice mode";
+            titleEl.textContent = `${trackLabel} Spoken Round · ${s.domain || s.domain_slug || "Interview"}`;
+            const parts = [statusLabel, proctorLabel];
+            if (typeof s.answered === "number") parts.push(`${s.answered}/${s.num_questions || 5} stages`);
+            if (typeof s.average_score === "number") parts.push(`Avg ${s.average_score}/10`);
+            const when = miFormatDate(s.created_at);
+            if (when) parts.push(when);
+            metaEl.textContent = parts.join(" · ");
+
+            const resumeBtn = document.createElement("button");
+            resumeBtn.type = "button";
+            resumeBtn.className = "btn-primary";
+            resumeBtn.textContent = s.status === "active" ? "Resume session →" : "Open review & studio →";
+            resumeBtn.addEventListener("click", () => {
+                window.openSpokenStudioPreset?.({
+                    domainSlug: s.domain_slug || miState.domainSlug,
+                    interviewType: s.interview_type || "technical",
+                    proctorMode: s.proctored ? "exam" : "practice",
+                    selectSessionId: s.session_id,
+                });
+            });
+            actionsEl.appendChild(resumeBtn);
+        } else {
+            const t = top.data;
+            const modeLabel = (t.mode || "mixed").toUpperCase();
+            titleEl.textContent = `Written ${modeLabel} Round · ${t.domain_slug || "Workspace"}`;
+            const parts = [t.status === "completed" ? "Completed" : t.status === "ended" ? "Ended" : "Active"];
+            parts.push(`${t.answered || 0}/${t.total_questions || 5} answered`);
+            if (typeof t.average_score === "number") parts.push(`Avg ${t.average_score}/10`);
+            const when = miFormatDate(t.updated_at);
+            if (when) parts.push(when);
+            metaEl.textContent = parts.join(" · ");
+
+            const startAnotherBtn = document.createElement("button");
+            startAnotherBtn.type = "button";
+            startAnotherBtn.className = "btn-secondary";
+            startAnotherBtn.textContent = "Start fresh round →";
+            startAnotherBtn.addEventListener("click", () => {
+                if (!miState.domainSlug && t.domain_slug) miState.domainSlug = t.domain_slug;
+                miStartInterview(t.mode || "mixed");
+            });
+            actionsEl.appendChild(startAnotherBtn);
+        }
+    } catch {
+        titleEl.textContent = "Recent sessions unavailable.";
+        metaEl.textContent = "Choose any format below to begin a fresh practice interview.";
+    }
+}
+
 async function miPageLoadDomains() {
     miShowPanel("mi-loading");
     try {
@@ -8,33 +134,42 @@ async function miPageLoadDomains() {
             return;
         }
         const domains = await res.json();
+        miDomainsList = Array.isArray(domains) ? domains : [];
         const grid = document.getElementById("mi-domain-grid");
         const empty = document.getElementById("mi-domain-empty");
         grid.innerHTML = "";
 
-        if (!domains || domains.length === 0) {
+        if (!miDomainsList.length) {
             empty.classList.remove("hidden");
+            miUpdateActiveDomainUI();
             miShowPanel("mi-domain-select");
             return;
         }
         empty.classList.add("hidden");
+        if (!miState.domainSlug) miState.domainSlug = miDomainsList[0].slug;
 
-        domains.forEach((domain) => {
+        miDomainsList.forEach((domain) => {
             const card = document.createElement("button");
             card.type = "button";
             card.className = "mi-domain-card";
+            card.setAttribute("data-slug", domain.slug);
             const title = document.createElement("h3");
             title.textContent = domain.title || domain.slug;
             const description = document.createElement("p");
             description.textContent = domain.description || "";
-            card.append(title, description);
+            const hint = document.createElement("span");
+            hint.className = "mi-domain-cta";
+            hint.textContent = "Configure text or spoken options →";
+            card.append(title, description, hint);
             card.addEventListener("click", () => {
                 miState.domainSlug = domain.slug;
+                miUpdateActiveDomainUI();
                 miPageShowModeStep();
             });
             grid.appendChild(card);
         });
 
+        miUpdateActiveDomainUI();
         miPageShowDomainStep();
         miShowPanel("mi-domain-select");
     } catch (e) {
@@ -81,7 +216,7 @@ async function miPageEndInterviewNow() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    miPageLoadDomains();
+    Promise.allSettled([miPageLoadDomains(), miLoadLastSession()]);
 
     document.getElementById("mi-back-to-domains").addEventListener("click", () => {
         miPageShowDomainStep();
@@ -91,6 +226,30 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.addEventListener("click", () => {
             miStartInterview(btn.getAttribute("data-mode"));
         });
+    });
+
+    document.querySelectorAll(".mi-quick-text-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const mode = btn.getAttribute("data-quick-mode") || "technical";
+            if (!miState.domainSlug && miDomainsList.length) {
+                miState.domainSlug = miDomainsList[0].slug;
+            }
+            if (!miState.domainSlug) {
+                if (typeof miShowNotice === "function") miShowNotice("No domain loaded yet to start a written interview.");
+                return;
+            }
+            miStartInterview(mode);
+        });
+    });
+
+    document.getElementById("mi-quick-voice")?.addEventListener("click", () => {
+        window.openSpokenStudioPreset?.({ domainSlug: miState.domainSlug, interviewType: "technical", proctorMode: "practice" });
+    });
+    document.getElementById("mi-quick-hr")?.addEventListener("click", () => {
+        window.openSpokenStudioPreset?.({ domainSlug: miState.domainSlug, interviewType: "hr", proctorMode: "practice" });
+    });
+    document.getElementById("mi-quick-exam")?.addEventListener("click", () => {
+        window.openSpokenStudioPreset?.({ domainSlug: miState.domainSlug, interviewType: "panel", proctorMode: "exam" });
     });
 
     document.getElementById("mi-submit-btn").addEventListener("click", miSubmitAnswer);

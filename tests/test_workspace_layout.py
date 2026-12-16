@@ -68,8 +68,18 @@ def test_spoken_interview_has_explicit_consent_local_mirror_and_review_controls(
     page = Page("mock-interview")
     ids = [attrs["id"] for tag, attrs in page.elements if "id" in attrs]
     assert len(ids) == len(set(ids))
-    assert {"spoken-consent", "spoken-video", "spoken-transcript", "spoken-record", "spoken-submit", "spoken-delete", "spoken-report"} <= set(ids)
+    assert {
+        "mi-last-session", "mi-featured-modes", "mi-quick-voice", "mi-quick-hr", "mi-quick-exam",
+        "spoken-consent", "spoken-video", "spoken-transcript", "spoken-record", "spoken-submit", "spoken-delete", "spoken-report",
+    } <= set(ids)
     video = next(attrs for tag, attrs in page.elements if tag == "video")
     assert "muted" in video and "playsinline" in video
     consent = next(attrs for tag, attrs in page.elements if attrs.get("id") == "spoken-consent")
     assert "checked" not in consent
+
+
+def test_mentor_has_collapsible_history_drawer_and_simulation_controls():
+    page = Page("mentor")
+    ids = [attrs["id"] for tag, attrs in page.elements if "id" in attrs]
+    assert len(ids) == len(set(ids))
+    assert {"mentor-sessions-pane", "mentor-sessions-backdrop", "mentor-history-toggle-btn", "mentor-history-close-btn", "mentor-input", "mentor-topic-select", "mentor-sim-pane"} <= set(ids)

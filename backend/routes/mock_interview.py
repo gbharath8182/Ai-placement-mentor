@@ -365,3 +365,31 @@ async def explain_more(req: ExplainMoreRequest, current_user: dict = Depends(get
         "Practice: " + teaching.next_practice, "Check understanding: " + teaching.check_understanding,
     ])
     return {"explanation": explanation, "teaching": teaching.model_dump(), "model_used": model}
+
+
+@router.get("/sessions")
+async def list_mock_interview_sessions(current_user: dict = Depends(get_current_user)):
+    """Return recent written mock interview summaries for the active learner."""
+    cursor = (
+        get_collection("interview_sessions")
+        .find({"user_id": str(current_user["id"])}, {"questions_asked": 0, "_domain_doc": 0})
+        .sort("updated_at", -1)
+        .limit(20)
+        .max_time_ms(5000)
+    )
+    items = []
+    async for item in cursor:
+        results = item.get("results") or []
+        scores = [r.get("score") for r in results if isinstance(r.get("score"), (int, float))]
+        avg = round(sum(scores) / len(scores), 1) if scores else None
+        items.append({
+            "session_id": item.get("_id"),
+            "domain_slug": item.get("domain_slug", ""),
+            "mode": item.get("mode", "mixed"),
+            "status": item.get("status", "active"),
+            "answered": len(results),
+            "total_questions": item.get("num_questions", 5),
+            "average_score": avg,
+            "updated_at": item.get("updated_at") or item.get("created_at"),
+        })
+    return items

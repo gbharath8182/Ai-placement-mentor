@@ -22,11 +22,56 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (activeDomainCard?.isConnected) activeDomainCard.focus();
         else document.getElementById('domain-search').focus();
     });
+    enhanceShortcutCards();
     await Promise.allSettled([loadDashboardDomains(), loadDashboardStats(user), loadStudyOverview(), loadPrepPlanSummary()]);
 });
 
+function createShortcutIcon(kind) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const paths = {
+        calendar: ['M8 2v4', 'M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z'],
+        code: ['m16 18 6-6-6-6', 'm8 6-6 6 6 6'],
+        mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3'],
+        file: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z', 'M14 2v6h6', 'M8 13h8', 'M8 17h5'],
+        terminal: ['m4 17 6-6-6-6', 'M12 19h8'],
+    };
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    (paths[kind] || paths.code).forEach(d => {
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+    });
+    return svg;
+}
+
+function enhanceShortcutCards() {
+    document.querySelectorAll('.career-shortcuts > a').forEach(card => {
+        const indexEl = card.querySelector('.shortcut-index');
+        const kind = card.getAttribute('data-icon');
+        if (!indexEl || !kind || card.querySelector('.shortcut-head')) return;
+        const head = document.createElement('div');
+        head.className = 'shortcut-head';
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'shortcut-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.appendChild(createShortcutIcon(kind));
+        indexEl.before(head);
+        head.append(indexEl, iconWrap);
+    });
+}
+
 async function loadPrepPlanSummary() {
     const el = document.getElementById('prep-plan-card-note');
+    const slot = document.getElementById('prep-progress-slot');
     if (!el) return;
     try {
         const res = await authFetch('/prep-plan', { signal: AbortSignal.timeout(8000) });
@@ -38,7 +83,45 @@ async function loadPrepPlanSummary() {
         const plan = data.plan;
         if (!plan) return;
         const s = plan.summary || {};
-        el.textContent = `${plan.target_role_label} · ${plan.days_remaining}d left · ${s.completed_tasks || 0}/${s.total_tasks || 0} tasks done`;
+        const done = Number(s.completed_tasks) || 0;
+        const total = Number(s.total_tasks) || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        el.textContent = `${plan.target_role_label} · ${plan.days_remaining}d remaining`;
+        if (slot) {
+            const radius = 16;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference * (1 - pct / 100);
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'prep-ring-svg');
+            svg.setAttribute('viewBox', '0 0 40 40');
+            svg.setAttribute('aria-hidden', 'true');
+            const track = document.createElementNS(svgNS, 'circle');
+            track.setAttribute('class', 'prep-ring-track');
+            track.setAttribute('cx', '20');
+            track.setAttribute('cy', '20');
+            track.setAttribute('r', String(radius));
+            const fill = document.createElementNS(svgNS, 'circle');
+            fill.setAttribute('class', 'prep-ring-fill');
+            fill.setAttribute('cx', '20');
+            fill.setAttribute('cy', '20');
+            fill.setAttribute('r', String(radius));
+            fill.setAttribute('stroke-dasharray', circumference.toFixed(2));
+            fill.setAttribute('stroke-dashoffset', offset.toFixed(2));
+            svg.append(track, fill);
+
+            const meta = document.createElement('div');
+            meta.className = 'prep-ring-meta';
+            const topLine = document.createElement('b');
+            topLine.textContent = `${pct}% complete`;
+            const subLine = document.createElement('span');
+            subLine.textContent = `${done}/${total} scheduled tasks done`;
+            meta.append(topLine, subLine);
+
+            slot.className = 'prep-progress-widget';
+            slot.replaceChildren(svg, meta);
+            slot.hidden = false;
+        }
     } catch { }
 }
 

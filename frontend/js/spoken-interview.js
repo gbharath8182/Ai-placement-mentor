@@ -396,13 +396,14 @@ document.addEventListener('DOMContentLoaded', () => {
         status('Interviewer preparing response…');
         const fullLine = session.reaction ? `${session.reaction} ${session.question}` : session.question;
         let finishedTriggered = false;
+        let speechStatusOverride = '';
         const finishTurn = () => {
             if (finishedTriggered || current !== generation) return;
             finishedTriggered = true;
             busy = false;
             refreshButtons();
             if (isHandsFree()) scheduleAutoNextTurn(current);
-            else status('Your turn. Click Start microphone or Type answer.');
+            else status(speechStatusOverride || 'Your turn. Click Start microphone or Type answer.');
         };
         try {
             if (!questionAudio) {
@@ -414,13 +415,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (current === generation && !finishedTriggered) status('Interviewer speaking…');
         } catch (error) {
             if (current !== generation) return;
+            speechStatusOverride = `Using browser speech fallback — ${error.message}. Click Start microphone or Type answer.`;
             const spokeFallback = speakWithBrowserFallback(
                 fullLine,
                 current,
-                `Interviewer speaking (browser voice fallback — ${error.message}).`,
+                `Using browser speech fallback — ${error.message}.`,
                 finishTurn
             );
             if (!spokeFallback) {
+                speechStatusOverride = `Voice playback unavailable (${error.message}). Read question above and type or speak.`;
                 busy = false;
                 refreshButtons();
                 finishTurn();
@@ -477,6 +480,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (current !== generation) return;
             session = data;
             if (data.done) {
+                busy = false;
+                refreshButtons();
                 renderReport(data.summary);
             } else {
                 renderQuestion(data);
@@ -827,8 +832,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (element('auto-submit')) element('auto-submit').checked = element('turn-mode').value === 'handsfree';
     });
 
-    element('open').addEventListener('click', async () => {
-        miEl('mi-domain-select').classList.add('hidden');
+    async function openSpokenStudioPreset({ domainSlug = null, interviewType = null, proctorMode = null, selectSessionId = null } = {}) {
+        if (domainSlug && window.miState) {
+            window.miState.domainSlug = domainSlug;
+        }
+        if (interviewType && element('type')) {
+            element('type').value = interviewType;
+        }
+        if (proctorMode && element('proctor-mode')) {
+            element('proctor-mode').value = proctorMode;
+        }
+        miEl('mi-domain-select')?.classList.add('hidden');
         show('studio', true); show('setup', true); show('session', false); show('report', false);
         renderCriteriaPreview();
         const saved = sessionStorage.getItem(storageKey);
@@ -838,7 +852,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await (await call('/capabilities')).json();
             if (!data.configured) status('Spoken interviews need Groq audio access configured by the server admin.', true);
             await loadSavedSessions();
+            if (selectSessionId && element('saved')) {
+                const opt = [...element('saved').options].find(o => o.value === selectSessionId);
+                if (opt) {
+                    element('saved').value = selectSessionId;
+                    show('resume', true);
+                    show('delete-saved', true);
+                }
+            }
         } catch (error) { status(error.message, true); }
+    }
+
+    window.openSpokenStudioPreset = openSpokenStudioPreset;
+
+    element('open').addEventListener('click', () => {
+        openSpokenStudioPreset();
     });
 
     element('preview').addEventListener('click', async () => {

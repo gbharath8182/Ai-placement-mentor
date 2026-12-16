@@ -43,6 +43,9 @@ class FakeCursor:
         self.maximum = len(documents)
         self.timeout = None
 
+    def sort(self, *args, **kwargs):
+        return self
+
     def limit(self, maximum):
         self.maximum = maximum
         return self
@@ -536,6 +539,16 @@ class InterviewTests(unittest.IsolatedAsyncioTestCase):
         for value in [float("nan"), float("inf"), -float("inf")]:
             with self.subTest(score=value), self.assertRaises(ValidationError):
                 interview.TechnicalGrade.model_validate({**GRADE, "rubric_scores": {**GRADE["rubric_scores"], "correctness": value}})
+
+    def test_list_sessions_returns_recent_summaries(self):
+        self.seed()
+        with self.client() as client:
+            res = client.get("/mock-interview/sessions")
+            self.assertEqual(res.status_code, 200)
+            items = res.json()
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["session_id"], "session-one")
+            self.assertEqual(items[0]["mode"], "coding")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@
     <main class="aptitude-container" id="main-content">
         <header class="dashboard-hero" style="margin-bottom: 24px;">
             <p class="workspace-eyebrow">Study / Aptitude &amp; CS Screens</p>
-            <h1 class="dashboard-title">Aptitude practice.</h1>
+            <h1 class="dashboard-title">Aptitude <span class="title-accent">practice.</span></h1>
             <p class="dashboard-subtitle">Server-graded quantitative, logical reasoning, and computer-science screens across 10 company styles. Practice untimed or run a 15-minute timed simulation.</p>
         </header>
 
@@ -52,11 +52,11 @@
                     <span>Score: <strong id="score-counter" style="color: var(--accent-primary);">0 / 0</strong></span>
                 </span>
                 <label for="company-filter" class="sr-only">Company filter</label>
-                <select id="company-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 150px;">
+                <select id="company-filter" class="form-select" style="width: auto; min-width: 155px;">
                     <option value="all">All Companies</option>
                 </select>
                 <label for="category-filter" class="sr-only">Category filter</label>
-                <select id="category-filter" class="form-select" style="padding: 6px 28px 6px 10px; font-size: 0.85rem; width: 175px;">
+                <select id="category-filter" class="form-select" style="width: auto; min-width: 175px;">
                     <option value="all">All Categories</option>
                 </select>
                 <button type="button" class="btn-primary" id="start-timed-btn" hidden style="width: auto; padding: 8px 16px;">Start 15m Test</button>

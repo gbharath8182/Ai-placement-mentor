@@ -47,4 +47,14 @@
             }
         });
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine !== false && document.head && !document.getElementById('google-fonts-css')) {
+        window.addEventListener('load', () => {
+            if (navigator.onLine === false || document.getElementById('google-fonts-css')) return;
+            const fonts = document.createElement('link');
+            fonts.id = 'google-fonts-css';
+            fonts.rel = 'stylesheet';
+            fonts.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap';
+            document.head.appendChild(fonts);
+        });
+    }
 })();

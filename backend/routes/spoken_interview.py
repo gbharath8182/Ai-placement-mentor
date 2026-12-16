@@ -405,8 +405,50 @@ async def retrieve(session_id: SessionId, user: dict = Depends(get_current_user)
 
 @router.get("/sessions")
 async def recent_sessions(user: dict = Depends(get_current_user)):
-    cursor = sessions().find({"user_id": str(user["id"])}, {"turns": 0}).sort("created_at", -1).limit(50).max_time_ms(5000)
-    return [{"session_id": item["_id"], "domain": item["domain_title"], "status": item["status"], "created_at": item["created_at"]} async for item in cursor]
+    cursor = (
+        sessions()
+        .find(
+            {"user_id": str(user["id"])},
+            {
+                "domain_title": 1,
+                "domain_slug": 1,
+                "interview_type": 1,
+                "difficulty": 1,
+                "proctored": 1,
+                "num_questions": 1,
+                "status": 1,
+                "created_at": 1,
+                "turns.review": 1,
+            },
+        )
+        .sort("created_at", -1)
+        .limit(50)
+        .max_time_ms(5000)
+    )
+    items = []
+    async for item in cursor:
+        turns = item.get("turns") or []
+        averages = []
+        for turn in turns:
+            rev = turn.get("review") or {}
+            vals = [rev.get(k) for k in ("clarity", "relevance", "specificity", "technical_reasoning") if isinstance(rev.get(k), (int, float))]
+            if vals:
+                averages.append(sum(vals) / len(vals))
+        avg_score = round(sum(averages) / len(averages), 1) if averages else None
+        items.append({
+            "session_id": item["_id"],
+            "domain": item.get("domain_title", item.get("domain_slug", "")),
+            "domain_slug": item.get("domain_slug", ""),
+            "interview_type": item.get("interview_type", "technical"),
+            "difficulty": item.get("difficulty", "intermediate"),
+            "proctored": bool(item.get("proctored", False)),
+            "answered": len(turns),
+            "num_questions": item.get("num_questions", 5),
+            "average_score": avg_score,
+            "status": item.get("status", "active"),
+            "created_at": item.get("created_at"),
+        })
+    return items
 
 
 @router.post("/preview-voice")

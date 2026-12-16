@@ -26,12 +26,82 @@
 
         <div id="mi-domain-select" class="mi-page-panel glass-panel">
             <div id="mi-domain-grid-wrap">
-                <h1>Mock Interview</h1>
-                <p>Pick a domain to start a practice interview.</p>
-                <div id="mi-domain-grid" class="mi-domain-grid"></div>
-                <p id="mi-domain-empty" class="hidden" style="color: var(--text-muted);">
-                    No domains with interview content yet. Check back soon.
-                </p>
+                <header class="dashboard-hero mi-hub-hero">
+                    <p class="workspace-eyebrow">Career / Text · Voice · HR · Exam Simulation</p>
+                    <h1 class="dashboard-title">Mock <span class="title-accent">interviews.</span></h1>
+                    <p class="dashboard-subtitle">Choose a format tailored to how you are evaluated—from written rubric rounds and hands-free voice follow-ups to HR coaching or fullscreen exam simulation.</p>
+                </header>
+
+                <section id="mi-last-session" class="mi-last-session" aria-label="Last interview session">
+                    <div class="mi-last-session-copy">
+                        <p class="spoken-eyebrow">Last session</p>
+                        <strong id="mi-last-session-title">Checking recent sessions…</strong>
+                        <p id="mi-last-session-meta" class="mi-last-session-meta">Loading your latest interview summary and score evidence.</p>
+                    </div>
+                    <div class="mi-last-session-actions" id="mi-last-session-actions"></div>
+                </section>
+
+                <section aria-label="Interview formats">
+                    <div class="mi-section-head">
+                        <div>
+                            <h2>Choose an interview format</h2>
+                            <p>Every mode runs against your selected focus domain and optional resume context.</p>
+                        </div>
+                        <span class="detail-chip" id="mi-active-domain-pill">Focus: Loading domain…</span>
+                    </div>
+                    <div class="mi-featured-modes" id="mi-featured-modes">
+                        <article class="mi-format-card">
+                            <span class="mi-format-badge">01 / Written Practice</span>
+                            <h3>Text &amp; Coding Round</h3>
+                            <p>Timed-pace typed engineering or coding questions with hints, rubric scoring, and step-by-step Explain More coaching.</p>
+                            <div class="mi-format-actions">
+                                <button type="button" class="btn-primary mi-quick-text-btn" data-quick-mode="coding">Start Coding Round</button>
+                                <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="technical">Technical Q&amp;A</button>
+                            </div>
+                        </article>
+
+                        <article class="mi-format-card mi-format-card-featured">
+                            <span class="mi-format-badge">02 / Spoken Studio</span>
+                            <h3>Camera &amp; Voice Conversation</h3>
+                            <p>Hands-free spoken dialogue that remembers your answers and probes real architecture decisions. Video stays local in your browser.</p>
+                            <div class="mi-format-actions">
+                                <button type="button" class="btn-primary" id="mi-quick-voice">Start Voice Session →</button>
+                            </div>
+                        </article>
+
+                        <article class="mi-format-card">
+                            <span class="mi-format-badge">03 / STAR &amp; Delivery</span>
+                            <h3>HR &amp; Behavioral Coach</h3>
+                            <p>Practice plain-English ownership, conflict resolution, and STAR stories with spoken or typed follow-ups—zero irrelevant coding prompts.</p>
+                            <div class="mi-format-actions">
+                                <button type="button" class="btn-primary" id="mi-quick-hr">Start HR Mode →</button>
+                                <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="hr">Typed HR</button>
+                            </div>
+                        </article>
+
+                        <article class="mi-format-card">
+                            <span class="mi-format-badge">04 / Fullscreen Guard</span>
+                            <h3>Exam Simulation Mode</h3>
+                            <p>Mixed placement panel locked to fullscreen with tab-switch detection and a 3-strike integrity log for real test discipline.</p>
+                            <div class="mi-format-actions">
+                                <button type="button" class="btn-primary" id="mi-quick-exam">Launch Exam Simulation →</button>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="mi-domain-section" aria-label="Focus domain selection">
+                    <div class="mi-section-head">
+                        <div>
+                            <h2>Focus domain &amp; custom context</h2>
+                            <p>Select a domain below to set it active or open the full round configurator with project summary overrides.</p>
+                        </div>
+                    </div>
+                    <div id="mi-domain-grid" class="mi-domain-grid"></div>
+                    <p id="mi-domain-empty" class="hidden" style="color: var(--text-muted); margin-top: 12px;">
+                        No domains with interview content yet. Check back soon.
+                    </p>
+                </section>
             </div>
 
             <div id="mi-mode-grid-wrap" class="hidden">

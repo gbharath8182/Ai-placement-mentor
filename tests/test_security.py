@@ -508,6 +508,13 @@ def test_demo_login_sets_httponly_cookies_and_blocks_reset(monkeypatch):
         assert expired_demo_id not in remaining_ids
         assert all(p.get("user_id") != expired_demo_id for p in colls["prep_plans"].docs)
 
+        # Demo user receives a lived-in seeded workspace (streak, DSA solved, spoken session, mastered topics, prep plan)
+        assert colls["streaks"].docs[0]["current_streak"] == 4
+        assert len(colls["dsa_submissions"].docs) == 3
+        assert len(colls["spoken_interview_sessions"].docs) == 1
+        assert len(colls["user_mastery"].docs) == 3
+        assert colls["prep_plans"].docs[0]["summary"]["completed_tasks"] == 3
+
         # Demo account cannot use password reset or account deletion
         token = tokens.create_reset_token(body["user"]["email"])
         assert client.post("/auth/reset-password", json={"token": token, "password": "new-password"}).status_code == 400

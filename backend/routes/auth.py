@@ -244,34 +244,159 @@ async def _cleanup_expired_demos(users_coll, now: datetime) -> None:
 async def _seed_demo_workspace(user_id) -> None:
     from bson import ObjectId
     from backend.prep_plan import build_prep_plan
+    from backend.dsa import load_dsa_problems
 
     owner = user_id if isinstance(user_id, ObjectId) else ObjectId(str(user_id))
+    owner_str = str(owner)
     now = datetime.now(timezone.utc)
+    local_now = datetime.now()
+    today_str = local_now.strftime("%Y-%m-%d")
+
     progress = get_collection("user_progress")
     if hasattr(progress, "update_one"):
-        await progress.update_one(
-            {"user_id": owner, "topic_slug": "python-foundations-values-and-types"},
-            {"$set": {"status": "completed", "updated_at": now}},
-            upsert=True,
-        )
-        await progress.update_one(
-            {"user_id": owner, "topic_slug": "python-foundations-loops-and-invariants"},
-            {"$set": {"status": "in_progress", "updated_at": now}},
-            upsert=True,
-        )
+        for slug, status_val, days_ago in (
+            ("python-foundations-values-and-types", "completed", 3),
+            ("python-foundations-numeric-reasoning", "completed", 2),
+            ("python-foundations-text-and-unicode", "completed", 1),
+            ("python-foundations-loops-and-invariants", "in_progress", 0),
+        ):
+            await progress.update_one(
+                {"user_id": owner, "topic_slug": slug},
+                {"$set": {"status": status_val, "updated_at": now - timedelta(days=days_ago)}},
+                upsert=True,
+            )
+
     mastery = get_collection("user_mastery")
     if hasattr(mastery, "update_one"):
-        await mastery.update_one(
-            {"_id": f"demo:{owner}:loops"},
+        demo_mastery_docs = (
+            (
+                f"demo:{owner}:values",
+                "python-foundations-values-and-types",
+                now - timedelta(days=3),
+                [
+                    {"kind": "quiz", "score": 100.0, "source_id": "pf-values-alias", "concept_id": "python-name-binding", "recorded_at": now - timedelta(days=3)},
+                    {"kind": "quiz", "score": 100.0, "source_id": "pf-values-equality", "concept_id": "python-equality-and-identity", "recorded_at": now - timedelta(days=3)},
+                ],
+            ),
+            (
+                f"demo:{owner}:numeric",
+                "python-foundations-numeric-reasoning",
+                now - timedelta(days=2),
+                [
+                    {"kind": "quiz", "score": 100.0, "source_id": "pf-numbers-floor", "concept_id": "python-floor-division", "recorded_at": now - timedelta(days=2)},
+                    {"kind": "quiz", "score": 100.0, "source_id": "pf-numbers-decimal", "concept_id": "python-numeric-representation", "recorded_at": now - timedelta(days=2)},
+                ],
+            ),
+            (
+                f"demo:{owner}:loops",
+                "python-foundations-loops-and-invariants",
+                now - timedelta(hours=6),
+                [
+                    {"kind": "quiz", "score": 50.0, "source_id": "pf-loops-else", "concept_id": "python-loop-else", "recorded_at": now - timedelta(hours=6)},
+                ],
+            ),
+        )
+        for doc_id, topic_slug, recorded, evidence in demo_mastery_docs:
+            await mastery.update_one(
+                {"_id": doc_id},
+                {"$set": {"user_id": owner, "topic_slug": topic_slug, "schema_version": 1, "updated_at": recorded, "evidence": evidence}},
+                upsert=True,
+            )
+
+    streaks = get_collection("streaks")
+    if hasattr(streaks, "update_one"):
+        await streaks.update_one(
+            {"user_id": owner},
+            {"$set": {"user_id": owner, "current_streak": 4, "longest_streak": 6, "last_active_date": today_str, "updated_at": now}},
+            upsert=True,
+        )
+
+    activity = get_collection("activity_log")
+    if hasattr(activity, "update_one"):
+        for days_ago, act_type, topic_slug, minutes in (
+            (3, "lesson", "python-foundations-values-and-types", 35),
+            (2, "lesson", "python-foundations-numeric-reasoning", 40),
+            (1, "dsa", "python-foundations-text-and-unicode", 45),
+            (0, "interview", "python-foundations-loops-and-invariants", 30),
+        ):
+            dt_str = (local_now - timedelta(days=days_ago)).strftime("%Y-%m-%d")
+            await activity.update_one(
+                {"user_id": owner, "date": dt_str, "activity_type": act_type},
+                {"$set": {"user_id": owner, "date": dt_str, "activity_type": act_type, "topic_slug": topic_slug, "minutes_spent": minutes, "updated_at": now - timedelta(days=days_ago)}},
+                upsert=True,
+            )
+
+    dsa_subs = get_collection("dsa_submissions")
+    if hasattr(dsa_subs, "update_one"):
+        try:
+            problems = load_dsa_problems()[:3]
+        except Exception:
+            problems = []
+        for idx, prob in enumerate(problems):
+            await dsa_subs.update_one(
+                {"user_id": owner, "problem_id": prob["id"]},
+                {"$set": {
+                    "user_id": owner,
+                    "problem_id": prob["id"],
+                    "problem_slug": prob.get("slug", ""),
+                    "pattern": prob.get("pattern", "Arrays & Hashing"),
+                    "difficulty": prob.get("difficulty", "easy"),
+                    "language": "python",
+                    "passed": True,
+                    "passed_cases": 3,
+                    "total_cases": 3,
+                    "created_at": now - timedelta(days=2 - min(idx, 2)),
+                }},
+                upsert=True,
+            )
+
+    spoken_coll = get_collection("spoken_interview_sessions")
+    if hasattr(spoken_coll, "update_one"):
+        await spoken_coll.update_one(
+            {"_id": f"demo-spoken-{owner_str}"},
             {"$set": {
-                "user_id": owner,
-                "topic_slug": "python-foundations-loops-and-invariants",
-                "schema_version": 1,
-                "updated_at": now,
-                "evidence": [{"kind": "coding", "score": 50.0, "source_id": "demo-loop-check", "concept_id": None, "recorded_at": now}],
+                "_id": f"demo-spoken-{owner_str}",
+                "user_id": owner_str,
+                "domain_slug": "python-foundations",
+                "domain_title": "Python Foundations: From Values to Tested Programs",
+                "target_role": "Backend SWE",
+                "interview_type": "technical",
+                "difficulty": "intermediate",
+                "proctored": False,
+                "voice": "hannah",
+                "num_questions": 3,
+                "questions": [
+                    "Walk through a caching trade-off in your backend service.",
+                    "How do you bound memory when keys grow rapidly?",
+                    "What failure mode did load testing reveal first?",
+                ],
+                "turns": [
+                    {
+                        "question": "Walk through a caching trade-off in your backend service.",
+                        "answer": "We used Redis with a 15-minute TTL on hot profile queries so tail latency fell without holding unbounded stale state.",
+                        "review": {
+                            "clarity": 8,
+                            "relevance": 9,
+                            "specificity": 8,
+                            "technical_reasoning": 8,
+                            "strengths": ["Quantified TTL window and explicit trade-off"],
+                            "improvements": ["Mention cache invalidation on writes"],
+                            "practice_exercise": "Compare write-through vs cache-aside invalidation",
+                            "interviewer_thought": "Clear TTL rationale.",
+                            "context_quote": "Redis with a 15-minute TTL",
+                        },
+                        "metrics": {"words": 23, "filler_phrases": 0, "estimated_words_per_minute": 124, "note": "Concise spoken pacing."},
+                        "delivery": "spoken",
+                    }
+                ],
+                "status": "completed",
+                "version": 1,
+                "created_at": now - timedelta(hours=2),
+                "expires_at": now + timedelta(hours=DEMO_TTL_HOURS),
             }},
             upsert=True,
         )
+
     plans = get_collection("prep_plans")
     if hasattr(plans, "find_one") and hasattr(plans, "update_one"):
         existing_plan = await plans.find_one({"user_id": owner})
@@ -284,6 +409,14 @@ async def _seed_demo_workspace(user_id) -> None:
                 focus_companies=["Amazon", "TCS"],
                 today=now.date(),
             )
+            completed_count = 0
+            for week in plan.get("weeks", []):
+                for task in week.get("tasks", []):
+                    if completed_count < 3:
+                        task["completed"] = True
+                        completed_count += 1
+            if "summary" in plan:
+                plan["summary"]["completed_tasks"] = completed_count
             await plans.update_one({"user_id": owner}, {"$set": {"user_id": owner, **plan}}, upsert=True)
 
 

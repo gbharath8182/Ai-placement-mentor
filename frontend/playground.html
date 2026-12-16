@@ -22,7 +22,7 @@
     <!-- Main Workspace -->
     <main class="dashboard-container" style="max-width: 1300px; margin-top: 30px;">
         <header class="dashboard-hero" style="margin-bottom: 25px;">
-            <h1 class="dashboard-title">Code workspace</h1>
+            <h1 class="dashboard-title">Code <span class="title-accent">workspace.</span></h1>
             <p class="dashboard-subtitle">Python 3 and JavaScript run directly in your browser sandbox. Remote sandbox (PISTON_EXECUTE_URL) enables C++, C, Java, and server grading.</p>
         </header>
 
@@ -32,7 +32,7 @@
                 <div class="playground-header" style="background: transparent; border-bottom: 1px solid var(--border-color); padding: 0 0 12px 0; margin-bottom: 15px;">
                     <div class="lang-selector-wrapper">
                         <label for="playground-lang-select">Language:</label>
-                        <select id="playground-lang-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 165px; background-position: right 8px center;">
+                        <select id="playground-lang-select" class="form-select" style="width: auto; min-width: 165px;">
                             <option value="python">Python 3</option>
                             <option value="javascript">JavaScript (Node)</option>
                             <option value="cpp">C++ (GCC)</option>
@@ -42,7 +42,7 @@
                     </div>
                     <div class="lang-selector-wrapper">
                         <label for="playground-theme-select">Theme:</label>
-                        <select id="playground-theme-select" class="form-select" style="padding: 4px 28px 4px 10px; font-size: 0.85rem; width: 130px; background-position: right 8px center;">
+                        <select id="playground-theme-select" class="form-select" style="width: auto; min-width: 130px;">
                             <option value="midnight">Midnight</option>
                             <option value="contrast">Contrast</option>
                             <option value="paper">Paper</option>
@@ -77,9 +77,7 @@ print(f"Squares list: {x}")
                     <div id="testcase-list"></div>
                 </div>
                 
-                <div id="playground-console" style="flex: 1; background: #0d1117; border-radius: 8px; padding: 15px; font-family: var(--font-code); font-size: 0.9rem; overflow-y: auto; white-space: pre-wrap; color: var(--text-main); border: 1px solid var(--border-color); line-height: 1.5; height: 420px;">
-                    <span style="color: var(--text-muted);">Select a language, define test cases, and choose 'Run All Tests'.</span>
-                </div>
+                <div id="playground-console" style="flex: 1; background: var(--bg-primary); border-radius: 8px; padding: 15px; font-family: var(--font-code); font-size: 0.9rem; overflow-y: auto; white-space: pre-wrap; color: var(--text-main); border: 1px solid var(--border-color); line-height: 1.5; height: 420px;"><span style="color: var(--text-muted);">Select a language, define test cases, and choose 'Run All Tests'.</span></div>
                 <table class="results-table">
                     <thead><tr><th>Case</th><th>Status</th><th>Expected</th><th>Actual</th></tr></thead>
                     <tbody id="results-body" aria-live="polite"></tbody>

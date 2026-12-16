@@ -21,11 +21,16 @@
     </nav>
 
     <main class="mentor-workspace" id="mentor-workspace">
-        <!-- Left Panel: All Chat Windows & History -->
+        <button type="button" class="mentor-drawer-backdrop" id="mentor-sessions-backdrop" aria-label="Close chat history" hidden></button>
+
+        <!-- Drawer Panel: Saved Chat Windows & Topic Context -->
         <aside class="mentor-sessions-pane glass-panel" id="mentor-sessions-pane" aria-label="Saved chat windows">
             <div class="mentor-pane-head">
                 <h2 class="mentor-pane-title">Chat Windows</h2>
-                <button type="button" class="btn-primary mentor-new-btn" id="mentor-new-chat-btn">+ New Chat</button>
+                <div class="mentor-pane-head-actions">
+                    <button type="button" class="btn-primary mentor-new-btn" id="mentor-new-chat-btn">+ New Chat</button>
+                    <button type="button" class="btn-chip" id="mentor-history-close-btn" aria-label="Close chat history">Close</button>
+                </div>
             </div>
             <div class="mentor-context-picker">
                 <label for="mentor-topic-select" class="sr-only">Study topic context</label>
@@ -42,20 +47,20 @@
             </div>
         </aside>
 
-        <!-- Center Panel: Full-Window AI Chatbot -->
+        <!-- Primary Panel: Full-Window AI Chatbot -->
         <section class="mentor-chat-pane glass-panel" id="mentor-chat-pane" aria-label="Full-window AI mentor chat">
             <header class="mentor-chat-header">
                 <div class="mentor-chat-heading">
-                    <button type="button" class="btn-chip mentor-mobile-only" id="mentor-history-toggle-btn">Chats</button>
-                    <div>
-                        <h1 class="mentor-chat-title" id="mentor-chat-title">General Placement Mentor</h1>
-                        <span class="mentor-chat-meta" id="mentor-chat-topic">Cross-curriculum RAG + Safety Guardrails active</span>
+                    <button type="button" class="btn-chip" id="mentor-history-toggle-btn" aria-expanded="false" aria-controls="mentor-sessions-pane">Chats</button>
+                    <div class="mentor-chat-heading-copy">
+                        <h1 class="mentor-chat-title" id="mentor-chat-title">General Placement <span class="title-accent">Mentor.</span></h1>
+                        <p class="mentor-chat-meta" id="mentor-chat-topic">Cross-curriculum RAG + Safety Guardrails active</p>
                     </div>
                 </div>
                 <div class="mentor-header-actions">
                     <button type="button" class="btn-chip" id="mentor-code-toggle-btn">Attach Code</button>
                     <button type="button" class="btn-chip" id="mentor-export-btn">Export Chat</button>
-                    <button type="button" class="btn-chip" id="mentor-sim-toggle-btn">Simulation Studio</button>
+                    <button type="button" class="btn-chip" id="mentor-sim-toggle-btn" aria-expanded="true" aria-controls="mentor-sim-pane">Simulation Studio</button>
                 </div>
             </header>
 
@@ -69,8 +74,8 @@
 
             <div class="mentor-code-drawer" id="mentor-code-panel" hidden>
                 <div class="mentor-code-row">
-                    <label for="mentor-code-lang">Language:</label>
-                    <select id="mentor-code-lang" class="form-select" style="width: 140px; padding: 4px 24px 4px 8px;">
+                    <label for="mentor-code-lang" class="form-label" style="margin:0;">Language</label>
+                    <select id="mentor-code-lang" class="form-select" style="width: 150px;">
                         <option value="python">Python</option>
                         <option value="javascript">JavaScript</option>
                         <option value="cpp">C++</option>
@@ -88,7 +93,7 @@
                 <form id="mentor-form" class="mentor-form">
                     <div class="chat-input-wrapper">
                         <label for="mentor-input" class="sr-only">Ask AI Placement Mentor</label>
-                        <input type="text" id="mentor-input" class="chat-input" placeholder="Ask about Python, DSA, debugging, complexity, or request a visual simulation…" autocomplete="off" required>
+                        <input type="text" id="mentor-input" class="chat-input" placeholder="Ask a question or simulate…" autocomplete="off" required>
                         <button type="button" class="btn-chip" id="mentor-stop-btn" hidden>Stop</button>
                         <button type="submit" class="btn-primary mentor-send-btn" id="mentor-send-btn">Send</button>
                     </div>
