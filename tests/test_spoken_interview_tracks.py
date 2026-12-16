@@ -194,3 +194,41 @@ def test_audio_speak_clamps_long_text_safely(monkeypatch):
     assert len(wav) > 40
     assert len(seen_inputs[0]) <= 200
     assert "`" not in seen_inputs[0] and "*" not in seen_inputs[0]
+
+
+def test_proctor_integrity_warnings_log_and_terminate_at_three(monkeypatch):
+    colls = {
+        "spoken_interview_sessions": Collection(),
+        "domains": Collection([{"_id": "py", "slug": "python-foundations", "title": "Python"}]),
+    }
+    monkeypatch.setattr(spoken, "get_collection", colls.__getitem__)
+    monkeypatch.setattr(spoken.settings, "GROQ_API_KEY", "offline-test-key")
+
+    async def no_ai_fallback(*args, **kwargs):
+        raise RuntimeError("trigger deterministic fallback")
+
+    monkeypatch.setattr(spoken.provider, "structured", no_ai_fallback)
+
+    with TestClient(_app(colls)) as client:
+        start = client.post("/mock-interview/spoken/start", json={
+            "domain_slug": "python-foundations",
+            "interview_type": "technical",
+            "difficulty": "intermediate",
+            "num_questions": 5,
+            "consent": True,
+        }).json()
+        sid = start["session_id"]
+
+        w1 = client.post("/mock-interview/spoken/integrity", json={"session_id": sid, "event_type": "fullscreen_exit"})
+        assert w1.status_code == 200 and w1.json() == {"warnings": 1, "max_warnings": 3, "terminated": False}
+
+        w2 = client.post("/mock-interview/spoken/integrity", json={"session_id": sid, "event_type": "tab_switch"})
+        assert w2.status_code == 200 and w2.json() == {"warnings": 2, "max_warnings": 3, "terminated": False}
+
+        w3 = client.post("/mock-interview/spoken/integrity", json={"session_id": sid, "event_type": "window_blur"})
+        assert w3.status_code == 200 and w3.json() == {"warnings": 3, "max_warnings": 3, "terminated": True}
+
+        ended = client.get(f"/mock-interview/spoken/session/{sid}").json()
+        assert ended["status"] == "ended"
+        assert ended["summary"]["integrity"]["warnings"] == 3
+        assert ended["summary"]["integrity"]["ended_by_proctor"] is True

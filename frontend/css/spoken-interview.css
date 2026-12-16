@@ -69,10 +69,11 @@ body.spoken-immersive-active #spoken-report { display: none !important; }
 #spoken-video-backdrop { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; filter: blur(34px) brightness(.32) saturate(.74); transform: scale(1.08) scaleX(-1); opacity: .92; }
 #spoken-session.spoken-immersive .spoken-camera-window { width: min(92vw, 116dvh); height: min(88dvh, 69vw); aspect-ratio: 4 / 3; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: rgba(10,16,20,.44); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
 #spoken-session.spoken-immersive .spoken-camera-label { z-index: 2; right: max(24px, calc((100vw - min(92vw, 116dvh)) / 2 + 15px)); bottom: max(112px, calc((100dvh - min(88dvh, 69vw)) / 2 + 14px)); left: auto; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: rgba(8,14,18,.66); color: #eef1ef; padding: 7px 11px; }
-#spoken-session.spoken-immersive .spoken-interviewer { position: absolute; z-index: 3; top: clamp(22px, 5vh, 58px); left: clamp(22px, 5vw, 76px); width: min(570px, 53vw); min-height: 0; padding: 0; align-items: flex-start; border: 0 !important; border-radius: 13px; background: rgba(8,14,18,.66) !important; box-shadow: 0 15px 55px rgba(0,0,0,.18) !important; backdrop-filter: blur(16px); }
+#spoken-session.spoken-immersive .spoken-interviewer { position: absolute; z-index: 3; top: clamp(22px, 5vh, 58px); left: clamp(22px, 5vw, 76px); width: min(570px, 53vw); min-height: 0; padding: 22px 24px; align-items: flex-start; border: 1px solid rgba(255,255,255,.1) !important; border-radius: 13px; background: rgba(8,14,18,.74) !important; box-shadow: 0 15px 55px rgba(0,0,0,.28) !important; backdrop-filter: blur(16px); }
 #spoken-session.spoken-immersive #spoken-interviewer-label { margin: 0; color: #d8e1df; font-size: 10px; letter-spacing: .17em; }
 #spoken-session.spoken-immersive #spoken-progress { position: fixed; z-index: 4; top: clamp(27px, 5vh, 62px); right: clamp(24px, 5vw, 76px); margin: 0; color: #d5dfdc; font-size: 11px; letter-spacing: .08em; }
-#spoken-session.spoken-immersive #spoken-stage-badge { display: none; }
+#spoken-session.spoken-immersive #spoken-proctor-badge { position: fixed; z-index: 4; top: clamp(50px, 8vh, 88px); right: clamp(24px, 5vw, 76px); }
+#spoken-session.spoken-immersive #spoken-stage-badge { display: inline-block; margin: 6px 0 0; color: #9de5d8 !important; font-size: 11px; }
 #spoken-session.spoken-immersive #spoken-reaction { max-width: 520px; margin: 14px 0 0; color: #d0dbd8; font-size: 12px; }
 #spoken-session.spoken-immersive #spoken-question { max-width: 570px; min-height: 0; margin: 12px 0 0; color: #fff; font-size: clamp(23px, 2.7vw, 37px); font-weight: 450; line-height: 1.27; letter-spacing: -.035em; text-shadow: 0 2px 20px rgba(0,0,0,.44); }
 #spoken-session.spoken-immersive #spoken-question.spoken-question-concealed { visibility: hidden; }
@@ -97,6 +98,32 @@ body.spoken-immersive-active #spoken-report { display: none !important; }
 body.spoken-immersive-active #spoken-status { position: fixed; z-index: 3010; right: 50%; bottom: 80px; width: max-content; max-width: min(570px, calc(100vw - 36px)); transform: translateX(50%); margin: 0; padding: 8px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: rgba(7,13,17,.75); color: #e5ece9; font-size: 11px; line-height: 1.5; text-align: center; backdrop-filter: blur(12px); pointer-events: none; }
 body.spoken-immersive-active #spoken-status[hidden] { display: none; }
 body.spoken-immersive-active #spoken-studio:fullscreen { background: #080e12; }
+body.spoken-immersive-active .workspace-sidebar,
+body.spoken-immersive-active .workspace-topbar,
+body.spoken-immersive-active .workspace-command { display: none !important; }
+body.spoken-immersive-active #spoken-studio { user-select: none; }
+body.spoken-immersive-active #spoken-transcript { user-select: text; }
+
+.spoken-presence.is-speaking { border-color: var(--accent-primary); box-shadow: 0 0 0 6px rgba(105, 217, 200, .2); animation: spokenPulse 1.4s ease-in-out infinite; }
+.spoken-presence.is-listening { border-color: #4ade80; box-shadow: 0 0 0 6px rgba(74, 222, 128, .22); color: #4ade80; }
+@keyframes spokenPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+#spoken-proctor-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(8,14,18,.72); color: #cde2dc; font-size: 11px; letter-spacing: .04em; }
+#spoken-proctor-badge.has-warnings { border-color: #f59e0b; color: #fde68a; background: rgba(120, 53, 15, .65); }
+
+.spoken-voice-meter-wrap { width: 100%; max-width: 260px; height: 5px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; margin-top: 8px; }
+#spoken-voice-meter { width: 0%; height: 100%; background: linear-gradient(90deg, #4ade80, #69d9c8); transition: width 110ms linear; }
+
+#spoken-session.spoken-immersive.spoken-manual-open .spoken-answer > label[for="spoken-transcript"],
+#spoken-session.spoken-immersive.spoken-manual-open .spoken-answer > textarea#spoken-transcript,
+#spoken-session.spoken-immersive.spoken-manual-open #spoken-submit { display: block !important; background: rgba(10,16,20,.88); }
+#spoken-session.spoken-immersive.spoken-manual-open #spoken-submit { display: inline-flex !important; background: #e2ebe7 !important; color: #102027 !important; }
+
+#spoken-proctor-gate { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 24px; background: rgba(5, 9, 13, 0.94); backdrop-filter: blur(18px); color: #f4f5f2; }
+#spoken-proctor-gate.hidden { display: none !important; }
+.spoken-proctor-card { max-width: 480px; width: 100%; padding: 32px; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: #0f171f; display: grid; gap: 14px; }
+.spoken-proctor-card h2 { margin: 0; font-size: 22px; }
+.spoken-proctor-card p { margin: 0; font-size: 13px; line-height: 1.7; color: #b8c5cc; }
 @media (max-width: 700px) {
     #spoken-session.spoken-immersive .spoken-camera-window { width: 100vw; height: 68dvh; border-radius: 0; border-inline: 0; }
     #spoken-session.spoken-immersive .spoken-interviewer { top: 20px; left: 20px; width: calc(100vw - 40px); }

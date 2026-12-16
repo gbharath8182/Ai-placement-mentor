@@ -265,6 +265,10 @@ class VoicePreview(StrictModel):
     voice: Literal["autumn", "diana", "hannah"] = "hannah"
 
 
+class IntegrityEventRequest(SessionRequest):
+    event_type: Literal["fullscreen_exit", "tab_switch", "window_blur"]
+
+
 class TurnReview(StrictModel):
     interviewer_thought: Annotated[str, Field(max_length=180)] = ""
     next_question: Annotated[str, Field(max_length=280)]
@@ -352,7 +356,9 @@ def summary(session):
     turns = session["turns"]
     scores = {key: round(sum(turn["review"][key] for turn in turns) / len(turns), 1) if turns else None
               for key in ("clarity", "relevance", "specificity", "technical_reasoning")}
+    events = session.get("integrity_events", [])
     return {"answered": len(turns), "scores": scores, "turns": turns,
+            "integrity": {"warnings": len(events), "events": events, "ended_by_proctor": bool(session.get("ended_by_proctor"))},
             "limitations": "Feedback evaluates the confirmed transcript, not your accent, personality, confidence, appearance or eye contact. Camera video stays in your browser. Scores are practice guidance, not hiring decisions."}
 
 
@@ -528,6 +534,24 @@ async def answer(req: AnswerRequest, user: dict = Depends(get_current_user)):
     if result.modified_count != 1:
         raise HTTPException(409, "Session changed while your answer was processing. Resume before retrying.")
     return {**public_session(updated), "done": done, "summary": summary(updated) if done else None}
+
+
+@router.post("/integrity")
+async def record_integrity_event(req: IntegrityEventRequest, user: dict = Depends(get_current_user)):
+    session = await load_session(req.session_id, user, active=True)
+    events = list(session.get("integrity_events", []))
+    if len(events) < 20:
+        events.append({"event_type": req.event_type, "at": datetime.now(timezone.utc).isoformat()})
+    ended_by_proctor = len(events) >= 3
+    updates = {"integrity_events": events}
+    if ended_by_proctor:
+        updates["status"] = "ended"
+        updates["ended_by_proctor"] = True
+    await sessions().update_one(
+        {"_id": session["_id"], "user_id": session["user_id"], "version": session["version"], "status": "active"},
+        {"$set": updates, "$inc": {"version": 1}},
+    )
+    return {"warnings": len(events), "max_warnings": 3, "terminated": ended_by_proctor}
 
 
 @router.post("/end")
