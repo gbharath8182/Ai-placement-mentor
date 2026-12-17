@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -5,6 +7,7 @@ from fastapi.testclient import TestClient
 from backend.auth import get_current_user
 from backend.readiness_report import HONESTY_STATEMENT
 from backend.routes import analytics as analytics_routes
+from backend.routes import workspace as workspace_routes
 
 
 class FakeColl:
@@ -31,19 +34,30 @@ class FakeColl:
         return Cursor()
 
     async def find_one(self, query=None):
-        return self.docs[0] if self.docs else None
+        if not query:
+            return self.docs[0] if self.docs else None
+        for d in self.docs:
+            if all(d.get(k) == v for k, v in query.items()):
+                return d
+        return None
+
+    async def insert_one(self, doc):
+        self.docs.append(dict(doc))
+        return SimpleNamespace(inserted_id=doc.get("_id"))
 
 
-def test_readiness_pdf_returns_real_pdf_without_synthetic_hiring_score(monkeypatch):
+def test_readiness_pdf_returns_real_pdf_with_qr_and_public_verification(monkeypatch):
     uid = ObjectId()
+    snapshots = FakeColl()
     colls = {
         "user_progress": FakeColl([{"user_id": uid, "topic_slug": "python-foundations-values-and-types", "status": "completed"}]),
         "user_mastery": FakeColl([]),
-        "dsa_submissions": FakeColl([{"user_id": uid, "problem_slug": "two-sum", "passed": True}]),
+        "dsa_submissions": FakeColl([{"user_id": uid, "slug": "two-sum-indices", "passed": True}]),
         "fundamentals_attempts": FakeColl([{"user_id": str(uid), "question_id": "os-deadlock-coffman", "correct": True}]),
         "interview_sessions": FakeColl([{"_id": "i1"}]),
         "spoken_interview_sessions": FakeColl([]),
-        "prep_plans": FakeColl([{"target_role": "Backend Engineer", "interview_date": "2027-01-15", "tasks": [{"completed": True}, {"completed": False}]}]),
+        "prep_plans": FakeColl([{"target_role": "Backend Engineer", "interview_date": "2027-01-15", "weeks": [{"tasks": [{"completed": True}, {"completed": False}]}]}]),
+        "readiness_snapshots": snapshots,
     }
     import backend.readiness_report as rr
 
@@ -51,6 +65,7 @@ def test_readiness_pdf_returns_real_pdf_without_synthetic_hiring_score(monkeypat
 
     app = FastAPI()
     app.include_router(analytics_routes.router)
+    app.include_router(workspace_routes.router)
     app.dependency_overrides[get_current_user] = lambda: {
         "id": str(uid),
         "name": "Navaneeth",
@@ -65,3 +80,21 @@ def test_readiness_pdf_returns_real_pdf_without_synthetic_hiring_score(monkeypat
         assert res.content.startswith(b"%PDF-")
         assert len(res.content) > 1000
         assert "omits synthetic 'job ready' scores" in HONESTY_STATEMENT
+
+        assert len(snapshots.docs) == 1
+        snap_id = snapshots.docs[0]["snapshot_id"]
+
+        verify_json = client.get(f"/verify/{snap_id}?format=json")
+        assert verify_json.status_code == 200
+        snap = verify_json.json()["snapshot"]
+        assert snap["learner_name"] == "Navaneeth"
+        assert snap["dsa_solved"] == 1
+        assert snap["fundamentals_correct"] == 1
+        assert "user_id" not in snap
+
+        verify_html = client.get(f"/verify/{snap_id}")
+        assert verify_html.status_code == 200
+        assert "Verified practice record for Navaneeth" in verify_html.text
+
+        missing = client.get("/verify/nonexistent99")
+        assert missing.status_code == 404

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/landing.css">
     <script src="/static/js/theme.js" defer></script>
+    <script src="/static/js/code-runner.js" defer></script>
     <script src="/static/js/landing.js" defer></script>
     <script src="/static/js/pwa.js" defer></script>
 </head>
@@ -44,6 +45,18 @@
 
 <span class="exhibit-muted">Expected result</span>  False</code></pre>
                     <div class="exhibit-insight"><span>THE DISTINCTION</span><p>The same characters can represent different types of values. Integers and strings behave differently.</p></div>
+                    <div class="hero-quickrun">
+                        <div class="hero-quickrun-head"><span>30-SECOND BROWSER CHECK</span><small>Change <code>== 1</code> to <code>== 0</code>, then run</small></div>
+                        <label for="hero-py-code" class="sr-only">Editable Python starter code</label>
+                        <textarea id="hero-py-code" class="hero-py-code" rows="4" spellcheck="false">def is_even(n):
+    return n % 2 == 1
+
+print(is_even(int(input())))</textarea>
+                        <div class="hero-quickrun-actions">
+                            <button type="button" id="hero-py-run" class="hero-py-btn">Run &amp; verify →</button>
+                            <span id="hero-py-status" class="hero-py-status" role="status" aria-live="polite">2 quick tests · Runs in browser via Pyodide</span>
+                        </div>
+                    </div>
                     <a href="/topic/python-foundations-values-and-types">Open the first lesson →</a>
                 </section>
                 <section id="example-interview" class="exhibit-panel" role="tabpanel" aria-labelledby="tab-interview" tabindex="0" hidden>

@@ -48,7 +48,7 @@
             </select>
         </section>
 
-        <div class="dsa-workspace-grid">
+        <div class="dsa-workspace-grid" id="dsa-workspace-grid">
             <aside class="glass-panel" style="padding:14px;max-height:74vh;overflow-y:auto;" aria-label="DSA problem list">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                     <h2 style="font-size:1rem;margin:0;">Problems (<span id="dsa-count">0</span>)</h2>
@@ -57,6 +57,8 @@
                     <p class="muted-text">Loading DSA track…</p>
                 </div>
             </aside>
+
+            <div class="dsa-resizer" id="dsa-resizer" role="separator" aria-orientation="vertical" aria-label="Resize problem list and workbench" tabindex="0"></div>
 
             <section class="glass-panel" style="padding:20px;" id="dsa-workbench" aria-live="polite">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
@@ -89,15 +91,24 @@
                             <option value="java">Java</option>
                         </select>
                     </div>
-                    <div style="display:flex;gap:8px;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="btn-secondary" id="dsa-reset-btn">Reset</button>
+                        <button type="button" class="btn-secondary" id="dsa-trace-btn">Trace Steps</button>
                         <button type="button" class="btn-primary" id="dsa-submit-btn">Run &amp; Verify</button>
                     </div>
                 </div>
 
                 <textarea id="dsa-editor" class="editor-textarea" rows="13" spellcheck="false" aria-label="DSA code editor"></textarea>
                 <p id="dsa-run-status" class="muted-text" role="status" style="margin:10px 0 6px;">Choose a problem and write your solution.</p>
+                <div id="dsa-socratic-nudge" class="dsa-socratic-nudge hidden" role="region" aria-label="Socratic debugging help">
+                    <div class="dsa-socratic-nudge-row">
+                        <span id="dsa-socratic-prompt">2 failed runs on this problem — want a concise Socratic hint without spoiling the answer?</span>
+                        <button type="button" class="btn-chip" id="dsa-socratic-btn">Stuck? Get 2-sentence Socratic nudge</button>
+                    </div>
+                    <p id="dsa-socratic-reply" class="dsa-socratic-reply hidden"></p>
+                </div>
                 <div id="dsa-test-results" style="display:grid;gap:8px;"></div>
+                <div id="dsa-trace-stage" class="hidden" style="margin-top:12px;"></div>
             </section>
         </div>
     </main>
@@ -105,6 +116,7 @@
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/auth.js"></script>
     <script src="/static/js/code-editor.js"></script>
+    <script src="/static/js/simulations.js"></script>
     <script src="/static/js/code-runner.js"></script>
     <script src="/static/js/dsa.js"></script>
 </body>

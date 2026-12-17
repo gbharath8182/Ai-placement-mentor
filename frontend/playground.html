@@ -60,9 +60,12 @@ print(f"Squares list: {x}")
 </textarea>
                 </div>
 
-                <div class="playground-actions" style="background: transparent; border: none; padding: 15px 0 0 0; justify-content: space-between;">
+                <div class="playground-actions" style="background: transparent; border: none; padding: 15px 0 0 0; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                     <button class="btn-secondary" id="playground-reset-btn" style="padding: 10px 20px;">Reset Code</button>
-                    <button class="btn-primary" id="playground-run-btn" style="padding: 10px 30px; width: auto;">Run All Tests</button>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn-secondary" id="playground-trace-btn">Trace Steps (Python)</button>
+                        <button class="btn-primary" id="playground-run-btn" style="padding: 10px 30px; width: auto;">Run All Tests</button>
+                    </div>
                 </div>
             </div>
 
@@ -82,6 +85,7 @@ print(f"Squares list: {x}")
                     <thead><tr><th>Case</th><th>Status</th><th>Expected</th><th>Actual</th></tr></thead>
                     <tbody id="results-body" aria-live="polite"></tbody>
                 </table>
+                <div id="playground-trace-stage" class="hidden" style="margin-top:14px;"></div>
             </div>
         </div>
     </main>
@@ -90,6 +94,7 @@ print(f"Squares list: {x}")
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/code-editor.js"></script>
+    <script src="/static/js/simulations.js"></script>
     <script src="/static/js/code-runner.js"></script>
     <script src="/static/js/playground.js"></script>
 </body>

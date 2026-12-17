@@ -90,6 +90,12 @@ A generic forgot-password response does not prove delivery, and provider accepta
 
 `SANDBOX_PROVIDER=auto` selects a configured HTTPS Piston endpoint (`PISTON_EXECUTE_URL`) or Judge0 CE endpoint (`JUDGE0_EXECUTE_URL`) for server-verified code grading across Python, JavaScript, C++, C, and Java. When no remote sandbox is configured, Python 3 and JavaScript fall back seamlessly in the browser via Pyodide WASM and Web Workers (`BrowserCodeRunner`) for exploratory testing. Never execute untrusted user code in the FastAPI process; self-host Piston/Judge0 in an isolated container/VM with strict CPU and memory caps.
 
+### Zero-cost self-hosted Piston on Oracle Cloud Always Free ARM VM
+
+1. Provision an **Ubuntu 22.04/24.04 ARM (`VM.Standard.A1.Flex`, up to 4 OCPUs / 24 GB RAM)** on Oracle Cloud Always Free, open port `443` via Caddy/Nginx + Let's Encrypt TLS in front of localhost, and never expose Piston unauthenticated on plain HTTP.
+2. Run Piston inside Docker with resource limits (`docker run -d --name piston -p 127.0.0.1:2000:2000 ghcr.io/engineer-man/piston`) and install language runtimes matching `backend/routes/practice.py` (`python 3.10.0`, `node 18.15.0`, `gcc 10.2.0`, `java 15.0.2`).
+3. Protect the reverse-proxy `/api/v2/execute` route with a bearer secret header matching `PISTON_API_KEY` and set `PISTON_EXECUTE_URL=https://<your-sandbox-domain>/api/v2/execute` in Render Environment settings.
+
 The authored catalog contains 15 Python topics, 15 Python practice tasks, and 55 curated DSA problems (`curriculum/dsa-track.json`). Built-in content does not mean it was imported into production. Do not add a seed/import operation to Render's build or start command. For a separately approved data operation, preview the maintained insert-only importer and review database identity, conflicts, exclusive-write confirmation, and an external recovery receipt. See [tool guide](../scripts/README.md) and [database recovery](database-recovery.md).
 
 ## Spoken interview audio

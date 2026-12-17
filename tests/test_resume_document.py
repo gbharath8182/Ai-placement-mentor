@@ -139,3 +139,13 @@ def test_export_rejects_unsafe_links_and_oversized_documents():
         assert app.post("/resume/export", json=unsafe).status_code == 422
         oversized = {**content, "blocks": [{"kind": "paragraph", "spans": [{"text": "x" * 11000}]}] * 20}
         assert app.post("/resume/export", json=oversized).status_code == 422
+
+
+def test_us_letter_page_size_export():
+    content = document().model_dump()
+    content["page_size"] = "LETTER"
+    pdf = render_resume_pdf(ResumeDocument(**content))
+    reader = PdfReader(BytesIO(pdf))
+    box = reader.pages[0].mediabox
+    assert abs(float(box.width) - 612.0) < 1.0
+    assert abs(float(box.height) - 792.0) < 1.0

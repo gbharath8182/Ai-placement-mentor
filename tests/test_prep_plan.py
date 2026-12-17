@@ -121,3 +121,32 @@ def test_prep_plan_routes_generate_toggle_and_reschedule(monkeypatch):
         all_tasks = [t for w in resched.json()["plan"]["weeks"] for t in w["tasks"]]
         matched = next(t for t in all_tasks if t["task_id"] == first_task["task_id"])
         assert matched["completed"] is True
+
+
+def test_global_swe_preset_can_exclude_aptitude_and_preserve_on_reschedule(monkeypatch):
+    user_id = str(ObjectId())
+    prep_coll = FakePrepPlansCollection()
+    empty_coll = SimpleNamespace(find=lambda q: FakeCursor([]))
+    monkeypatch.setattr(prep_routes, "get_collection", lambda name: prep_coll if name == "prep_plans" else empty_coll)
+
+    app = FastAPI()
+    app.include_router(prep_routes.router)
+    app.dependency_overrides[prep_routes.get_current_user] = lambda: {"id": user_id}
+    future = (datetime.now(timezone.utc) + timedelta(days=14)).date().isoformat()
+
+    with TestClient(app) as client:
+        gen = client.post(
+            "/prep-plan/generate",
+            json={"target_role": "global_swe", "interview_date": future, "weekly_hours": 10, "include_aptitude": False},
+        )
+        assert gen.status_code == 200
+        plan = gen.json()["plan"]
+        assert plan["target_role_label"] == "Global SWE / Self-Taught"
+        assert plan["include_aptitude"] is False
+        assert not any(t["kind"] == "aptitude" for w in plan["weeks"] for t in w["tasks"])
+
+        resched = client.post("/prep-plan/reschedule")
+        assert resched.status_code == 200
+        rplan = resched.json()["plan"]
+        assert rplan["include_aptitude"] is False
+        assert not any(t["kind"] == "aptitude" for w in rplan["weeks"] for t in w["tasks"])

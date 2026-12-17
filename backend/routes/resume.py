@@ -1,13 +1,18 @@
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, EmailStr, TypeAdapter, field_validator, model_validator
 from fastapi.responses import Response
+from pymongo.errors import PyMongoError
+from starlette.concurrency import run_in_threadpool
 from starlette.concurrency import run_in_threadpool
 
 from backend.ai_provider import AIProviderError, provider
 from backend.auth import get_current_user
 from backend.config import settings
+from backend.database import get_collection
+from backend.resume_document import ResumeDocument, build_resume_document, normalize_web_url, render_resume_pdf
 from backend.resume_document import ResumeDocument, build_resume_document, normalize_web_url, render_resume_pdf
 
 router = APIRouter(prefix="/resume", tags=["resume"])
@@ -138,11 +143,51 @@ async def generate_resume(req: ResumeGenerateRequest, current_user: dict = Depen
         document = build_resume_document(resume.text, req)
     except ValueError as error:
         raise AIProviderError("invalid_response", "The generated resume could not be formatted. Please try again.", True) from error
+    await _persist_projects_best_effort(str(current_user["id"]), req.projects)
     return {
         "resume_markdown": resume.text,
         "resume_document": document.model_dump(),
         "models_used": [positioning.model, resume.model],
     }
+
+
+async def _persist_projects_best_effort(user_id: str, projects: list[ProjectInput]) -> None:
+    if not projects:
+        return
+    try:
+        coll = get_collection("user_projects")
+        if coll is None or not hasattr(coll, "update_one"):
+            return
+        clean = [
+            {
+                "title": p.title,
+                "description": p.description,
+                "technologies": list(p.technologies),
+                "github_url": p.github_url,
+                "live_url": p.live_url,
+            }
+            for p in projects[:10]
+        ]
+        await coll.update_one(
+            {"user_id": user_id},
+            {"$set": {"user_id": user_id, "projects": clean, "updated_at": datetime.now(timezone.utc)}},
+            upsert=True,
+        )
+    except (RuntimeError, PyMongoError):
+        return
+
+
+@router.get("/projects")
+async def get_saved_projects(current_user: dict = Depends(get_current_user)):
+    """Return candidate project evidence previously saved from Resume Studio."""
+    try:
+        coll = get_collection("user_projects")
+        if coll is None or not hasattr(coll, "find_one"):
+            return {"projects": []}
+        doc = await coll.find_one({"user_id": str(current_user["id"])})
+        return {"projects": list((doc or {}).get("projects") or [])}
+    except (RuntimeError, PyMongoError):
+        return {"projects": []}
 
 
 @router.post("/export")

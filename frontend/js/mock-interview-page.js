@@ -29,12 +29,22 @@ async function miLoadLastSession() {
     if (!titleEl || !metaEl || !actionsEl) return;
 
     try {
-        const [spokenRes, textRes] = await Promise.allSettled([
+        const [spokenRes, textRes, progressRes] = await Promise.allSettled([
             authFetch("/mock-interview/spoken/sessions"),
             authFetch("/mock-interview/sessions"),
+            authFetch("/mock-interview/spoken/progress"),
         ]);
         const spokenList = spokenRes.status === "fulfilled" && spokenRes.value.ok ? await spokenRes.value.json().catch(() => []) : [];
         const textList = textRes.status === "fulfilled" && textRes.value.ok ? await textRes.value.json().catch(() => []) : [];
+        const progressData = progressRes.status === "fulfilled" && progressRes.value.ok ? await progressRes.value.json().catch(() => null) : null;
+        const deltaEl = document.getElementById("mi-spoken-delta");
+        if (deltaEl && progressData?.delta?.headline) {
+            deltaEl.textContent = `Trend (${progressData.delta.sessions_compared} rounds): ${progressData.delta.headline}`;
+            deltaEl.classList.remove("hidden");
+        } else if (deltaEl) {
+            deltaEl.textContent = "";
+            deltaEl.classList.add("hidden");
+        }
 
         const candidates = [];
         if (Array.isArray(spokenList) && spokenList.length) {
@@ -265,5 +275,36 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("mi-new-domain-btn").addEventListener("click", () => {
         miPageShowDomainStep();
         miShowPanel("mi-domain-select");
+    });
+
+    document.querySelectorAll(".mi-load-projects-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const targetId = btn.getAttribute("data-target");
+            const textarea = targetId ? document.getElementById(targetId) : null;
+            if (!textarea || btn.disabled) return;
+            const prev = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Loading…";
+            try {
+                const res = await authFetch("/resume/projects");
+                const data = res.ok ? await res.json().catch(() => ({})) : {};
+                const list = Array.isArray(data.projects) ? data.projects : [];
+                if (!list.length) {
+                    if (typeof miShowNotice === "function") miShowNotice("No projects saved yet — generate a resume in Resume Studio first to link your project portfolio.");
+                    return;
+                }
+                const summary = list.map((p) => {
+                    const tech = Array.isArray(p.technologies) && p.technologies.length ? ` [${p.technologies.join(", ")}]` : "";
+                    return `${p.title}${tech}: ${p.description}`;
+                }).join("\n").slice(0, 4000);
+                textarea.value = summary;
+                if (typeof miClearNotice === "function") miClearNotice();
+            } catch {
+                if (typeof miShowNotice === "function") miShowNotice("Could not load saved Resume Studio projects.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = prev;
+            }
+        });
     });
 });

@@ -47,6 +47,46 @@
             }
         });
     }
+    const heroRunBtn = document.getElementById('hero-py-run');
+    const heroCode = document.getElementById('hero-py-code');
+    const heroStatus = document.getElementById('hero-py-status');
+    if (heroRunBtn && heroCode && heroStatus) {
+        heroRunBtn.addEventListener('click', async () => {
+            if (!window.BrowserCodeRunner?.supports('python')) {
+                heroStatus.textContent = 'Browser Python runner unavailable.';
+                return;
+            }
+            heroRunBtn.disabled = true;
+            heroStatus.className = 'hero-py-status';
+            heroStatus.textContent = 'Loading Python WebAssembly runtime…';
+            try {
+                const tests = [
+                    { input: '4', expected_output: 'True' },
+                    { input: '7', expected_output: 'False' },
+                ];
+                const result = await window.BrowserCodeRunner.run('python', heroCode.value, tests, msg => {
+                    heroStatus.textContent = msg;
+                });
+                const passed = (result.results || []).filter(r => r.passed).length;
+                if (result.overall_passed) {
+                    heroStatus.className = 'hero-py-status is-pass';
+                    heroStatus.textContent = `✓ ${passed}/${tests.length} passed in browser — launch demo or open Lesson 1 next.`;
+                } else {
+                    const fail = (result.results || []).find(r => !r.passed);
+                    const detail = fail?.stderr
+                        ? fail.stderr.split(/\r?\n/).find(Boolean)
+                        : fail ? `expected ${fail.expected}, got ${(fail.actual || '').trim() || 'nothing'}` : 'check your return logic';
+                    heroStatus.className = 'hero-py-status is-fail';
+                    heroStatus.textContent = `${passed}/${tests.length} passed (${detail})`;
+                }
+            } catch (err) {
+                heroStatus.className = 'hero-py-status is-fail';
+                heroStatus.textContent = err?.message || 'Could not run Python in browser.';
+            } finally {
+                heroRunBtn.disabled = false;
+            }
+        });
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine !== false && document.head && !document.getElementById('google-fonts-css')) {
         window.addEventListener('load', () => {
             if (navigator.onLine === false || document.getElementById('google-fonts-css')) return;

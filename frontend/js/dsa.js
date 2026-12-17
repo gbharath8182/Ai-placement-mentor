@@ -6,6 +6,8 @@
     let hintIndex = 0;
     let editorControl = null;
     const draftCode = new Map();
+    const failStreakByProblem = new Map();
+    const lastFailureByProblem = new Map();
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -141,6 +143,9 @@
 
         document.getElementById("dsa-hint-text").textContent = "";
         document.getElementById("dsa-test-results").replaceChildren();
+        const traceStage = document.getElementById("dsa-trace-stage");
+        if (traceStage) { traceStage.replaceChildren(); traceStage.classList.add("hidden"); }
+        syncSocraticNudge(problem.id);
 
         if (editor) {
             const saved = draftCode.get(draftKey(problem.id, activeLang));
@@ -171,7 +176,149 @@
             box.appendChild(card);
         });
         const allPass = results.length > 0 && results.every(r => r.passed);
+        if (activeProblem) {
+            if (allPass) {
+                failStreakByProblem.set(activeProblem.id, 0);
+                lastFailureByProblem.delete(activeProblem.id);
+            } else {
+                const count = (failStreakByProblem.get(activeProblem.id) || 0) + 1;
+                failStreakByProblem.set(activeProblem.id, count);
+                const failed = results.find(r => !r.passed) || results[0];
+                if (failed) {
+                    const out = (failed.actual || failed.stderr || "[no output]").slice(0, 600);
+                    lastFailureByProblem.set(activeProblem.id, `Input: ${failed.input}\nExpected: ${failed.expected}\nActual/Stderr: ${out}`);
+                }
+            }
+            syncSocraticNudge(activeProblem.id);
+        }
         setStatus(`${allPass ? "All test cases passed" : "Some test cases failed"} · ${suffixNote}`);
+    }
+
+    function syncSocraticNudge(problemId) {
+        const box = document.getElementById("dsa-socratic-nudge");
+        const reply = document.getElementById("dsa-socratic-reply");
+        if (!box) return;
+        const fails = failStreakByProblem.get(problemId) || 0;
+        box.classList.toggle("hidden", fails < 2);
+        if (reply && fails < 2) {
+            reply.textContent = "";
+            reply.classList.add("hidden");
+        }
+    }
+
+    async function requestSocraticNudge() {
+        if (!activeProblem) return;
+        const btn = document.getElementById("dsa-socratic-btn");
+        const reply = document.getElementById("dsa-socratic-reply");
+        const editor = document.getElementById("dsa-editor");
+        if (!btn || !reply || btn.disabled) return;
+
+        const isSignedIn = typeof isAuthenticated === "function"
+            ? isAuthenticated()
+            : Boolean((typeof getUser === "function" && getUser()) || (typeof getAccessToken === "function" && getAccessToken()));
+        if (!isSignedIn) {
+            const firstHint = activeProblem.hints?.[0] || "Trace your boundary inputs by hand step-by-step.";
+            reply.textContent = `Sign in for code-aware AI nudges. Built-in hint: ${firstHint}`;
+            reply.classList.remove("hidden");
+            return;
+        }
+
+        btn.disabled = true;
+        reply.classList.remove("hidden");
+        reply.textContent = "Reading your code and failing test case…";
+        try {
+            const res = await authFetch("/ai/chat", {
+                method: "POST",
+                body: {
+                    topic_slug: activeProblem.topic_slug || "general-mentor",
+                    message: `I failed 2+ runs on "${activeProblem.title}". Give me a 2-sentence Socratic hint for the bug without giving away the solution.`,
+                    code: (editor?.value || "").slice(0, 12000),
+                    language: activeLang,
+                    test_summary: lastFailureByProblem.get(activeProblem.id) || "",
+                    socratic: true,
+                },
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(typeof err.detail === "string" ? err.detail : "Tutor temporarily unavailable.");
+            }
+            const reader = res.body?.getReader?.();
+            if (!reader) {
+                const firstHint = activeProblem.hints?.[0] || "Check your edge case handling.";
+                reply.textContent = firstHint;
+                return;
+            }
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let text = "";
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+                for (const line of lines) {
+                    if (!line.startsWith("data:")) continue;
+                    const payload = line.slice(5).trim();
+                    if (!payload || payload === "[DONE]") continue;
+                    try {
+                        const obj = JSON.parse(payload);
+                        if (obj?.error?.message) throw new Error(obj.error.message);
+                        const delta = obj?.choices?.[0]?.delta?.content;
+                        if (delta) {
+                            text += delta;
+                            reply.textContent = text;
+                        }
+                    } catch (e) {
+                        if (e.message && e.message !== "Unexpected end of JSON input") throw e;
+                    }
+                }
+            }
+            if (!text.trim()) reply.textContent = activeProblem.hints?.[0] || "Inspect your edge-case branch.";
+        } catch (err) {
+            const fallbackHint = activeProblem.hints?.[0] ? ` Fallback hint: ${activeProblem.hints[0]}` : "";
+            reply.textContent = `${err.message || "Nudge unavailable."}${fallbackHint}`;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function initSplitResizer() {
+        const grid = document.getElementById("dsa-workspace-grid");
+        const resizer = document.getElementById("dsa-resizer");
+        if (!grid || !resizer) return;
+        const clampWidth = w => Math.max(240, Math.min(540, Math.round(w)));
+        try {
+            const saved = Number(localStorage.getItem("dsa-split-width"));
+            if (saved >= 240 && saved <= 540) grid.style.setProperty("--dsa-split-width", `${saved}px`);
+        } catch { }
+        const updateFromX = clientX => {
+            const rect = grid.getBoundingClientRect();
+            const width = clampWidth(clientX - rect.left);
+            grid.style.setProperty("--dsa-split-width", `${width}px`);
+            try { localStorage.setItem("dsa-split-width", String(width)); } catch { }
+        };
+        resizer.addEventListener("pointerdown", event => {
+            event.preventDefault();
+            resizer.classList.add("is-dragging");
+            resizer.setPointerCapture?.(event.pointerId);
+            const onMove = e => updateFromX(e.clientX);
+            const onUp = () => {
+                resizer.classList.remove("is-dragging");
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+            };
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+        });
+        resizer.addEventListener("keydown", event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            const current = parseInt(getComputedStyle(grid).getPropertyValue("--dsa-split-width"), 10) || 330;
+            const next = clampWidth(current + (event.key === "ArrowRight" ? 24 : -24));
+            grid.style.setProperty("--dsa-split-width", `${next}px`);
+            try { localStorage.setItem("dsa-split-width", String(next)); } catch { }
+        });
     }
 
     async function runAndVerify() {
@@ -287,6 +434,31 @@
         });
 
         document.getElementById("dsa-submit-btn")?.addEventListener("click", runAndVerify);
+        document.getElementById("dsa-trace-btn")?.addEventListener("click", async () => {
+            if (!activeProblem || !editor) return;
+            const btn = document.getElementById("dsa-trace-btn");
+            const stage = document.getElementById("dsa-trace-stage");
+            if (!btn || !stage || btn.disabled) return;
+            if (activeLang !== "python") {
+                setStatus("Step-by-step tracing currently supports Python 3.");
+                return;
+            }
+            if (!window.BrowserCodeRunner?.tracePython || !window.SimulationStudio?.createTraceDebugger) return;
+            btn.disabled = true;
+            try {
+                const sampleIn = activeProblem.test_cases?.[0]?.input || "";
+                const res = await window.BrowserCodeRunner.tracePython(editor.value, sampleIn, setStatus);
+                stage.classList.remove("hidden");
+                window.SimulationStudio.createTraceDebugger(stage, { ...res, sourceCode: editor.value });
+                setStatus(`Traced ${res.steps?.length || 0} Python steps on Case 1 input.`);
+            } catch (err) {
+                setStatus(err?.message || "Python step trace failed.");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+        document.getElementById("dsa-socratic-btn")?.addEventListener("click", requestSocraticNudge);
+        initSplitResizer();
 
         document.getElementById("dsa-ask-mentor-btn")?.addEventListener("click", () => {
             if (!activeProblem) return;

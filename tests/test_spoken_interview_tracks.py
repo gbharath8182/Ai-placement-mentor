@@ -275,3 +275,45 @@ def test_practice_mode_is_default_and_does_not_penalize_integrity(monkeypatch):
         assert ended["summary"]["integrity"]["proctored"] is False
         assert ended["summary"]["integrity"]["warnings"] == 0
         assert ended["summary"]["integrity"]["ended_by_proctor"] is False
+
+
+def test_spoken_progress_delta_computes_transcript_deltas(monkeypatch):
+    sessions_data = [
+        {
+            "_id": "s2",
+            "user_id": USER["id"],
+            "created_at": "2026-12-16T10:00:00Z",
+            "turns": [
+                {
+                    "metrics": {"filler_phrases": 2, "hedge_phrases": 0, "avg_words_per_sentence": 14.0},
+                    "review": {"clarity": 9, "relevance": 9, "specificity": 8, "technical_reasoning": 8},
+                }
+            ],
+        },
+        {
+            "_id": "s1",
+            "user_id": USER["id"],
+            "created_at": "2026-12-10T10:00:00Z",
+            "turns": [
+                {
+                    "metrics": {"filler_phrases": 9, "hedge_phrases": 3, "avg_words_per_sentence": 26.0},
+                    "review": {"clarity": 6, "relevance": 7, "specificity": 6, "technical_reasoning": 6},
+                }
+            ],
+        },
+    ]
+
+    colls = {"spoken_interview_sessions": Collection(sessions_data)}
+    monkeypatch.setattr(spoken, "get_collection", colls.__getitem__)
+
+    with TestClient(_app(colls)) as client:
+        res = client.get("/mock-interview/spoken/progress")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["answered_sessions_count"] == 2
+        delta = body["delta"]
+        assert delta["filler_delta"] == -7.0
+        assert delta["baseline_filler_avg"] == 9.0
+        assert delta["latest_filler_avg"] == 2.0
+        assert delta["score_delta"] > 0
+        assert "dropped 9.0 → 2.0" in delta["headline"]

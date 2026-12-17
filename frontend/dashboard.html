@@ -32,6 +32,13 @@
             </div>
         </header>
 
+        <div class="study-energy-bar" id="study-energy-bar" role="group" aria-label="Filter next step by available time">
+            <span class="study-energy-label">Energy filter:</span>
+            <button type="button" class="study-energy-btn is-active" data-energy="all" aria-pressed="true">Default queue</button>
+            <button type="button" class="study-energy-btn" data-energy="5" aria-pressed="false">5 min · Quick win</button>
+            <button type="button" class="study-energy-btn" data-energy="15" aria-pressed="false">15 min · Focused sprint</button>
+            <button type="button" class="study-energy-btn" data-energy="45" aria-pressed="false">45 min · Deep work</button>
+        </div>
         <section class="study-overview" aria-label="Personal study queue" aria-busy="true" id="study-overview">
             <div class="study-main" id="study-main"><p class="workspace-eyebrow">Study queue</p><h2>Finding your next step…</h2><p class="study-description" role="status">Loading your saved progress and assessment evidence.</p></div>
             <aside class="study-reviews" aria-labelledby="review-heading"><div class="study-panel-heading"><h2 id="review-heading">Review queue</h2><span id="review-count">—</span></div><div id="study-reviews"><p class="study-description">Checking recent assessments…</p></div></aside>

@@ -591,8 +591,113 @@
         renderStep();
     }
 
+    function createTraceDebugger(container, payload = {}) {
+        if (!container) return;
+        const steps = Array.isArray(payload.steps) ? payload.steps : [];
+        const lines = String(payload.sourceCode || "").split(/\r?\n/);
+        container.replaceChildren();
+
+        const card = el("div", "sim-trace-card");
+        const head = el("div", "sim-card-head");
+        const title = el("h3", "", "Python Execution Tracer (sys.settrace)");
+        const meta = el("span", "sim-badge", payload.truncated ? "Capped at 200 steps" : `${steps.length} steps`);
+        head.append(title, meta);
+
+        if (!steps.length) {
+            card.append(head, el("p", "muted-text", payload.stderr ? `Error: ${payload.stderr}` : "No execution steps captured."));
+            container.appendChild(card);
+            return;
+        }
+
+        let idx = 0;
+        let playTimer = null;
+        const controls = el("div", "sim-controls");
+        const prevBtn = el("button", "btn-chip", "Prev");
+        const playBtn = el("button", "btn-primary", "Play");
+        const nextBtn = el("button", "btn-chip", "Next");
+        const resetBtn = el("button", "btn-chip", "Reset");
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0";
+        slider.max = String(Math.max(0, steps.length - 1));
+        slider.value = "0";
+        slider.style.flex = "1";
+        slider.setAttribute("aria-label", "Execution step slider");
+        const stepLabel = el("span", "sim-step-label");
+        controls.append(prevBtn, playBtn, nextBtn, resetBtn, slider, stepLabel);
+
+        const grid = el("div", "sim-trace-grid");
+        const codePane = el("div", "sim-trace-code");
+        const lineNodes = lines.map((lineText, i) => {
+            const row = el("div", "sim-trace-line");
+            const num = el("span", "sim-trace-num", String(i + 1));
+            const txt = el("code", "", lineText || " ");
+            row.append(num, txt);
+            codePane.appendChild(row);
+            return row;
+        });
+
+        const statePane = el("div", "sim-trace-state");
+        const frameTitle = el("strong", "", "Frame & Locals");
+        const varsBox = el("div", "sim-trace-vars");
+        const outBox = el("pre", "sim-trace-out");
+        statePane.append(frameTitle, varsBox, outBox);
+        grid.append(codePane, statePane);
+
+        function stopPlay() {
+            if (playTimer) {
+                clearInterval(playTimer);
+                playTimer = null;
+            }
+            playBtn.textContent = "Play";
+        }
+
+        function render() {
+            const st = steps[idx];
+            slider.value = String(idx);
+            prevBtn.disabled = idx <= 0;
+            nextBtn.disabled = idx >= steps.length - 1;
+            stepLabel.textContent = `Step ${idx + 1} / ${steps.length} · Line ${st.line} (${st.func})`;
+            lineNodes.forEach((row, i) => row.classList.toggle("is-current", i + 1 === st.line));
+            frameTitle.textContent = `Call Depth ${st.depth} · ${st.func}() · ${st.event}`;
+            varsBox.replaceChildren();
+            const entries = Object.entries(st.locals || {});
+            if (!entries.length) {
+                varsBox.appendChild(el("p", "muted-text", "(no local variables in scope yet)"));
+            } else {
+                entries.forEach(([k, v]) => {
+                    const row = el("div", "sim-trace-var-row");
+                    row.append(el("code", "", k), el("span", "", v));
+                    varsBox.appendChild(row);
+                });
+            }
+            const errSuffix = payload.stderr && idx === steps.length - 1 ? `\nStderr:\n${payload.stderr}` : "";
+            outBox.textContent = `Stdout:\n${st.stdout || payload.stdout || "(empty)"}${errSuffix}`;
+        }
+
+        prevBtn.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx -= 1; render(); } });
+        nextBtn.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx += 1; render(); } });
+        resetBtn.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+        slider.addEventListener("input", () => { stopPlay(); idx = Number(slider.value) || 0; render(); });
+        playBtn.addEventListener("click", () => {
+            if (playTimer) { stopPlay(); return; }
+            if (idx >= steps.length - 1) idx = 0;
+            playBtn.textContent = "Pause";
+            playTimer = setInterval(() => {
+                if (idx >= steps.length - 1) { stopPlay(); return; }
+                idx += 1;
+                render();
+            }, 450);
+        });
+
+        card.append(head, controls, grid);
+        container.appendChild(card);
+        render();
+    }
+
     window.SimulationStudio = {
         createStudio,
+        createTraceDebugger,
         buildSortingSteps,
         buildSearchingSteps,
         buildRecursionSteps,

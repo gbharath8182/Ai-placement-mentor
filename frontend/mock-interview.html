@@ -37,6 +37,7 @@
                         <p class="spoken-eyebrow">Last session</p>
                         <strong id="mi-last-session-title">Checking recent sessions…</strong>
                         <p id="mi-last-session-meta" class="mi-last-session-meta">Loading your latest interview summary and score evidence.</p>
+                        <p id="mi-spoken-delta" class="mi-last-session-meta hidden" style="color:var(--accent-secondary);margin-top:4px;"></p>
                     </div>
                     <div class="mi-last-session-actions" id="mi-last-session-actions"></div>
                 </section>
@@ -109,7 +110,10 @@
                 <h2>Choose a Mode</h2>
                 <p>Select how you want to be interviewed.</p>
                 <div style="margin: 12px 0 18px;">
-                    <label for="mi-project-context" class="form-label" style="display:block; margin-bottom:6px;">Resume / project summary (optional, tailored questions)</label>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                        <label for="mi-project-context" class="form-label" style="margin:0;">Resume / project summary (optional, tailored questions)</label>
+                        <button type="button" class="btn-chip mi-load-projects-btn" data-target="mi-project-context">Load from Resume Studio</button>
+                    </div>
                     <textarea id="mi-project-context" class="form-input" rows="3" maxlength="4000" style="width:100%;" placeholder="Paste key projects, stack, metrics, or a role description to tailor questions to your real work..."></textarea>
                 </div>
                 <div class="mi-mode-grid">
@@ -150,7 +154,11 @@
                         </div>
                     </div>
                     <label for="spoken-role">Target role (optional)</label><input id="spoken-role" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
-                    <label for="spoken-project-context">Projects / resume summary (optional)</label><textarea id="spoken-project-context" maxlength="4000" rows="3" placeholder="Optional: paste your projects or resume summary so questions probe your real architecture decisions..."></textarea>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                        <label for="spoken-project-context" style="margin:0;">Projects / resume summary (optional)</label>
+                        <button type="button" class="btn-chip mi-load-projects-btn" data-target="spoken-project-context">Load from Resume Studio</button>
+                    </div>
+                    <textarea id="spoken-project-context" maxlength="4000" rows="3" placeholder="Optional: paste your projects or resume summary so questions probe your real architecture decisions..."></textarea>
                     <div class="spoken-fields">
                         <div>
                             <label for="spoken-count">Round structure &amp; criteria</label>
@@ -246,8 +254,6 @@
 
     <script src="/static/js/theme.js" defer></script>
     <script src="/static/js/auth.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js" defer></script>
     <script src="/static/js/mock-interview.js" defer></script>
     <script src="/static/js/mock-interview-page.js" defer></script>
     <script src="/static/js/spoken-interview.js" defer></script>

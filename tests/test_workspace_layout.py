@@ -66,6 +66,8 @@ def test_resume_has_pdf_controls_and_no_cdn_rendering_dependency():
 
 def test_spoken_interview_has_explicit_consent_local_mirror_and_review_controls():
     page = Page("mock-interview")
+    sources = [attrs["src"] for tag, attrs in page.elements if tag == "script" and "src" in attrs]
+    assert all(source.startswith("/static/") for source in sources)
     ids = [attrs["id"] for tag, attrs in page.elements if "id" in attrs]
     assert len(ids) == len(set(ids))
     assert {
@@ -83,3 +85,16 @@ def test_mentor_has_collapsible_history_drawer_and_simulation_controls():
     ids = [attrs["id"] for tag, attrs in page.elements if "id" in attrs]
     assert len(ids) == len(set(ids))
     assert {"mentor-sessions-pane", "mentor-sessions-backdrop", "mentor-history-toggle-btn", "mentor-history-close-btn", "mentor-input", "mentor-topic-select", "mentor-sim-pane"} <= set(ids)
+
+
+def test_activation_and_workbench_controls_preserve_page_contracts():
+    home_ids = {attrs["id"] for tag, attrs in Page("index").elements if "id" in attrs}
+    assert {"hero-py-code", "hero-py-run", "hero-py-status"} <= home_ids
+
+    dash_page = Page("dashboard")
+    assert not any(tag == "svg" for tag, attrs in dash_page.elements)
+    dash_ids = {attrs["id"] for tag, attrs in dash_page.elements if "id" in attrs}
+    assert {"study-energy-bar", "study-main", "study-overview"} <= dash_ids
+
+    dsa_ids = {attrs["id"] for tag, attrs in Page("dsa").elements if "id" in attrs}
+    assert {"dsa-resizer", "dsa-socratic-nudge", "dsa-socratic-btn", "dsa-trace-btn", "dsa-trace-stage"} <= dsa_ids

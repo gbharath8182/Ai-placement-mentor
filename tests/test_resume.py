@@ -146,6 +146,27 @@ class ResumeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.json()["models_used"], ["selected-planner-model", "selected-writer-model"])
         self.assertNotIn("Demonstration", response.json()["resume_markdown"])
 
+    def test_saved_projects_persist_and_return_cleanly(self):
+        store = {}
+
+        class FakeProjectsColl:
+            async def find_one(self, query):
+                return store.get(query.get("user_id"))
+
+            async def update_one(self, query, update, upsert=False):
+                store[query["user_id"]] = update["$set"]
+
+        with patch.object(resume, "get_collection", return_value=FakeProjectsColl()):
+            with self.client() as client:
+                gen = client.post("/resume/generate", json=FACTS)
+                self.assertEqual(gen.status_code, 200)
+                proj = client.get("/resume/projects")
+                self.assertEqual(proj.status_code, 200)
+                items = proj.json()["projects"]
+                self.assertEqual(len(items), 1)
+                self.assertEqual(items[0]["title"], "Study planner")
+                self.assertEqual(items[0]["github_url"], "https://github.com/example/study-planner")
+
 
 if __name__ == "__main__":
     unittest.main()

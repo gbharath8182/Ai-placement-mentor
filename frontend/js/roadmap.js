@@ -48,6 +48,7 @@ async function generatePrepPlan() {
         const role = document.getElementById("prep-role")?.value || "campus_general";
         const interviewDate = document.getElementById("prep-date")?.value;
         const weeklyHours = Number(document.getElementById("prep-hours")?.value || 10);
+        const includeAptitude = document.getElementById("prep-include-aptitude")?.checked !== false;
         const rawCompanies = document.getElementById("prep-companies")?.value || "";
         const focusCompanies = rawCompanies.split(",").map(s => s.trim()).filter(Boolean);
 
@@ -57,6 +58,7 @@ async function generatePrepPlan() {
                 target_role: role,
                 interview_date: interviewDate,
                 weekly_hours: weeklyHours,
+                include_aptitude: includeAptitude,
                 focus_companies: focusCompanies,
             },
         });
@@ -110,10 +112,12 @@ function renderPrepPlan(plan) {
     const dateEl = document.getElementById("prep-date");
     const hoursEl = document.getElementById("prep-hours");
     const compEl = document.getElementById("prep-companies");
+    const aptEl = document.getElementById("prep-include-aptitude");
     if (roleEl && [...roleEl.options].some(o => o.value === plan.target_role)) roleEl.value = plan.target_role;
     if (dateEl && plan.interview_date) dateEl.value = plan.interview_date;
     if (hoursEl && plan.weekly_hours) hoursEl.value = String(plan.weekly_hours);
     if (compEl && Array.isArray(plan.focus_companies)) compEl.value = plan.focus_companies.join(", ");
+    if (aptEl && typeof plan.include_aptitude === "boolean") aptEl.checked = plan.include_aptitude;
 
     const reschedBtn = document.getElementById("prep-reschedule-btn");
     if (reschedBtn) reschedBtn.hidden = false;

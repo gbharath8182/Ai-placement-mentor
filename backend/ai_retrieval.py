@@ -3,11 +3,15 @@
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
+import json
 import math
+from pathlib import Path
 import re
 import unicodedata
 
 from backend.curriculum import load_curriculum, load_practice
+
+SYNONYMS_PATH = Path(__file__).resolve().parents[1] / "curriculum" / "concept-synonyms.json"
 
 TOKEN_RE = re.compile(r"[a-z0-9_]+")
 INVISIBLE_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\xad]")
@@ -179,8 +183,25 @@ def classify_intent(cleaned_query: str, *, has_code: bool = False) -> str:
     return "conceptual"
 
 
+@lru_cache(maxsize=1)
+def load_concept_synonyms() -> dict[str, str]:
+    """Load pure-Python conceptual synonym bridges for zero-dependency semantic retrieval."""
+    try:
+        raw = json.loads(SYNONYMS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    concepts = raw.get("concepts") if isinstance(raw, dict) else {}
+    if not isinstance(concepts, dict):
+        return {}
+    return {
+        str(k).strip().casefold(): str(v).strip()
+        for k, v in concepts.items()
+        if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()
+    }
+
+
 def preprocess_query(message: str, *, topic_title: str | None = None, has_code: bool = False) -> PreprocessedQuery:
-    """Clean, normalize, expand CS abbreviations, and classify learner intent."""
+    """Clean, normalize, expand CS abbreviations & concept bridges, and classify learner intent."""
     cleaned = unicodedata.normalize("NFKC", message or "")
     cleaned = INVISIBLE_RE.sub("", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
@@ -193,6 +214,11 @@ def preprocess_query(message: str, *, topic_title: str | None = None, has_code: 
         if expansion and tok not in seen_expansions:
             seen_expansions.add(tok)
             expanded_parts.append(expansion)
+    normalized_lower = cleaned.casefold()
+    for phrase, bridge in load_concept_synonyms().items():
+        if phrase in normalized_lower and phrase not in seen_expansions:
+            seen_expansions.add(phrase)
+            expanded_parts.append(bridge)
     if topic_title and len(base_tokens) <= 4:
         expanded_parts.append(topic_title)
 

@@ -172,6 +172,34 @@ function miRenderFeedback(feedback) {
     miShowPanel("mi-feedback-body");
 }
 
+function miAppendFormattedText(container, text) {
+    container.replaceChildren();
+    const lines = String(text || "").split(/\r?\n/);
+    lines.forEach((rawLine, idx) => {
+        if (idx > 0 && !rawLine.trim()) return;
+        const hMatch = rawLine.match(/^#{2,4}\s+(.+)$/);
+        const bMatch = rawLine.match(/^(?:[-*]|\d+\.)\s+(.+)$/);
+        const block = document.createElement(hMatch ? "h4" : bMatch ? "li" : "p");
+        const content = hMatch ? hMatch[1] : bMatch ? bMatch[1] : rawLine;
+        const parts = content.split(/(\*\*[^*]+\*\*|`[^`\n]+`)/g);
+        parts.forEach(part => {
+            if (!part) return;
+            if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+                const strong = document.createElement("strong");
+                strong.textContent = part.slice(2, -2);
+                block.appendChild(strong);
+            } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+                const code = document.createElement("code");
+                code.textContent = part.slice(1, -1);
+                block.appendChild(code);
+            } else {
+                block.appendChild(document.createTextNode(part));
+            }
+        });
+        container.appendChild(block);
+    });
+}
+
 async function miExplainMore() {
     const btn = miEl("mi-explain-more-btn");
     miClearNotice();
@@ -189,8 +217,7 @@ async function miExplainMore() {
         }
         const data = await res.json();
         const out = miEl("mi-explain-more-output");
-        if (window.marked && window.DOMPurify) out.innerHTML = DOMPurify.sanitize(marked.parse(data.explanation));
-        else out.textContent = data.explanation;
+        miAppendFormattedText(out, data.explanation);
         out.classList.add("mi-markdown-body");
         out.classList.remove("hidden");
     } catch (e) {

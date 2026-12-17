@@ -111,13 +111,70 @@
                 return await pyodideReady;
             }
             self.onmessage = async function(e) {
-                const { id, code, stdinText } = e.data;
+                const { id, code, stdinText, mode = "run" } = e.data;
                 try {
                     self.postMessage({ id, type: "status", status: "Loading Python WebAssembly runtime…" });
                     const pyodide = await ensurePyodide();
-                    self.postMessage({ id, type: "status", status: "Running Python code in browser…" });
+                    self.postMessage({ id, type: "status", status: mode === "trace" ? "Tracing Python execution steps in browser…" : "Running Python code in browser…" });
                     pyodide.globals.set("__user_code__", String(code || ""));
                     pyodide.globals.set("__user_stdin__", String(stdinText || ""));
+                    if (mode === "trace") {
+                        const traceJson = await pyodide.runPythonAsync([
+                            "import io, json, sys, traceback",
+                            "_stdout_buf = io.StringIO()",
+                            "_stderr_buf = io.StringIO()",
+                            "_orig_stdout, _orig_stderr, _orig_stdin = sys.stdout, sys.stderr, sys.stdin",
+                            "sys.stdin = io.StringIO(__user_stdin__ if __user_stdin__ != '' else chr(10))",
+                            "sys.stdout = _stdout_buf",
+                            "sys.stderr = _stderr_buf",
+                            "_steps = []",
+                            "_truncated = False",
+                            "_call_depth = 0",
+                            "_MAX_STEPS = 200",
+                            "def _safe_locals(frame):",
+                            "    out = {}",
+                            "    for k, v in frame.f_locals.items():",
+                            "        if str(k).startswith('_'): continue",
+                            "        try: val = repr(v)",
+                            "        except Exception: val = '<unprintable>'",
+                            "        if len(val) > 48: val = val[:45] + '...'",
+                            "        out[str(k)] = val",
+                            "        if len(out) >= 8: break",
+                            "    return out",
+                            "def _tracer(frame, event, arg):",
+                            "    global _truncated, _call_depth",
+                            "    if frame.f_code.co_filename != 'main.py':",
+                            "        return None",
+                            "    if event == 'call': _call_depth += 1",
+                            "    if len(_steps) >= _MAX_STEPS:",
+                            "        _truncated = True",
+                            "        sys.settrace(None)",
+                            "        return None",
+                            "    if event in ('call', 'line', 'return'):",
+                            "        _steps.append({'line': frame.f_lineno, 'event': event, 'func': frame.f_code.co_name, 'depth': max(0, _call_depth - 1), 'locals': _safe_locals(frame), 'stdout': _stdout_buf.getvalue()[-300:]})",
+                            "    if event == 'return': _call_depth = max(0, _call_depth - 1)",
+                            "    return _tracer",
+                            "_exit_code = 0",
+                            "try:",
+                            "    _ns = {'__name__': '__main__'}",
+                            "    _compiled = compile(__user_code__, 'main.py', 'exec')",
+                            "    sys.settrace(_tracer)",
+                            "    exec(_compiled, _ns)",
+                            "except SystemExit as _se:",
+                            "    _code_val = _se.code",
+                            "    _exit_code = 0 if (_code_val is None or _code_val == 0) else 1",
+                            "except Exception:",
+                            "    _exit_code = 1",
+                            "    traceback.print_exc(file=_stderr_buf)",
+                            "finally:",
+                            "    sys.settrace(None)",
+                            "    sys.stdout, sys.stderr, sys.stdin = _orig_stdout, _orig_stderr, _orig_stdin",
+                            "json.dumps({'steps': _steps, 'truncated': _truncated, 'stdout': _stdout_buf.getvalue(), 'stderr': _stderr_buf.getvalue(), 'exitCode': _exit_code})",
+                        ].join(String.fromCharCode(10)));
+                        const parsedTrace = JSON.parse(traceJson);
+                        self.postMessage({ id, type: "result", ...parsedTrace });
+                        return;
+                    }
                     const resJson = await pyodide.runPythonAsync([
                         "import io, json, sys, traceback",
                         "_stdout_buf = io.StringIO()",
@@ -214,6 +271,17 @@
                     const stdout = msg.stdout || "";
                     const stderr = msg.stderr || "";
                     const exitCode = msg.exitCode || 0;
+                    if (Array.isArray(msg.steps)) {
+                        resolve({
+                            steps: msg.steps,
+                            truncated: Boolean(msg.truncated),
+                            stdout,
+                            stderr,
+                            exitCode,
+                            runtime: "browser-python-trace",
+                        });
+                        return;
+                    }
                     const passed = exitCode === 0 && !stderr && normalizeOut(stdout) === normalizeOut(testCase.expected_output);
                     resolve({
                         input: testCase.input,
@@ -248,7 +316,7 @@
 
             pythonWorker.worker.addEventListener("message", onMessage);
             pythonWorker.worker.addEventListener("error", onError);
-            pythonWorker.worker.postMessage({ id: reqId, code, stdinText: testCase.input });
+            pythonWorker.worker.postMessage({ id: reqId, code, stdinText: testCase.input, mode: testCase.mode || "run" });
         });
         pythonQueue = pythonQueue.then(task, task);
         return pythonQueue;
@@ -279,10 +347,15 @@
         };
     }
 
+    function tracePython(code, stdinText = "", onStatus) {
+        return runPythonCase(code, { input: String(stdinText || ""), expected_output: "", mode: "trace" }, onStatus, 25000);
+    }
+
     window.BrowserCodeRunner = {
         supports(language) {
             return language === "python" || language === "javascript";
         },
         run,
+        tracePython,
     };
 })();

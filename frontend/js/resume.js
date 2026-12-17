@@ -75,7 +75,9 @@ function resumeError(result, fallback) {
 
 async function downloadResume() {
     if (!generatedResume) return;
-    const documentData = generatedResume;
+    const currentDoc = generatedResume;
+    const pageSize = document.getElementById("resume-page-size")?.value === "LETTER" ? "LETTER" : "A4";
+    const documentData = { ...currentDoc, page_size: pageSize };
     const download = document.getElementById("download-resume");
     const status = document.getElementById("resume-status");
     download.disabled = true;
@@ -94,9 +96,9 @@ async function downloadResume() {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(href), 1000);
-        if (generatedResume === documentData) status.textContent = "PDF downloaded. Review your details and links before sending it.";
+        if (generatedResume === currentDoc) status.textContent = "PDF downloaded. Review your details and links before sending it.";
     } catch (error) {
-        if (generatedResume === documentData) status.textContent = error.message;
+        if (generatedResume === currentDoc) status.textContent = error.message;
     } finally {
         download.disabled = false;
         download.textContent = "Download PDF";

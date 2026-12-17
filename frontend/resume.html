@@ -47,13 +47,13 @@
                 <button class="btn-primary resume-submit" type="submit">Generate resume</button>
             </form>
             <section class="glass-panel resume-preview">
-                <div class="resume-preview-head"><div><p class="roadmap-eyebrow">Document preview</p><h2>Your resume</h2></div><button class="btn-primary hidden" id="download-resume" type="button">Download PDF</button></div>
+                <div class="resume-preview-head"><div><p class="roadmap-eyebrow">Document preview</p><h2>Your resume</h2></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><select id="resume-page-size" aria-label="PDF paper size" class="form-select" style="width:auto;min-width:118px;"><option value="A4">A4 (Intl)</option><option value="LETTER">US Letter</option></select><button class="btn-primary hidden" id="download-resume" type="button">Download PDF</button></div></div>
                 <div id="resume-status" role="status" aria-live="polite" class="muted-text">Complete the form to create your tailored resume.</div>
                 <div class="resume-preview-surface">
                     <div id="resume-empty" class="resume-empty"><p class="resume-empty-label">A clear, single-column document</p><h3>Your experience, thoughtfully arranged.</h3><p>Add your background and projects, then generate your resume. Only the details you provide belong in it.</p><span>Selectable text / Clickable links / PDF export</span></div>
                     <article id="resume-output" aria-label="Generated resume" class="resume-paper hidden"></article>
                 </div>
-                <p class="resume-preview-note">The PDF uses A4 pages. Longer content continues onto additional pages rather than shrinking to unreadable text.</p>
+                <p class="resume-preview-note">Exports clean A4 or US Letter PDFs. Longer content continues onto additional pages rather than shrinking to unreadable text.</p>
             </section>
         </div>
     </main>

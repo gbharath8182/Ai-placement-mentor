@@ -1,6 +1,10 @@
 let dashboardDomains = [];
 let activeTopicRequest = 0;
 let activeDomainCard = null;
+let lastOverviewData = null;
+let activeEnergyMode = 'all';
+let cachedDsaBank = null;
+let cachedFundamentalsBank = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     const user = getUser();
@@ -23,6 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         else document.getElementById('domain-search').focus();
     });
     enhanceShortcutCards();
+    initEnergyFilter();
     await Promise.allSettled([loadDashboardDomains(), loadDashboardStats(user), loadStudyOverview(), loadPrepPlanSummary()]);
 });
 
@@ -175,6 +180,122 @@ function studyLink(item, label, className = 'study-row') {
     return link;
 }
 
+function renderStudyMainFromOverview(data) {
+    const main = document.getElementById('study-main');
+    if (!main || !data) return;
+    if (activeEnergyMode !== 'all') {
+        renderEnergyMode(activeEnergyMode);
+        return;
+    }
+    const next = data.continue[0] || data.reviews[0] || data.suggested;
+    const isNew = data.has_history === false;
+    main.replaceChildren(dashboardElement('p', 'workspace-eyebrow', data.continue.length ? 'Pick up where you left off' : data.reviews.length ? 'Recommended review' : isNew ? 'Your first study session' : 'Explore the curriculum'));
+    main.append(dashboardElement('h2', '', next?.title || 'Choose a learning path'), dashboardElement('p', 'study-description', next?.reason || (isNew ? 'Start with a short lesson. Your queue will fill as you study and submit assessments.' : 'No pending reviews in your recent evidence. Explore another lesson or practice an interview.')));
+    const action = dashboardElement('a', 'btn-primary', data.continue.length ? 'Continue lesson →' : data.reviews.length ? 'Review concept →' : isNew ? 'Start the first lesson →' : 'Browse lessons →');
+    action.href = next && (data.continue.length || data.reviews.length || isNew) ? `/topic/${encodeURIComponent(next.slug)}` : '/learn';
+    main.appendChild(action);
+    if (data.continue.length > 1) {
+        const more = dashboardElement('div', 'study-more');
+        more.appendChild(dashboardElement('p', 'study-small-label', 'Also in progress'));
+        data.continue.slice(1).forEach(item => more.appendChild(studyLink(item)));
+        main.appendChild(more);
+    }
+}
+
+async function renderEnergyMode(mode) {
+    const main = document.getElementById('study-main');
+    if (!main) return;
+    if (mode === 'all') {
+        if (lastOverviewData) renderStudyMainFromOverview(lastOverviewData);
+        return;
+    }
+    if (mode === '5') {
+        const review = lastOverviewData?.reviews?.[0];
+        if (review) {
+            main.replaceChildren(
+                dashboardElement('p', 'workspace-eyebrow', '5 min · Quick win'),
+                dashboardElement('h2', '', `Refresh: ${review.title}`),
+                dashboardElement('p', 'study-description', `${review.reason || 'Answer 1 quick check to refresh your mastery evidence.'} Small reps beat skipping a day.`)
+            );
+            const cta = dashboardElement('a', 'btn-primary', 'Start 5-min check →');
+            cta.href = `/topic/${encodeURIComponent(review.slug)}`;
+            main.appendChild(cta);
+            return;
+        }
+        if (!cachedFundamentalsBank) {
+            try {
+                const res = await authFetch('/fundamentals/cs', { signal: AbortSignal.timeout(6000) });
+                if (res.ok) cachedFundamentalsBank = await res.json();
+            } catch { }
+        }
+        const unanswered = (cachedFundamentalsBank?.questions || []).find(q => !q.previous_attempt);
+        main.replaceChildren(
+            dashboardElement('p', 'workspace-eyebrow', '5 min · Quick win'),
+            dashboardElement('h2', '', unanswered ? `Quick Check: ${unanswered.topic}` : '2 CS Fundamentals MCQs'),
+            dashboardElement('p', 'study-description', unanswered ? unanswered.question : 'Answer two fast OS, DBMS, Networking, or OOP checks right now without committing to a full session.')
+        );
+        const cta = dashboardElement('a', 'btn-primary', 'Open 5-min CS drill →');
+        cta.href = unanswered ? `/fundamentals?subject=${encodeURIComponent(unanswered.subject)}` : '/fundamentals';
+        main.appendChild(cta);
+        return;
+    }
+    if (mode === '15') {
+        if (!cachedDsaBank) {
+            try {
+                const res = await authFetch('/dsa/problems', { signal: AbortSignal.timeout(6000) });
+                if (res.ok) cachedDsaBank = await res.json();
+            } catch { }
+        }
+        const easyProblem = (cachedDsaBank?.problems || []).find(p => p.difficulty === 'easy' && !p.solved)
+            || (cachedDsaBank?.problems || []).find(p => !p.solved);
+        if (easyProblem) {
+            main.replaceChildren(
+                dashboardElement('p', 'workspace-eyebrow', '15 min · Focused sprint'),
+                dashboardElement('h2', '', `DSA Sprint: ${easyProblem.title}`),
+                dashboardElement('p', 'study-description', `${easyProblem.pattern} · ${(easyProblem.companies || []).slice(0, 2).join(', ')}. One problem, runnable Python/JS in browser.`)
+            );
+            const cta = dashboardElement('a', 'btn-primary', 'Solve in 15 min →');
+            cta.href = `/dsa?slug=${encodeURIComponent(easyProblem.slug)}`;
+            main.appendChild(cta);
+            return;
+        }
+        main.replaceChildren(
+            dashboardElement('p', 'workspace-eyebrow', '15 min · Focused sprint'),
+            dashboardElement('h2', '', 'Practice 1 STAR Behavioral Prompt'),
+            dashboardElement('p', 'study-description', 'Draft one concrete Situation–Task–Action–Result bullet set for your next HR/behavioral round.')
+        );
+        const cta = dashboardElement('a', 'btn-primary', 'Open HR bank →');
+        cta.href = '/fundamentals?track=hr';
+        main.appendChild(cta);
+        return;
+    }
+    const deepTarget = lastOverviewData?.continue?.[0] || lastOverviewData?.suggested;
+    main.replaceChildren(
+        dashboardElement('p', 'workspace-eyebrow', '45 min · Deep work'),
+        dashboardElement('h2', '', deepTarget?.title || 'Python Foundations Deep Session'),
+        dashboardElement('p', 'study-description', deepTarget?.reason || 'Work through concept explanations, run the worked code examples, pass both checks, and submit the linked coding task.')
+    );
+    const cta = dashboardElement('a', 'btn-primary', 'Start 45-min session →');
+    cta.href = deepTarget?.slug ? `/topic/${encodeURIComponent(deepTarget.slug)}` : '/learn';
+    main.appendChild(cta);
+}
+
+function initEnergyFilter() {
+    const bar = document.getElementById('study-energy-bar');
+    if (!bar) return;
+    bar.querySelectorAll('[data-energy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeEnergyMode = btn.getAttribute('data-energy') || 'all';
+            bar.querySelectorAll('[data-energy]').forEach(item => {
+                const active = item === btn;
+                item.classList.toggle('is-active', active);
+                item.setAttribute('aria-pressed', String(active));
+            });
+            renderEnergyMode(activeEnergyMode);
+        });
+    });
+}
+
 async function loadStudyOverview() {
     const overview = document.getElementById('study-overview');
     const main = document.getElementById('study-main');
@@ -187,19 +308,8 @@ async function loadStudyOverview() {
         if (!response.ok) throw new Error(response.headers.get('x-request-id') || '');
         const data = await response.json();
         if (!Array.isArray(data.continue) || !Array.isArray(data.reviews)) throw new Error('');
-        const next = data.continue[0] || data.reviews[0] || data.suggested;
-        const isNew = data.has_history === false;
-        main.replaceChildren(dashboardElement('p', 'workspace-eyebrow', data.continue.length ? 'Pick up where you left off' : data.reviews.length ? 'Recommended review' : isNew ? 'Your first study session' : 'Explore the curriculum'));
-        main.append(dashboardElement('h2', '', next?.title || 'Choose a learning path'), dashboardElement('p', 'study-description', next?.reason || (isNew ? 'Start with a short lesson. Your queue will fill as you study and submit assessments.' : 'No pending reviews in your recent evidence. Explore another lesson or practice an interview.')));
-        const action = dashboardElement('a', 'btn-primary', data.continue.length ? 'Continue lesson →' : data.reviews.length ? 'Review concept →' : isNew ? 'Start the first lesson →' : 'Browse lessons →');
-        action.href = next && (data.continue.length || data.reviews.length || isNew) ? `/topic/${encodeURIComponent(next.slug)}` : '/learn';
-        main.appendChild(action);
-        if (data.continue.length > 1) {
-            const more = dashboardElement('div', 'study-more');
-            more.appendChild(dashboardElement('p', 'study-small-label', 'Also in progress'));
-            data.continue.slice(1).forEach(item => more.appendChild(studyLink(item)));
-            main.appendChild(more);
-        }
+        lastOverviewData = data;
+        renderStudyMainFromOverview(data);
         reviews.replaceChildren();
         document.getElementById('review-count').textContent = String(data.counts.review);
         document.getElementById('stats-mastered').textContent = String(data.counts.mastered);

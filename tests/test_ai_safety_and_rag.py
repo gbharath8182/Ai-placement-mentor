@@ -464,3 +464,15 @@ class AIRouteGuardrailTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(ai_sim["model"], "searching")
                     self.assertEqual(ai_sim["source"], "ai")
                     self.assertEqual(ai_sim["target"], 15)
+
+
+class ConceptBridgeRetrievalTests(unittest.TestCase):
+    def test_synonym_concept_bridge_expands_natural_language_queries(self):
+        pre = preprocess_query("Why are two threads corrupting memory in this counter?")
+        self.assertIn("race condition", pre.expanded)
+        self.assertIn("mutex", pre.expanded)
+        self.assertIn("race", pre.tokens)
+
+        pre_rec = preprocess_query("My function calling itself caused stack overflow")
+        self.assertIn("recursion", pre_rec.expanded)
+        self.assertIn("base case", pre_rec.expanded)

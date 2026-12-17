@@ -451,6 +451,79 @@ async def recent_sessions(user: dict = Depends(get_current_user)):
     return items
 
 
+def compute_spoken_delta(session_docs: list[dict]) -> dict | None:
+    """Compute transcript-only trend deltas across the learner's most recent answered spoken rounds."""
+    answered = [doc for doc in session_docs if doc.get("turns")]
+    if len(answered) < 2:
+        return None
+    window = answered[:5]
+
+    def session_stats(doc: dict) -> dict:
+        turns = doc.get("turns") or []
+        fillers = [float((t.get("metrics") or {}).get("filler_phrases", 0) or 0) for t in turns]
+        hedges = [float((t.get("metrics") or {}).get("hedge_phrases", 0) or 0) for t in turns]
+        sent_lens = [float((t.get("metrics") or {}).get("avg_words_per_sentence", 0) or 0) for t in turns]
+        rubric_avgs = []
+        for t in turns:
+            rev = t.get("review") or {}
+            vals = [rev.get(k) for k in ("clarity", "relevance", "specificity", "technical_reasoning") if isinstance(rev.get(k), (int, float))]
+            if vals:
+                rubric_avgs.append(sum(vals) / len(vals))
+        return {
+            "filler_avg": round(sum(fillers) / len(fillers), 1) if fillers else 0.0,
+            "hedge_avg": round(sum(hedges) / len(hedges), 1) if hedges else 0.0,
+            "sentence_words_avg": round(sum(sent_lens) / len(sent_lens), 1) if sent_lens else 0.0,
+            "score_avg": round(sum(rubric_avgs) / len(rubric_avgs), 1) if rubric_avgs else None,
+        }
+
+    latest = session_stats(window[0])
+    baseline = session_stats(window[-1])
+    filler_delta = round(latest["filler_avg"] - baseline["filler_avg"], 1)
+    score_delta = (
+        round(latest["score_avg"] - baseline["score_avg"], 1)
+        if latest["score_avg"] is not None and baseline["score_avg"] is not None
+        else None
+    )
+    if filler_delta < 0:
+        headline = f"Filler phrases dropped {baseline['filler_avg']} → {latest['filler_avg']} per answer across your last {len(window)} rounds."
+    elif score_delta is not None and score_delta > 0:
+        headline = f"Transcript rubric score rose {baseline['score_avg']} → {latest['score_avg']}/10 across your last {len(window)} rounds."
+    else:
+        headline = f"Averaging {latest['filler_avg']} fillers/answer and {latest['sentence_words_avg']} words/sentence across your last {len(window)} rounds."
+
+    return {
+        "sessions_compared": len(window),
+        "latest_filler_avg": latest["filler_avg"],
+        "baseline_filler_avg": baseline["filler_avg"],
+        "filler_delta": filler_delta,
+        "latest_hedge_avg": latest["hedge_avg"],
+        "baseline_hedge_avg": baseline["hedge_avg"],
+        "latest_sentence_words_avg": latest["sentence_words_avg"],
+        "latest_score_avg": latest["score_avg"],
+        "baseline_score_avg": baseline["score_avg"],
+        "score_delta": score_delta,
+        "headline": headline,
+        "note": "Computed strictly from confirmed edited transcripts; not an acoustic or hiring score.",
+    }
+
+
+@router.get("/progress")
+async def spoken_progress(user: dict = Depends(get_current_user)):
+    cursor = (
+        sessions()
+        .find({"user_id": str(user["id"])}, {"turns": 1, "created_at": 1})
+        .sort("created_at", -1)
+        .limit(10)
+        .max_time_ms(5000)
+    )
+    docs = [item async for item in cursor]
+    return {
+        "recent_sessions_count": len(docs),
+        "answered_sessions_count": sum(1 for d in docs if d.get("turns")),
+        "delta": compute_spoken_delta(docs),
+    }
+
+
 @router.post("/preview-voice")
 async def preview_voice(req: VoicePreview, user: dict = Depends(get_current_user)):
     content = await audio_provider.speak("Hello. Take a moment to settle in. I will ask about your work, listen to your answer, and explore the decisions behind it.", req.voice)

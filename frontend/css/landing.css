@@ -39,6 +39,16 @@
 .exhibit-insight > span { font: 9px/1.5 var(--font-mono); color: var(--product-accent); letter-spacing: .08em; }
 .exhibit-insight p { font-size: 12px; line-height: 1.8; margin-top: 6px; color: var(--product-muted); }
 .exhibit-panel > a { display: flex; justify-content: space-between; font-size: 12px; padding-top: 8px; }
+.hero-quickrun { margin: 16px 0 10px; padding: 12px 14px; border: 1px solid var(--product-line); border-radius: 6px; background: var(--product-bg); }
+.hero-quickrun-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font: 9px/1.4 var(--font-mono); color: var(--product-accent); letter-spacing: .06em; }
+.hero-quickrun-head small { color: var(--product-muted); font-family: var(--font-sans); font-size: 11px; letter-spacing: 0; }
+.hero-py-code { display: block; width: 100%; max-width: 100%; box-sizing: border-box; resize: vertical; background: color-mix(in srgb, var(--product-ink) 4%, var(--product-bg)); color: var(--product-ink); border: 1px solid var(--product-line); border-radius: 5px; padding: 9px 10px; font: 11.5px/1.55 var(--font-mono); }
+.hero-quickrun-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+.hero-py-btn { background: var(--product-accent); color: #101c27; border: 0; border-radius: 4px; padding: 7px 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.hero-py-btn:disabled { opacity: .65; cursor: wait; }
+.hero-py-status { font-size: 11px; color: var(--product-muted); line-height: 1.45; }
+.hero-py-status.is-pass { color: #80d5b0; font-weight: 600; }
+.hero-py-status.is-fail { color: var(--product-accent); }
 .exhibit-footer { border-top: 1px solid var(--product-line); border-bottom: 0; font-size: 8px; letter-spacing: 0; }
 .exhibit-conversation { margin: 20px 0; }
 .exhibit-conversation p { font-size: 13px; line-height: 1.8; padding: 13px 0; border-bottom: 1px solid var(--product-line); }

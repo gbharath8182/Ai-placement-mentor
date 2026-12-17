@@ -399,9 +399,9 @@ async def chat_topic(req: AIChatRequest, current_user: dict = Depends(get_curren
         top_k=3,
     )
     socratic_instruction = (
-        "Socratic debugging mode: diagnose the most likely conceptual or logical mistake in the learner's code/output, "
-        "point to the relevant line or edge case, and ask ONE guiding question or give a focused hint without giving away "
-        "the complete final solution unless the learner explicitly asks after making an attempt."
+        "Socratic debugging mode: diagnose the most likely conceptual or logical mistake in the learner's code/output "
+        "in 2-3 crisp sentences, point to the relevant line or edge case, and ask ONE guiding question or give a focused hint "
+        "without giving away the complete final solution unless the learner explicitly asks after making an attempt."
         if getattr(req, "socratic", False)
         else ""
     )

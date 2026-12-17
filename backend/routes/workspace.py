@@ -5,7 +5,9 @@ from typing import Annotated, Literal
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi.responses import HTMLResponse, JSONResponse
+from html import escape
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import PyMongoError
 
@@ -13,6 +15,7 @@ from backend.auth import get_current_user
 from backend.config import settings
 from backend.database import get_collection
 from backend.mastery import summarize_mastery
+from backend.readiness_report import lookup_verification_snapshot
 from backend.routes.content import builtin_curriculum
 
 
@@ -145,3 +148,37 @@ async def submit_feedback(req: FeedbackReportRequest, current_user: dict = Depen
     }
     res = await get_collection("feedback_reports").insert_one(doc)
     return {"submitted": True, "id": str(getattr(res, "inserted_id", ""))}
+
+
+@router.get("/verify/{snapshot_id}")
+async def verify_readiness_snapshot(
+    snapshot_id: str = Path(min_length=8, max_length=32, pattern=r"^[A-Za-z0-9_-]+$"),
+    format: Literal["html", "json"] = Query(default="html"),
+):
+    """Public read-only verification endpoint for QR codes embedded in Readiness PDFs."""
+    record = await lookup_verification_snapshot(snapshot_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Verification snapshot not found")
+    if format == "json":
+        return JSONResponse({"verified": True, "snapshot": record}, headers={"Cache-Control": "no-store"})
+
+    name = escape(str(record.get("learner_name") or "Learner"))
+    level = escape(str(record.get("experience_level") or "fresher"))
+    generated = escape(str(record.get("generated_at") or ""))
+    digest = escape(str(record.get("sha256_short") or ""))
+    html = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Verified Evidence Snapshot — AI Placement Mentor</title>
+<link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/landing.css">
+</head><body class="public-page product-home"><main class="product-notes" style="padding-top:40px;">
+<p class="product-kicker"><span class="product-rule"></span> Evidence Verification</p>
+<h1 style="font-size:clamp(28px,3.5vw,42px);margin:14px 0;">Verified practice record for {name}.</h1>
+<p class="product-intro">Track level: {level} · Generated: {generated} · Hash: <code>{digest}</code></p>
+<section style="margin-top:26px;display:grid;gap:14px;">
+<div class="exhibit-insight"><span>CURRICULUM &amp; MASTERY</span><p>{int(record.get('lessons_completed', 0))} of {int(record.get('total_topics', 0))} lessons completed · {int(record.get('topics_mastered', 0))} topics with fresh assessment mastery</p></div>
+<div class="exhibit-insight"><span>DSA &amp; CS FUNDAMENTALS</span><p>{int(record.get('dsa_solved', 0))} of {int(record.get('dsa_total', 0))} DSA problems verified · {int(record.get('fundamentals_correct', 0))}/{int(record.get('fundamentals_answered', 0))} CS checks correct</p></div>
+<div class="exhibit-insight"><span>MOCK &amp; SPOKEN INTERVIEWS</span><p>{int(record.get('text_interview_sessions', 0))} text sessions · {int(record.get('spoken_interview_sessions', 0))} spoken rounds recorded</p></div>
+</section>
+<p class="product-caption" style="margin-top:24px;">Factual evidence snapshot only — omits synthetic job-readiness percentages or hiring predictions.</p>
+</main></body></html>"""
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})

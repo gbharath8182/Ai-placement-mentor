@@ -40,6 +40,7 @@
                     <div>
                         <label for="prep-role" class="form-label">Target Role</label>
                         <select id="prep-role" class="form-select">
+                            <option value="global_swe">Global SWE / Self-Taught</option>
                             <option value="campus_general">Campus Placement (Product &amp; Service)</option>
                             <option value="sde_backend">SDE / Backend Engineer</option>
                             <option value="fullstack">Full-Stack Developer</option>
@@ -59,6 +60,10 @@
                         <input type="text" id="prep-companies" class="form-input" placeholder="e.g. Amazon, TCS, Zoho">
                     </div>
                     <div>
+                        <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:8px;">
+                            <input type="checkbox" id="prep-include-aptitude" checked>
+                            <span>Include campus aptitude tests</span>
+                        </label>
                         <button type="submit" class="btn-primary" id="prep-generate-btn" style="width:100%;">Generate Weekly Plan</button>
                     </div>
                 </form>

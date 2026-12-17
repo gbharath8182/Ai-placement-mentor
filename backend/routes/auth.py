@@ -206,6 +206,8 @@ async def _delete_user_owned_records(owner_oid, user_id_str: str) -> None:
         ("fundamentals_hr_notes", {"user_id": user_id_str}),
         ("feedback_reports", {"user_id": user_id_str}),
         ("ai_usage_daily", {"user_id": user_id_str}),
+        ("user_projects", {"user_id": user_id_str}),
+        ("readiness_snapshots", {"user_id": user_id_str}),
     )
     for coll_name, query in queries_by_collection:
         coll = get_collection(coll_name)

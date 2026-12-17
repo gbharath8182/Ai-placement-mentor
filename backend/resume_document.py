@@ -10,7 +10,7 @@ from markdown_it import MarkdownIt
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -64,6 +64,7 @@ class ResumeDocument(BaseModel):
     target_role: Annotated[str, Field(max_length=200)] = ""
     contacts: Annotated[list[ResumeSpan], Field(max_length=8)] = Field(default_factory=list)
     blocks: Annotated[list[ResumeBlock], Field(min_length=1, max_length=200)]
+    page_size: Literal["A4", "LETTER"] = "A4"
 
     @model_validator(mode="after")
     def bounded_size(self):
@@ -195,14 +196,16 @@ def render_resume_pdf(document):
             rule.keepWithNext = True
             story.append(rule)
 
+    pagesize = LETTER if getattr(document, "page_size", "A4") == "LETTER" else A4
+
     def page_footer(canvas, template):
         canvas.saveState()
         canvas.setFont("ResumeSans", 7)
         canvas.setFillColor(colors.HexColor("#64717A"))
-        canvas.drawRightString(A4[0] - 42, 23, str(template.page))
+        canvas.drawRightString(pagesize[0] - 42, 23, str(template.page))
         canvas.restoreState()
 
-    template = SimpleDocTemplate(output, pagesize=A4, rightMargin=42, leftMargin=42, topMargin=38, bottomMargin=38,
+    template = SimpleDocTemplate(output, pagesize=pagesize, rightMargin=42, leftMargin=42, topMargin=38, bottomMargin=38,
                                  title=document.full_name + " - Resume", author=document.full_name)
     template.build(story, onFirstPage=page_footer, onLaterPages=page_footer)
     return output.getvalue()

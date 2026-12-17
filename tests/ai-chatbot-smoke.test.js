@@ -280,3 +280,51 @@ test("playground falls back smoothly to BrowserCodeRunner when remote execution 
     assert.equal(byId["results-body"].children.length, 2);
     assert.equal(activityCalls.length, 1);
 });
+
+test("SimulationStudio.createTraceDebugger renders Python step debugger safely", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "frontend", "js", "simulations.js"), "utf8");
+    const makeNode = (tag = "div") => {
+        const node = makeElement(tag);
+        node.style = {};
+        node.min = "";
+        node.max = "";
+        node.type = "";
+        node.classList.toggle = (cls, force) => {
+            if (force === undefined) force = !node.classList.contains(cls);
+            if (force) node.classList.add(cls);
+            else node.classList.remove(cls);
+        };
+        node.append = (...nodes) => nodes.forEach(n => node.appendChild(n));
+        return node;
+    };
+    const container = makeNode("div");
+    const ctx = {
+        console,
+        setInterval,
+        clearInterval,
+        window: {},
+        document: {
+            createElement: tag => makeNode(tag),
+            createElementNS: () => makeNode("svg"),
+        },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    ctx.window.SimulationStudio.createTraceDebugger(container, {
+        sourceCode: "x = 1\ny = x + 2\nprint(y)",
+        stdout: "3\n",
+        stderr: "",
+        truncated: false,
+        steps: [
+            { line: 1, event: "line", func: "<module>", depth: 0, locals: {}, stdout: "" },
+            { line: 2, event: "line", func: "<module>", depth: 0, locals: { x: "1" }, stdout: "" },
+            { line: 3, event: "line", func: "<module>", depth: 0, locals: { x: "1", y: "3" }, stdout: "3\n" },
+        ],
+    });
+    assert.equal(container.children.length, 1);
+    const card = container.children[0];
+    assert.equal(card.className, "sim-trace-card");
+    const controls = card.children[1];
+    assert.equal(controls.children.length, 6);
+    assert.ok(controls.children[5].textContent.includes("Step 1 / 3"));
+});

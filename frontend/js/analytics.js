@@ -1,17 +1,29 @@
 document.addEventListener("DOMContentLoaded", async () => {
     hydrateUser();
     document.getElementById("download-readiness-pdf-btn")?.addEventListener("click", downloadReadinessPdf);
-    const [overview, domainTime, solved, coverage] = await Promise.all([
+    const [overview, domainTime, solved, coverage, spokenProgress] = await Promise.all([
         fetchJson("/analytics/overview", {}),
         fetchJson("/analytics/domain-time?period=30", { series: [], data: [] }),
         fetchJson("/analytics/problems-solved?period=30", []),
-        fetchJson("/analytics/skill-coverage", [])
+        fetchJson("/analytics/skill-coverage", []),
+        fetchJson("/mock-interview/spoken/progress", { delta: null })
     ]);
     renderCards(overview);
     renderDomainTime(domainTime);
     renderSolved(solved);
     renderCoverage(coverage);
+    renderSpokenDelta(spokenProgress);
 });
+
+function renderSpokenDelta(progress) {
+    const el = document.getElementById("spoken-delta-summary");
+    if (!el || !progress?.delta) return;
+    const d = progress.delta;
+    const scorePart = d.latest_score_avg !== null && d.baseline_score_avg !== null
+        ? ` Rubric avg: ${d.baseline_score_avg} → ${d.latest_score_avg}/10.`
+        : "";
+    el.textContent = `${d.headline}${scorePart} (${d.note})`;
+}
 
 function hydrateUser() {
     const user = getUser();

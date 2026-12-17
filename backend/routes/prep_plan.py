@@ -22,6 +22,7 @@ class PrepPlanRequest(StrictModel):
     target_role: Annotated[str, Field(min_length=2, max_length=100)] = "campus_general"
     interview_date: date
     weekly_hours: Annotated[int, Field(ge=2, le=45, strict=True)] = 10
+    include_aptitude: bool = True
     focus_companies: Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(max_length=8)] = Field(default_factory=list)
 
     @field_validator("interview_date")
@@ -92,6 +93,7 @@ async def generate_prep_plan(req: PrepPlanRequest, current_user: dict = Depends(
         interview_date=req.interview_date,
         weekly_hours=req.weekly_hours,
         focus_companies=req.focus_companies,
+        include_aptitude=req.include_aptitude,
         mastery_docs=mastery_docs,
         progress_docs=progress_docs,
         solved_dsa_ids=solved_dsa,
@@ -133,6 +135,7 @@ async def reschedule_prep_plan(current_user: dict = Depends(get_current_user)):
         interview_date=target_date,
         weekly_hours=int(existing.get("weekly_hours", 10)),
         focus_companies=existing.get("focus_companies", []),
+        include_aptitude=existing.get("include_aptitude", True),
         mastery_docs=mastery_docs,
         progress_docs=progress_docs,
         solved_dsa_ids=solved_dsa,

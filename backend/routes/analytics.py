@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from backend.database import get_collection
 from backend.auth import get_current_user
+from backend.config import settings
 from backend.mastery import summarize_mastery
-from backend.readiness_report import collect_readiness_evidence, render_readiness_pdf
+from backend.readiness_report import build_verification_snapshot, collect_readiness_evidence, persist_verification_snapshot, render_readiness_pdf
 from backend.routes.content import builtin_curriculum
 from bson import ObjectId
 from datetime import datetime, timedelta
@@ -298,7 +299,10 @@ async def get_cohort_summary(current_user: dict = Depends(get_current_user)):
 async def download_readiness_report(current_user: dict = Depends(get_current_user)):
     """Export a shareable evidence-based PDF of verified practice progress (no hiring scores)."""
     evidence = await collect_readiness_evidence(current_user)
-    pdf_bytes = render_readiness_pdf(evidence)
+    snapshot = build_verification_snapshot(str(current_user["id"]), evidence, app_url=settings.APP_URL)
+    persisted = await persist_verification_snapshot(snapshot)
+    verify_url = snapshot["verify_url"] if persisted or settings.APP_URL else snapshot["verify_url"]
+    pdf_bytes = render_readiness_pdf(evidence, verify_url=verify_url, sha256_short=snapshot["sha256_short"])
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

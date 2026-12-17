@@ -76,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderTestCases();
     });
     document.getElementById("playground-run-btn").addEventListener("click", runAllTests);
+    document.getElementById("playground-trace-btn")?.addEventListener("click", tracePlaygroundPython);
 });
 
 function renderTestCases() {
@@ -162,4 +163,30 @@ function applyEditorTheme(theme) {
 
 function setStatus(text) {
     document.getElementById("playground-status").textContent = text;
+}
+
+async function tracePlaygroundPython() {
+    const btn = document.getElementById("playground-trace-btn");
+    const stage = document.getElementById("playground-trace-stage");
+    if (!btn || !stage || btn.disabled) return;
+    if (currentLang !== "python") {
+        setStatus("Step-by-step live tracing currently supports Python 3 via Pyodide.");
+        return;
+    }
+    if (!window.BrowserCodeRunner?.tracePython || !window.SimulationStudio?.createTraceDebugger) {
+        setStatus("Python live step tracer is unavailable in this environment.");
+        return;
+    }
+    btn.disabled = true;
+    const sourceCode = document.getElementById("playground-editor").value;
+    try {
+        const result = await window.BrowserCodeRunner.tracePython(sourceCode, testCases[0]?.input || "", setStatus);
+        stage.classList.remove("hidden");
+        window.SimulationStudio.createTraceDebugger(stage, { ...result, sourceCode });
+        setStatus(`Captured ${result.steps?.length || 0} Python execution steps.`);
+    } catch (err) {
+        setStatus(err?.message || "Could not trace Python execution.");
+    } finally {
+        btn.disabled = false;
+    }
 }

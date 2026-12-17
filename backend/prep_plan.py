@@ -10,6 +10,15 @@ from backend.dsa import load_dsa_problems
 from backend.mastery import summarize_mastery
 
 ROLE_PROFILES = {
+    "global_swe": {
+        "label": "Global SWE / Self-Taught",
+        "patterns": (
+            "Arrays & Hashing", "Two Pointers", "Sliding Window", "Stack & Queue",
+            "Binary Search", "Trees & BST", "Heaps & Intervals", "Graphs & Grids",
+            "Dynamic Programming", "Linked List", "Greedy & Backtracking",
+        ),
+        "interview_mode": "technical",
+    },
     "sde_backend": {
         "label": "SDE / Backend Engineer",
         "patterns": (
@@ -179,6 +188,7 @@ def build_prep_plan(
     interview_date: date,
     weekly_hours: int,
     focus_companies: list[str] | None = None,
+    include_aptitude: bool = True,
     mastery_docs: dict[str, dict] | None = None,
     progress_docs: dict[str, dict] | None = None,
     solved_dsa_ids: set[str] | None = None,
@@ -230,8 +240,8 @@ def build_prep_plan(
             used_hours += task["estimated_hours"]
             dsa_idx += 1
 
-        # Add milestone tasks (aptitude early, mock interviews & resume in later weeks)
-        if week_num == 1 and used_hours + 1.0 <= budget + 0.5:
+        # Add milestone tasks (aptitude early when enabled, mock interviews & resume in later weeks)
+        if include_aptitude and week_num == 1 and used_hours + 1.0 <= budget + 0.5:
             tid = _task_id("aptitude", "baseline-drill")
             week_tasks.append({
                 "task_id": tid,
@@ -297,6 +307,7 @@ def build_prep_plan(
         "days_remaining": days_remaining,
         "total_weeks": total_weeks,
         "weekly_hours": weekly_hours,
+        "include_aptitude": include_aptitude,
         "focus_companies": companies,
         "summary": {
             "total_tasks": len(all_tasks),
