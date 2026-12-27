@@ -314,12 +314,21 @@ async function loadStudyOverview() {
         document.getElementById('review-count').textContent = String(data.counts.review);
         document.getElementById('stats-mastered').textContent = String(data.counts.mastered);
         if (!data.reviews.length) {
-            reviews.append(dashboardElement('p', 'review-clear-title', 'Nothing to reassess yet.'), dashboardElement('p', 'study-description', 'Missed checks and evidence that needs refreshing appear here. This is a study aid, not an interview-readiness score.'));
-            const explore = dashboardElement('a', 'study-text-link', 'Find a lesson →');
-            explore.href = '/learn';
-            reviews.appendChild(explore);
+            reviews.append(
+                dashboardElement('p', 'review-clear-title', 'Daily 3-minute refresher'),
+                dashboardElement('p', 'study-description', 'Queue is clear right now. Keep recall sharp with 2 quick OS, DBMS, Networking, or OOP checks.')
+            );
+            const refresher = dashboardElement('a', 'btn-secondary', 'Start 3-min CS check →');
+            refresher.href = '/fundamentals';
+            refresher.style.marginTop = '8px';
+            refresher.style.display = 'inline-flex';
+            refresher.style.width = 'auto';
+            refresher.style.textDecoration = 'none';
+            const streakLine = document.getElementById('stats-streak')?.textContent;
+            const summary = dashboardElement('p', 'study-footnote', streakLine && streakLine !== '—' ? `Current streak: ${streakLine}. Missed checks appear here automatically.` : 'Missed checks and stale mastery appear here automatically.');
+            reviews.append(refresher, summary);
         } else data.reviews.forEach(item => reviews.appendChild(studyLink(item)));
-        note.textContent = `${data.limited ? `Showing your ${data.window} most recently updated records per category. ` : ''}${data.unavailable_lessons ? 'Some saved lessons are unavailable in the current catalog. ' : ''}Mastery uses fresh assessment evidence, not reading time. Completed topics and mastery are different measures.`;
+        note.textContent = `${data.limited ? `Showing your ${data.window} most recently updated records per category. ` : ''}Mastery uses fresh assessment evidence, not reading time. Completed topics and mastery are different measures.`;
         document.getElementById('runner-note').textContent = data.capabilities.runner_configured ? 'Remote runner configured; availability checked when you run.' : 'Editor available. Remote execution is not configured yet.';
         if (!data.capabilities.ai_configured) note.textContent += ' AI tools are not configured on this instance.';
     } catch (error) {

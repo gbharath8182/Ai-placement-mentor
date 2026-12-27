@@ -17,6 +17,85 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
 
 
+UNICODE_REPLACEMENTS = str.maketrans({
+    "\u2010": "-",  # hyphen
+    "\u2011": "-",  # non-breaking hyphen (causes tofu box in Vera/Helvetica)
+    "\u2012": "-",  # figure dash
+    "\u2013": "-",  # en dash
+    "\u2014": "-",  # em dash
+    "\u2015": "-",  # horizontal bar
+    "\u2212": "-",  # minus sign
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u2032": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2033": '"',
+    "\u2026": "...",
+    "\u00a0": " ",
+    "\u200b": "",
+    "\u200c": "",
+    "\u200d": "",
+    "\ufeff": "",
+})
+
+_ASSUMED_MARKER_RE = re.compile(r"\s*[\(\[]\s*(?:assumed|placeholder|tbd|to be filled|if applicable|not supplied|not provided|estimated|unverified)\s*[\)\]]", re.IGNORECASE)
+_PURE_PLACEHOLDER_LINE_RE = re.compile(
+    r"^\s*(?:graduat(?:ed|ion)(?:\s+year)?|expected\s+graduation|cgpa|gpa|year)\s*[:\-]\s*(?:n/?a|tbd|none|unknown|\d{4}\s*[\(\[]assumed[\)\]])\s*$",
+    re.IGNORECASE,
+)
+_KNOWN_UPPER_TOKENS = {"USA", "US", "UK", "UAE", "EU", "CA", "NY", "TX", "WA", "IL", "MA", "FL", "ON", "BC", "KA", "MH", "TN", "DL", "UP", "WB", "TS", "AP"}
+
+
+def sanitize_resume_text(value: str) -> str:
+    """Normalize Unicode dashes/quotes/spaces so built-in PDF fonts never emit missing-glyph boxes."""
+    if not value:
+        return ""
+    cleaned = str(value).translate(UNICODE_REPLACEMENTS)
+    cleaned = _ASSUMED_MARKER_RE.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    return cleaned
+
+
+def normalize_location(value: str) -> str:
+    """Clean spaces around commas and capitalize lowercase city/state segments."""
+    cleaned = sanitize_resume_text(value).strip()
+    if not cleaned:
+        return ""
+    cleaned = re.sub(r"\s*,\s*", ", ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned)
+    parts = []
+    for seg in cleaned.split(","):
+        token = seg.strip()
+        if not token:
+            continue
+        words = []
+        for word in token.split():
+            upper = word.upper()
+            if upper in _KNOWN_UPPER_TOKENS or (len(word) <= 3 and word.isupper()):
+                words.append(upper)
+            elif word.islower():
+                words.append(word.capitalize())
+            else:
+                words.append(word)
+        parts.append(" ".join(words))
+    return ", ".join(parts)
+
+
+def strip_assumed_markdown_lines(markdown: str) -> str:
+    """Remove any hallucinated '(assumed)' lines/markers emitted by an LLM."""
+    kept = []
+    for line in str(markdown or "").splitlines():
+        if re.search(r"[\(\[]\s*assumed\s*[\)\]]", line, re.IGNORECASE) and re.search(r"\bgraduat|\bexpected\b|\byear\b|\bcgpa\b|\bgpa\b", line, re.IGNORECASE):
+            continue
+        if _PURE_PLACEHOLDER_LINE_RE.match(line):
+            continue
+        cleaned = _ASSUMED_MARKER_RE.sub("", line)
+        cleaned = re.sub(r"[ \t]+$", "", cleaned)
+        kept.append(cleaned)
+    return "\n".join(kept)
+
+
 def normalize_web_url(value: str, domain: str = "") -> str:
     if not value:
         return ""
@@ -91,7 +170,7 @@ def inline_spans(tokens, allowed_links):
         elif token.type == "link_close":
             href = ""
         elif token.type in {"text", "code_inline", "softbreak", "hardbreak"}:
-            content = " " if token.type.endswith("break") else token.content
+            content = " " if token.type.endswith("break") else sanitize_resume_text(token.content)
             for part in re.split(r"(https?://[^\s<>]+)", content):
                 if not part:
                     continue
@@ -109,11 +188,15 @@ def inline_spans(tokens, allowed_links):
 def build_resume_document(markdown, facts):
     if not isinstance(markdown, str) or len(markdown) > 60000:
         raise ValueError("Resume content exceeds the supported size")
+    clean_markdown = sanitize_resume_text(strip_assumed_markdown_lines(markdown))
     contacts = []
     for field in ("email", "phone", "location"):
-        if getattr(facts, field):
+        raw_val = getattr(facts, field)
+        if raw_val:
+            display_val = normalize_location(raw_val) if field == "location" else sanitize_resume_text(raw_val).strip()
             destination = "mailto:" + facts.email if field == "email" else ""
-            contacts.append(ResumeSpan(text=getattr(facts, field), href=destination))
+            if display_val:
+                contacts.append(ResumeSpan(text=display_val, href=destination))
     for field, label in (("github_url", "GitHub"), ("linkedin_url", "LinkedIn"), ("portfolio_url", "Portfolio")):
         if getattr(facts, field):
             contacts.append(ResumeSpan(text=label, href=getattr(facts, field)))
@@ -121,7 +204,7 @@ def build_resume_document(markdown, facts):
                      for field, label in (("github_url", "Source"), ("live_url", "Live demo")) if getattr(project, field)]
     allowed_links = {contact.href for contact in contacts if contact.href}
     allowed_links.update(destination for title, label, destination in project_links)
-    tokens = MarkdownIt("commonmark", {"html": False}).parse(markdown)
+    tokens = MarkdownIt("commonmark", {"html": False}).parse(clean_markdown)
     has_sections = any(token.type == "heading_open" and token.tag == "h2" for token in tokens)
     started = not has_sections
     heading = ""
@@ -151,13 +234,18 @@ def build_resume_document(markdown, facts):
         blocks.append(ResumeBlock(kind="heading", spans=[ResumeSpan(text="Project links")]))
         for title, label, destination in missing_links:
             blocks.append(ResumeBlock(kind="paragraph", spans=[ResumeSpan(text=title + " / " + label, href=destination)]))
-    return ResumeDocument(full_name=facts.full_name, target_role=facts.target_role, contacts=contacts, blocks=blocks)
+    return ResumeDocument(
+        full_name=sanitize_resume_text(facts.full_name).strip(),
+        target_role=sanitize_resume_text(facts.target_role).strip(),
+        contacts=contacts,
+        blocks=blocks,
+    )
 
 
 def paragraph_markup(spans):
     pieces = []
     for span in spans:
-        content = escape(span.text).replace("\n", "<br/>")
+        content = escape(sanitize_resume_text(span.text)).replace("\n", "<br/>")
         if span.bold:
             content = "<b>" + content + "</b>"
         if span.href:
@@ -174,25 +262,26 @@ def render_resume_pdf(document):
         pdfmetrics.registerFontFamily("ResumeSans", normal="ResumeSans", bold="ResumeSans-Bold", italic="ResumeSans", boldItalic="ResumeSans-Bold")
     output = BytesIO()
     styles = {
-        "name": ParagraphStyle("name", fontName="ResumeSans-Bold", fontSize=22, leading=27, alignment=TA_CENTER, spaceAfter=5),
-        "role": ParagraphStyle("role", fontName="ResumeSans", fontSize=10.5, leading=15, alignment=TA_CENTER, spaceAfter=5),
-        "contacts": ParagraphStyle("contacts", fontName="ResumeSans", fontSize=8.7, leading=13, alignment=TA_CENTER, spaceAfter=4),
-        "heading": ParagraphStyle("heading", fontName="ResumeSans-Bold", fontSize=10, leading=14, spaceBefore=14, spaceAfter=4, keepWithNext=True),
-        "subheading": ParagraphStyle("subheading", fontName="ResumeSans-Bold", fontSize=10, leading=15, spaceBefore=6, spaceAfter=4, keepWithNext=True),
-        "paragraph": ParagraphStyle("paragraph", fontName="ResumeSans", fontSize=9.5, leading=14, spaceAfter=5, splitLongWords=True),
-        "bullet": ParagraphStyle("bullet", fontName="ResumeSans", fontSize=9.5, leading=14, leftIndent=11, firstLineIndent=0, bulletIndent=0, spaceAfter=4),
+        "name": ParagraphStyle("name", fontName="ResumeSans-Bold", fontSize=22, leading=26, alignment=TA_CENTER, spaceAfter=4, textColor=colors.HexColor("#142632")),
+        "role": ParagraphStyle("role", fontName="ResumeSans", fontSize=10.5, leading=14.5, alignment=TA_CENTER, spaceAfter=5, textColor=colors.HexColor("#28475C")),
+        "contacts": ParagraphStyle("contacts", fontName="ResumeSans", fontSize=8.7, leading=13, alignment=TA_CENTER, spaceAfter=6, textColor=colors.HexColor("#455966")),
+        "heading": ParagraphStyle("heading", fontName="ResumeSans-Bold", fontSize=9.8, leading=13.5, spaceBefore=13, spaceAfter=3, keepWithNext=True, textColor=colors.HexColor("#142632")),
+        "subheading": ParagraphStyle("subheading", fontName="ResumeSans-Bold", fontSize=9.8, leading=14.5, spaceBefore=6, spaceAfter=3, keepWithNext=True, textColor=colors.HexColor("#1F3746")),
+        "paragraph": ParagraphStyle("paragraph", fontName="ResumeSans", fontSize=9.5, leading=14, spaceAfter=4.5, splitLongWords=True, textColor=colors.HexColor("#1A2024")),
+        "bullet": ParagraphStyle("bullet", fontName="ResumeSans", fontSize=9.5, leading=14, leftIndent=12, firstLineIndent=0, bulletIndent=1, spaceAfter=3.5, textColor=colors.HexColor("#1A2024")),
     }
-    story = [Paragraph(escape(document.full_name), styles["name"])]
+    story = [Paragraph(escape(sanitize_resume_text(document.full_name)), styles["name"])]
     if document.target_role:
-        story.append(Paragraph(escape(document.target_role), styles["role"]))
+        story.append(Paragraph(escape(sanitize_resume_text(document.target_role)), styles["role"]))
     if document.contacts:
         story.append(Paragraph(" &nbsp; | &nbsp; ".join(paragraph_markup([contact]) for contact in document.contacts), styles["contacts"]))
-    story.append(Spacer(1, 4))
+    story.append(HRFlowable(width="100%", thickness=0.9, color=colors.HexColor("#28475C"), spaceAfter=6))
     for block in document.blocks:
-        content = escape("".join(span.text for span in block.spans).upper()) if block.kind == "heading" else paragraph_markup(block.spans)
-        story.append(Paragraph(content, styles[block.kind], bulletText="•" if block.kind == "bullet" else None))
+        raw_heading = sanitize_resume_text("".join(span.text for span in block.spans)).upper()
+        content = escape(raw_heading) if block.kind == "heading" else paragraph_markup(block.spans)
+        story.append(Paragraph(content, styles[block.kind], bulletText="-" if block.kind == "bullet" else None))
         if block.kind == "heading":
-            rule = HRFlowable(width="100%", thickness=.4, color=colors.HexColor("#D7DCE0"), spaceAfter=6)
+            rule = HRFlowable(width="100%", thickness=.5, color=colors.HexColor("#CBD4DA"), spaceAfter=5)
             rule.keepWithNext = True
             story.append(rule)
 

@@ -119,6 +119,24 @@ def test_export_requires_authentication():
         assert app.post("/resume/export", json=document().model_dump()).status_code in {401, 403}
 
 
+def test_pdf_sanitizes_unicode_hyphens_strips_assumed_and_normalizes_location():
+    facts = resume.ResumeGenerateRequest(**{**FACTS, "location": "Bangalore , karnataka"})
+    dirty_md = (
+        "## Summary\nStrong in Object\u2011Oriented Programming \u2014 built APIs with \u201cclean\u201d architecture.\n\n"
+        "## Projects\n- **Study planner**: Built FastAPI service (assumed).\n\n"
+        "## Education\nB.E. Computer Science\nGraduated: 2023 (assumed)\n"
+    )
+    doc = build_resume_document(dirty_md, facts)
+    assert any(c.text == "Bangalore, Karnataka" for c in doc.contacts)
+    pdf_bytes = render_resume_pdf(doc)
+    text = "\n".join(page.extract_text() for page in PdfReader(BytesIO(pdf_bytes)).pages)
+    assert "Object-Oriented Programming" in text
+    assert "\u2011" not in text and "\u2014" not in text and "\u201c" not in text
+    assert "assumed" not in text.casefold()
+    assert "2023" not in text
+    assert "Bangalore, Karnataka" in text
+
+
 def test_export_response_is_pdf_attachment_without_cache_or_new_ai_call(monkeypatch):
     def no_ai(*args, **kwargs):
         pytest.fail("Export must not call an AI service")

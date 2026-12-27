@@ -86,7 +86,23 @@ async def overview(current_user: dict = Depends(get_current_user)):
         topic = topics.get(document.get("topic_slug"))
         card = lesson_card(topic) if topic else None
         if card:
-            continuing.append({**card, "reason": "You started this lesson. Continue where your understanding left off.", "kind": "lesson"})
+            subtopics = topic.get("subtopics") or []
+            sections = 1 + len(subtopics)
+            est_mins = max(8, min(35, sections * 5))
+            diff = str(card.get("difficulty") or "beginner").capitalize()
+            domain_label = str(card.get("domain_slug") or "").replace("-", " ").title()
+            reason_parts = [diff]
+            if domain_label:
+                reason_parts.append(domain_label)
+            reason_parts.append(f"~{est_mins} min")
+            reason_parts.append(f"{sections} section{'s' if sections != 1 else ''}")
+            continuing.append({
+                **card,
+                "reason": " · ".join(reason_parts),
+                "estimated_minutes": est_mins,
+                "section_count": sections,
+                "kind": "lesson",
+            })
             seen.add(card["slug"])
         else:
             unavailable += 1

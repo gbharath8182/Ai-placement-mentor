@@ -3,640 +3,781 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cheat Sheets & Textbook Hub | AI Placement Mentor</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/app.css">
-    <script src="/static/js/app-shell.js" defer></script>
+    <title>Cheat Sheets &amp; Reference Library | AI Placement Mentor</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=20261227c">
+    <link rel="stylesheet" href="/static/css/app.css?v=20261227c">
+    <script src="/static/js/app-shell.js?v=20261227c" defer></script>
     <script>
         (function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();
     </script>
     <style>
-        .cs-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 40px 20px;
-        }
-        .cs-header {
-            margin-bottom: 30px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 20px;
-        }
-        .cs-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 30px;
-            overflow-x: auto;
-            padding-bottom: 5px;
-        }
-        .cs-tab-btn {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            color: var(--text-muted);
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: var(--font-display);
-            font-weight: 500;
-            white-space: nowrap;
-            transition: var(--transition-smooth);
-        }
-        .cs-tab-btn:hover, .cs-tab-btn.active {
-            border-color: var(--accent-primary);
-            color: var(--text-main);
-            background: rgba(37, 99, 235, 0.05);
-        }
-        .cs-panel {
-            display: none;
-        }
-        .cs-panel.active {
-            display: block;
-        }
-        .cs-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-            gap: 20px;
-        }
-        .cs-card {
-            padding: 24px;
-            border-radius: 10px;
-            height: 100%;
-        }
-        .cs-card h3 {
-            margin-bottom: 15px;
-            font-size: 1.25rem;
-            color: var(--accent-secondary);
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
-        }
-        .cs-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 15px 0;
-            font-size: 0.9rem;
-        }
-        .cs-table th, .cs-table td {
-            padding: 10px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .cs-table th {
-            font-family: var(--font-display);
-            color: var(--accent-primary);
-            background: rgba(255, 255, 255, 0.02);
-        }
-        .light-theme .cs-table th {
-            background: rgba(0, 0, 0, 0.02);
-        }
-        .code-snippet {
-            margin: 10px 0;
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px;
-            font-family: var(--font-code);
-            font-size: 0.85rem;
-            overflow-x: auto;
-            color: var(--text-main);
-        }
-        .light-theme .code-snippet {
-            background: var(--bg-tertiary);
-            color: var(--text-main);
-        }
-        .library-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-            gap: 20px;
-        }
-        .book-card {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 20px;
-            border-radius: 12px;
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            transition: var(--transition-smooth);
-        }
-        .book-card:hover {
-            border-color: var(--accent-primary);
-        }
-        .book-title {
-            font-family: var(--font-display);
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--text-main);
-            margin-bottom: 8px;
-        }
-        .book-author {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 15px;
-        }
-        .book-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 8px 16px;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-main);
-            text-decoration: none;
-            font-size: 0.9rem;
-            transition: var(--transition-smooth);
-        }
-        .book-btn:hover {
-            background: var(--accent-primary);
-            color: var(--on-accent);
-            border-color: var(--accent-primary);
-        }
-        .resource-tag {
-            display: inline-block;
-            margin: 0 0 10px;
-            padding: 4px 9px;
-            border: 1px solid var(--border-color);
-            border-radius: 999px;
-            color: var(--accent-primary);
-            font-size: .75rem;
-            font-weight: 700;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-        }
-        .evidence-note {
-            margin: 10px 0 16px;
-            color: var(--text-muted);
-            font-size: .86rem;
-            line-height: 1.55;
-        }
-        .study-route {
-            padding: 18px 20px;
-            margin-bottom: 14px;
-            border-left: 3px solid var(--accent-primary);
-            background: rgba(88, 166, 255, .045);
-            border-radius: 0 10px 10px 0;
-        }
-        .study-route h3 { margin: 0 0 8px; color: var(--text-main); font-size: 1rem; }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        .cs-container { max-width: 1240px; margin: 0 auto; padding: 36px 24px 64px; }
+        .cs-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 18px; }
+        .cs-header p { color: var(--text-muted); margin: 0; max-width: 62ch; font-size: 13.5px; }
+        .cs-filter-wrap { display: flex; align-items: center; gap: 10px; min-width: 240px; flex: 0 1 320px; }
+        .cs-filter-input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); color: var(--text-main); font-size: 13px; }
+        .cs-tabs { display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); }
+        .cs-tab-btn { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); padding: 10px 4px; margin-right: 18px; border-radius: 0; cursor: pointer; font-family: var(--font-display); font-size: 13px; font-weight: 500; white-space: nowrap; }
+        .cs-tab-btn:hover { color: var(--text-main); }
+        .cs-tab-btn.active { border-bottom-color: var(--accent-secondary); color: var(--text-main); font-weight: 600; }
+        .cs-panel { display: none; }
+        .cs-panel.active { display: block; }
+        .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+        .cs-card { display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 10px; min-width: 0; }
+        .cs-card.is-hidden { display: none; }
+        .cs-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .cs-card h3 { margin: 0; font-size: 1.05rem; color: var(--text-main); font-weight: 600; }
+        .cs-badge { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--accent-secondary); background: var(--bg-primary); white-space: nowrap; }
+        .cs-card > p { font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.6; }
+        .cs-card > ul { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 13px; color: var(--text-main); }
+        .cs-code-box { border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); overflow: hidden; min-width: 0; }
+        .cs-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border-color); background: var(--bg-tertiary); font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+        .cs-copy-btn { background: transparent; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 8px; font: 11px var(--font-sans); color: var(--text-main); cursor: pointer; min-height: 24px; }
+        .cs-copy-btn:hover { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+        .code-snippet { margin: 0; padding: 12px 14px; font-family: var(--font-code); font-size: 12.2px; line-height: 1.55; white-space: pre; overflow-x: auto; color: var(--text-main); tab-size: 4; }
+        .code-snippet code { font-family: inherit; white-space: pre; display: block; }
+        .hl-kw { color: #e6a47d; font-weight: 600; }
+        .hl-str { color: #80d5b0; }
+        .hl-com { color: #7f95a3; font-style: italic; }
+        .hl-num { color: #b9d7d7; }
+        .light-theme .hl-kw { color: #924529; }
+        .light-theme .hl-str { color: #1e6e50; }
+        .light-theme .hl-com { color: #5c707d; }
+        .light-theme .hl-num { color: #235565; }
+        .cs-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+        .cs-action-btn { background: transparent; border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 10px; font-size: 12px; color: var(--accent-primary); cursor: pointer; text-decoration: none; min-height: 30px; display: inline-flex; align-items: center; }
+        .cs-action-btn:hover { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+        .cs-table-wrap { overflow-x: auto; }
+        .cs-table { width: 100%; border-collapse: collapse; margin: 6px 0 0; font-size: 12.8px; }
+        .cs-table th, .cs-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+        .cs-table th { font-family: var(--font-display); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-primary); background: var(--bg-primary); }
+        .cs-empty-filter { color: var(--text-muted); font-size: 13px; padding: 18px 0; }
+        .library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
+        .book-card { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-secondary); }
+        .book-card:hover { border-color: var(--border-color-hover); }
+        .book-title { font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .book-author { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; }
+        .book-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--accent-primary); text-decoration: none; font-size: 12.5px; }
+        .book-btn:hover { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+        .resource-tag { display: inline-block; margin: 0 0 8px; padding: 3px 8px; border: 1px solid var(--border-color); border-radius: 999px; color: var(--accent-secondary); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+        .evidence-note { margin: 8px 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+        .study-route { padding: 16px 18px; margin-bottom: 12px; border-left: 3px solid var(--accent-secondary); background: var(--bg-primary); border-radius: 0 8px 8px 0; }
+        .study-route h3 { margin: 0 0 6px; color: var(--text-main); font-size: 15px; }
+        .study-route p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+        .cs-math { font-family: var(--font-code); font-size: 12.5px; color: var(--accent-primary); }
     </style>
 </head>
 <body>
-    <!-- Navbar -->
     <nav class="app-fallback-nav" aria-label="Primary">
         <a href="/dashboard">AI Placement Mentor</a>
         <a href="/learn">Curriculum</a>
         <a href="/profile">Profile</a>
     </nav>
 
-    <!-- Main Workspace -->
-    <div class="cs-container">
+    <main class="cs-container">
         <header class="cs-header">
-            <h1 class="glow-text" style="font-size: 2.2rem; margin-bottom: 8px;">Placement Cheat Sheets Hub</h1>
-            <p style="color: var(--text-muted);">Quick-reference summaries, complexities, and standard references to ace your tech interviews.</p>
+            <div>
+                <p class="workspace-eyebrow" style="margin-left:0;margin-bottom:8px;">Study / Reference Library</p>
+                <h1 class="dashboard-title">Placement <span class="title-accent">cheat sheets.</span></h1>
+                <p>Interview-grade syntax templates, complexity tables, SQL window functions, and system latency numbers — runnable in the Code Workspace.</p>
+            </div>
+            <div class="cs-filter-wrap">
+                <label for="cs-filter" class="sr-only">Filter cheat sheet cards</label>
+                <input id="cs-filter" class="cs-filter-input" type="search" placeholder="Filter templates (e.g. Generic, window, BFS)…" autocomplete="off">
+            </div>
         </header>
 
-        <!-- Navigation Tabs -->
-        <div class="cs-tabs">
-            <button class="cs-tab-btn active" data-target="python">Python Programming</button>
-            <button class="cs-tab-btn" data-target="dsa">Structures & Algorithms</button>
-            <button class="cs-tab-btn" data-target="sql">SQL & Databases</button>
-            <button class="cs-tab-btn" data-target="system">System Design</button>
-            <button class="cs-tab-btn" data-target="ml">Machine Learning</button>
-            <button class="cs-tab-btn" data-target="books">Textbook Library</button>
-            <button class="cs-tab-btn" data-target="evidence">Evidence Lab</button>
-            <button class="cs-tab-btn" data-target="routes">Study Routes</button>
+        <div class="cs-tabs" role="tablist" aria-label="Cheat sheet categories">
+            <button class="cs-tab-btn active" data-target="python" role="tab" aria-selected="true">Python</button>
+            <button class="cs-tab-btn" data-target="dsa" role="tab" aria-selected="false">DSA &amp; Templates</button>
+            <button class="cs-tab-btn" data-target="sql" role="tab" aria-selected="false">SQL &amp; Databases</button>
+            <button class="cs-tab-btn" data-target="system" role="tab" aria-selected="false">System Design</button>
+            <button class="cs-tab-btn" data-target="ml" role="tab" aria-selected="false">Machine Learning</button>
+            <button class="cs-tab-btn" data-target="books" role="tab" aria-selected="false">Textbook Library</button>
+            <button class="cs-tab-btn" data-target="evidence" role="tab" aria-selected="false">Evidence Lab</button>
+            <button class="cs-tab-btn" data-target="routes" role="tab" aria-selected="false">Study Routes</button>
         </div>
 
-        <!-- Python Programming Panel -->
-        <div class="cs-panel active" id="panel-python">
+        <p id="cs-empty-filter" class="cs-empty-filter" hidden>No cards in this tab match your filter. Clear the search box or switch tabs.</p>
+
+        <!-- Python Panel -->
+        <section class="cs-panel active" id="panel-python">
             <div class="cs-grid">
-                <div class="cs-card glass-panel">
-                    <h3>Lists & List Comprehensions</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Python lists are dynamic arrays. List comprehensions provide a concise way to create lists.</p>
-                    <div class="code-snippet"># List comprehension template
-[expression for item in iterable if condition]
-
-# Slicing syntax: list[start:stop:step]
+                <article class="cs-card glass-panel" data-topic="python-foundations" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Lists, Slicing &amp; Comprehensions</h3>
+                        <span class="cs-badge">O(1) append · O(n) slice</span>
+                    </div>
+                    <p>Dynamic arrays backed by contiguous pointer storage. Slices always allocate a shallow copy.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python"># List comprehension with filter
 nums = [0, 1, 2, 3, 4, 5]
-evens = [x for x in nums if x % 2 == 0] # [0, 2, 4]
-reverse = nums[::-1] # [5, 4, 3, 2, 1, 0]</div>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Dictionaries & Sets</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Hash-map and Hash-set implementations with O(1) average lookup/insert time complexity.</p>
-                    <div class="code-snippet"># Dictionary operations
-student = {"name": "Dev", "grade": "A"}
-score = student.get("score", 100) # Safe default lookup
+evens = [x * x for x in nums if x % 2 == 0]
 
-# Set operations (uniqueness & intersections)
-set_a = {1, 2, 3, 4}
-set_b = {3, 4, 5, 6}
-common = set_a & set_b # Intersect: {3, 4}</div>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Decorators & Generics</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Decorators modify behavior of functions dynamically using closures.</p>
-                    <div class="code-snippet"># Decorator structure
-def log_decorator(func):
+# Reverse and step slicing: seq[start:stop:step]
+rev = nums[::-1]       # [5, 4, 3, 2, 1, 0]
+window = nums[1:4]     # [1, 2, 3]
+
+# Unpacking & enumerate (prefer over range(len(...)))
+for i, val in enumerate(evens):
+    print(i, val)</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?topic=python-foundations">Ask AI Mentor</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-topic="python-foundations" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Dicts, Sets &amp; Collections</h3>
+                        <span class="cs-badge">O(1) avg lookup</span>
+                    </div>
+                    <p>Hash-table primitives plus standard library helpers that cut interview boilerplate cleanly.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">from collections import Counter, defaultdict, deque
+
+freq = Counter("placement")          # {'e': 2, 'p': 1, ...}
+top2 = freq.most_common(2)
+
+groups = defaultdict(list)
+for word in ["bat", "tab", "eat"]:
+    groups["".join(sorted(word))].append(word)
+
+q = deque([1, 2, 3])
+q.appendleft(0)                    # O(1) vs list.insert(0) O(n)
+first = q.popleft()</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?topic=python-foundations">Ask AI Mentor</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-topic="python-foundations" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Decorators &amp; Generics (TypeVar / Generic[T])</h3>
+                        <span class="cs-badge">Static typing · closures</span>
+                    </div>
+                    <p>Preserve wrapped metadata with <code>@wraps</code>, and parameterize reusable classes/functions with <code>TypeVar</code> and <code>Generic[T]</code>.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">from functools import wraps
+from typing import Callable, Generic, Sequence, TypeVar
+
+T = TypeVar("T")
+
+def first_item(items: Sequence[T]) -> T:
+    if not items:
+        raise ValueError("empty sequence")
+    return items[0]
+
+class Box(Generic[T]):
+    def __init__(self, value: T) -> None:
+        self.value = value
+
+def log_calls(fn: Callable[..., T]) -> Callable[..., T]:
+    @wraps(fn)
     def wrapper(*args, **kwargs):
-        print(f"Calling {func.__name__}")
-        return func(*args, **kwargs)
-    return wrapper
+        print(f"calling {fn.__name__}")
+        return fn(*args, **kwargs)
+    return wrapper</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?topic=python-foundations">Ask AI Mentor</a>
+                    </div>
+                </article>
 
-@log_decorator
-def greet(name):
-    return f"Hello {name}"</div>
-                </div>
+                <article class="cs-card glass-panel" data-topic="python-foundations" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Generators, Context Managers &amp; Asyncio</h3>
+                        <span class="cs-badge">O(1) stream memory</span>
+                    </div>
+                    <p>Lazy iteration for large datasets, guaranteed resource cleanup with <code>with</code>, and concurrent I/O via <code>asyncio.gather</code>.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">from contextlib import contextmanager
+import asyncio
+
+def fibonacci_stream(limit: int):
+    a, b = 0, 1
+    while a <= limit:
+        yield a
+        a, b = b, a + b
+
+@contextmanager
+def timer(label: str):
+    print(f"start {label}")
+    try:
+        yield
+    finally:
+        print(f"end {label}")
+
+async def fetch_all(coros):
+    return await asyncio.gather(*coros)</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?topic=python-foundations">Ask AI Mentor</a>
+                    </div>
+                </article>
             </div>
-        </div>
+        </section>
 
         <!-- DSA Panel -->
-        <div class="cs-panel" id="panel-dsa">
-            <div class="cs-card glass-panel" style="margin-bottom: 20px;">
-                <h3>Data Structure Complexity Cheat Sheet</h3>
-                <table class="cs-table">
-                    <thead>
-                        <tr>
-                            <th>Data Structure</th>
-                            <th>Access (Average)</th>
-                            <th>Search (Average)</th>
-                            <th>Insertion (Average)</th>
-                            <th>Deletion (Average)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Array (Dynamic)</strong></td>
-                            <td>O(1)</td>
-                            <td>O(N)</td>
-                            <td>O(N)</td>
-                            <td>O(N)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Singly Linked List</strong></td>
-                            <td>O(N)</td>
-                            <td>O(N)</td>
-                            <td>O(1)</td>
-                            <td>O(1)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Hash Table</strong></td>
-                            <td>N/A</td>
-                            <td>O(1)</td>
-                            <td>O(1)</td>
-                            <td>O(1)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Binary Search Tree</strong></td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>AVL Tree (Balanced)</strong></td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                            <td>O(log N)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="cs-card glass-panel">
-                <h3>Sorting Complexity Cheat Sheet</h3>
-                <table class="cs-table">
-                    <thead>
-                        <tr>
-                            <th>Algorithm</th>
-                            <th>Best Case Time</th>
-                            <th>Average Case Time</th>
-                            <th>Worst Case Time</th>
-                            <th>Space Complexity</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Bubble Sort</strong></td>
-                            <td>O(N)</td>
-                            <td>O(N<sup>2</sup>)</td>
-                            <td>O(N<sup>2</sup>)</td>
-                            <td>O(1)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Merge Sort</strong></td>
-                            <td>O(N log N)</td>
-                            <td>O(N log N)</td>
-                            <td>O(N log N)</td>
-                            <td>O(N)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Quick Sort</strong></td>
-                            <td>O(N log N)</td>
-                            <td>O(N log N)</td>
-                            <td>O(N<sup>2</sup>)</td>
-                            <td>O(log N)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Heap Sort</strong></td>
-                            <td>O(N log N)</td>
-                            <td>O(N log N)</td>
-                            <td>O(N log N)</td>
-                            <td>O(1)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <section class="cs-panel" id="panel-dsa">
+            <div class="cs-grid" style="margin-bottom:18px;">
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Data Structure Big-O</h3>
+                        <span class="cs-badge">Average case</span>
+                    </div>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Structure</th><th>Access</th><th>Search</th><th>Insert</th><th>Delete</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>Dynamic Array</strong></td><td>O(1)</td><td>O(n)</td><td>O(1)* / O(n)</td><td>O(n)</td></tr>
+                                <tr><td><strong>Linked List</strong></td><td>O(n)</td><td>O(n)</td><td>O(1) at head</td><td>O(1) w/ ptr</td></tr>
+                                <tr><td><strong>Hash Table</strong></td><td>N/A</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+                                <tr><td><strong>Binary Heap</strong></td><td>O(1) min/max</td><td>O(n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+                                <tr><td><strong>Balanced BST (AVL)</strong></td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
 
-        <!-- SQL & Databases Panel -->
-        <div class="cs-panel" id="panel-sql">
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Sorting Algorithms</h3>
+                        <span class="cs-badge">Time &amp; space</span>
+                    </div>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Algorithm</th><th>Avg</th><th>Worst</th><th>Space</th><th>Stable</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>Merge Sort</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr>
+                                <tr><td><strong>Quick Sort</strong></td><td>O(n log n)</td><td>O(n&sup2;)</td><td>O(log n)</td><td>No</td></tr>
+                                <tr><td><strong>Heap Sort</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>No</td></tr>
+                                <tr><td><strong>Timsort (Python)</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr>
+                                <tr><td><strong>Counting Sort</strong></td><td>O(n + k)</td><td>O(n + k)</td><td>O(k)</td><td>Yes</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+
             <div class="cs-grid">
-                <div class="cs-card glass-panel">
-                    <h3>ACID Properties</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">The four properties required to guarantee database transactions are processed reliably:</p>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>Atomicity</strong>: Entire transaction succeeds, or entire transaction rolls back.</li>
-                        <li><strong>Consistency</strong>: Database goes from one valid state to another.</li>
-                        <li><strong>Isolation</strong>: Transactions execute independently without interleaving.</li>
-                        <li><strong>Durability</strong>: Once committed, changes survive power outages or crashes.</li>
-                    </ul>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Normalization Forms</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Steps to design clean tables and eliminate anomalies:</p>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>1NF</strong>: Atomic values; no repeating groups.</li>
-                        <li><strong>2NF</strong>: Meets 1NF; eliminates partial dependencies (all non-key columns depend on the entire primary key).</li>
-                        <li><strong>3NF</strong>: Meets 2NF; eliminates transitive dependencies (non-key columns do not depend on other non-key columns).</li>
-                    </ul>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Core Joins</h3>
-                    <div class="code-snippet">-- INNER JOIN: Matches rows in both
-SELECT * FROM users u 
-INNER JOIN orders o ON u.id = o.user_id;
+                <article class="cs-card glass-panel" data-topic="general-mentor" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Sliding Window Template</h3>
+                        <span class="cs-badge">O(n) time · O(k) space</span>
+                    </div>
+                    <p>Use for contiguous subarrays or substrings with a monotonic constraint (longest valid window, min window cover).</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">def longest_unique_substring(s: str) -> int:
+    seen = {}
+    left = best = 0
+    for right, ch in enumerate(s):
+        if ch in seen and seen[ch] >= left:
+            left = seen[ch] + 1
+        seen[ch] = right
+        best = max(best, right - left + 1)
+    return best</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?mode=simulate">Simulate in Mentor</a>
+                    </div>
+                </article>
 
--- LEFT JOIN: All from left, matches from right
-SELECT * FROM users u
-LEFT JOIN orders o ON u.id = o.user_id;</div>
-                </div>
+                <article class="cs-card glass-panel" data-topic="general-mentor" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Two Pointers &amp; Binary Search</h3>
+                        <span class="cs-badge">O(n) / O(log n)</span>
+                    </div>
+                    <p>Sorted arrays eliminate nested loops: move pointers inward for pair sums, or halve the range on monotonic predicates.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?mode=simulate">Simulate in Mentor</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-topic="general-mentor" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Dynamic Programming (Memo &amp; Tabulation)</h3>
+                        <span class="cs-badge">O(n · amount)</span>
+                    </div>
+                    <p>Identify state, transition, and base case first. Bottom-up removes recursion stack overhead.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">def coin_change(coins: list[int], amount: int) -> int:
+    inf = amount + 1
+    dp = [0] + [inf] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if a >= c:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount] if dp[amount] != inf else -1</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?topic=general-mentor">Quiz me on DP</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-topic="general-mentor" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Graph BFS &amp; Shortest Path (Dijkstra)</h3>
+                        <span class="cs-badge">O(V + E) / O(E log V)</span>
+                    </div>
+                    <p>BFS finds unweighted shortest paths; Dijkstra handles non-negative edge weights using a min-heap.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">import heapq
+
+def dijkstra(graph: dict[int, list[tuple[int, int]]], src: int):
+    dist = {src: 0}
+    pq = [(0, src)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist.get(u, float("inf")):
+            continue
+        for v, w in graph.get(u, []):
+            nd = d + w
+            if nd < dist.get(v, float("inf")):
+                dist[v] = nd
+                heapq.heappush(pq, (nd, v))
+    return dist</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                        <a class="cs-action-btn" href="/mentor?mode=simulate">Simulate Graphs</a>
+                    </div>
+                </article>
             </div>
-        </div>
+        </section>
+
+        <!-- SQL Panel -->
+        <section class="cs-panel" id="panel-sql">
+            <div class="cs-grid">
+                <article class="cs-card glass-panel" data-lang="sql">
+                    <div class="cs-card-head">
+                        <h3>Window Functions &amp; Ranking</h3>
+                        <span class="cs-badge">Top-N per group</span>
+                    </div>
+                    <p>Compute rankings, running totals, and row-to-row diffs without collapsing rows like <code>GROUP BY</code>.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>sql</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="sql">-- Top 2 highest-paid engineers per department
+WITH ranked AS (
+    SELECT
+        dept_id,
+        emp_name,
+        salary,
+        DENSE_RANK() OVER (
+            PARTITION BY dept_id
+            ORDER BY salary DESC
+        ) AS rnk,
+        LAG(salary) OVER (
+            PARTITION BY dept_id
+            ORDER BY salary DESC
+        ) AS prev_salary
+    FROM employees
+)
+SELECT dept_id, emp_name, salary, prev_salary
+FROM ranked
+WHERE rnk <= 2;</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <a class="cs-action-btn" href="/mentor?topic=general-mentor">Quiz me on SQL Windows</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-lang="sql">
+                    <div class="cs-card-head">
+                        <h3>Core Joins &amp; Anti-Join Pattern</h3>
+                        <span class="cs-badge">Set operations</span>
+                    </div>
+                    <p>Always filter optional right-table conditions inside <code>ON</code> for <code>LEFT JOIN</code>, or it degrades into an <code>INNER JOIN</code>.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>sql</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="sql">-- Users who have NEVER placed an order (anti-join)
+SELECT u.id, u.email
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id
+WHERE o.id IS NULL;
+
+-- Safe conditional aggregation
+SELECT
+    user_id,
+    COUNT(*) AS total_orders,
+    SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_rev
+FROM orders
+GROUP BY user_id;</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <a class="cs-action-btn" href="/mentor?topic=general-mentor">Ask AI Mentor</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>ACID &amp; Isolation Levels</h3>
+                        <span class="cs-badge">Transactions</span>
+                    </div>
+                    <ul>
+                        <li><strong>Atomicity:</strong> all-or-nothing commit/rollback via undo log.</li>
+                        <li><strong>Consistency:</strong> preserves constraints, FKs, and invariants.</li>
+                        <li><strong>Isolation:</strong> Read Committed &lt; Repeatable Read &lt; Serializable.</li>
+                        <li><strong>Durability:</strong> write-ahead log (WAL) flushed before ack.</li>
+                    </ul>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Phenomenon</th><th>RC</th><th>RR</th><th>Ser</th></tr></thead>
+                            <tbody>
+                                <tr><td>Dirty read</td><td>No</td><td>No</td><td>No</td></tr>
+                                <tr><td>Non-repeatable read</td><td>Yes</td><td>No</td><td>No</td></tr>
+                                <tr><td>Phantom read</td><td>Yes</td><td>Impl-dep</td><td>No</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Normalization &amp; Indexing</h3>
+                        <span class="cs-badge">B-Tree · O(log n)</span>
+                    </div>
+                    <ul>
+                        <li><strong>1NF:</strong> atomic column values, no repeating arrays.</li>
+                        <li><strong>2NF:</strong> no partial dependency on part of a composite PK.</li>
+                        <li><strong>3NF:</strong> no transitive dependency between non-key columns.</li>
+                        <li><strong>Leftmost prefix rule:</strong> index <code>(a, b, c)</code> serves <code>a</code>, <code>(a, b)</code>, <code>(a, b, c)</code> — not <code>b</code> alone.</li>
+                        <li><strong>Check plans:</strong> use <code>EXPLAIN ANALYZE</code> to spot full table scans and missing covering indexes.</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
 
         <!-- System Design Panel -->
-        <div class="cs-panel" id="panel-system">
+        <section class="cs-panel" id="panel-system">
             <div class="cs-grid">
-                <div class="cs-card glass-panel">
-                    <h3>CAP Theorem</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">A distributed data store can simultaneously provide at most two of the three guarantees:</p>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>Consistency</strong>: Every read receives the most recent write or an error.</li>
-                        <li><strong>Availability</strong>: Every request receives a non-error response, without the guarantee that it contains the most recent write.</li>
-                        <li><strong>Partition Tolerance</strong>: System continues to operate despite an arbitrary number of messages being dropped/delayed by network partitions.</li>
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Latency Numbers Every Engineer Should Know</h3>
+                        <span class="cs-badge">Back-of-envelope</span>
+                    </div>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Operation</th><th>Typical Latency</th><th>Scale Intuition</th></tr></thead>
+                            <tbody>
+                                <tr><td>L1 cache ref</td><td>~1 ns</td><td>Baseline</td></tr>
+                                <tr><td>Main memory (RAM)</td><td>~100 ns</td><td>100&times; L1</td></tr>
+                                <tr><td>NVMe SSD random read</td><td>~100 &micro;s</td><td>1,000&times; RAM</td></tr>
+                                <tr><td>Same-DC network RTT</td><td>~0.5 ms</td><td>Fast microservice hop</td></tr>
+                                <tr><td>Redis GET (in-DC)</td><td>~1–2 ms</td><td>~50–100k ops/s/node</td></tr>
+                                <tr><td>Indexed SQL query</td><td>~5–15 ms</td><td>~2–10k QPS tuned</td></tr>
+                                <tr><td>Cross-region RTT</td><td>~100–150 ms</td><td>Needs CDN / edge</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Capacity &amp; QPS Estimation Rules</h3>
+                        <span class="cs-badge">1 day &approx; 86,400 s</span>
+                    </div>
+                    <ul>
+                        <li><strong>Rule of thumb:</strong> 1M requests/day &approx; <strong>12 QPS avg</strong>, ~30–60 QPS peak.</li>
+                        <li><strong>Peak multiplier:</strong> assume 2&times;–5&times; average unless bursty (flash sales: 10&times;+).</li>
+                        <li><strong>Storage math:</strong> 1 KB JSON &times; 1M/day = 1 GB/day &approx; <strong>365 GB/year</strong> (before replication 3&times;).</li>
+                        <li><strong>Read/Write split:</strong> 10:1 or 100:1 read-heavy favors CDN + Redis cache-aside + read replicas.</li>
                     </ul>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Load Balancing Strategies</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">How traffic is distributed across healthy application nodes:</p>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>Round Robin</strong>: Sequentially passes requests to servers.</li>
-                        <li><strong>Least Connections</strong>: Directs traffic to the server with the fewest active sessions.</li>
-                        <li><strong>IP Hash</strong>: Maps client's IP to a specific target server.</li>
+                    <div class="cs-card-actions">
+                        <a class="cs-action-btn" href="/mentor?topic=general-mentor">Practice Design Prompt</a>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>CAP, Load Balancing &amp; Caching</h3>
+                        <span class="cs-badge">Distributed tradeoffs</span>
+                    </div>
+                    <ul>
+                        <li><strong>CAP:</strong> under partition (P), choose CP (strong consistency: Raft/etcd) or AP (availability: Dynamo/Cassandra).</li>
+                        <li><strong>Load balancing:</strong> Round Robin, Least Connections, Consistent Hashing (minimizes remapping on resize).</li>
+                        <li><strong>Cache-Aside:</strong> app reads cache → miss loads DB → sets TTL. Watch out for stampede &amp; stale writes.</li>
+                        <li><strong>Write-Through vs Write-Back:</strong> sync durability vs batched throughput with crash-loss risk.</li>
                     </ul>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Caching Policies</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Caching strategies for optimal read/write throughput:</p>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>Write-Through</strong>: Data is written to both cache and backend DB in parallel (consistency but high write latency).</li>
-                        <li><strong>Write-Back (Write-Behind)</strong>: Written only to cache first; database update is deferred/batched (high write performance, risk of loss).</li>
-                        <li><strong>Cache-Aside</strong>: Application queries cache; on miss, loads from DB and updates cache.</li>
-                    </ul>
-                </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Token Bucket Rate Limiter</h3>
+                        <span class="cs-badge">O(1) per request</span>
+                    </div>
+                    <p>Allows short bursts while capping sustained request rate — staple system design interview pattern.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python">import time
+
+class TokenBucket:
+    def __init__(self, rate: float, capacity: float):
+        self.rate = rate
+        self.capacity = capacity
+        self.tokens = capacity
+        self.last = time.monotonic()
+
+    def allow(self) -> bool:
+        now = time.monotonic()
+        self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.rate)
+        self.last = now
+        if self.tokens >= 1.0:
+            self.tokens -= 1.0
+            return True
+        return False</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <button type="button" class="cs-action-btn cs-run-btn">Open in Code Workspace</button>
+                    </div>
+                </article>
             </div>
-        </div>
+        </section>
 
         <!-- Machine Learning Panel -->
-        <div class="cs-panel" id="panel-ml">
+        <section class="cs-panel" id="panel-ml">
             <div class="cs-grid">
-                <div class="cs-card glass-panel">
-                    <h3>Common Activation Functions</h3>
-                    <table class="cs-table">
-                        <thead>
-                            <tr>
-                                <th>Function</th>
-                                <th>Formula</th>
-                                <th>Range</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Sigmoid</strong></td>
-                                <td>$$\sigma(x) = \frac{1}{1 + e^{-x}}$$</td>
-                                <td>(0, 1)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Tanh</strong></td>
-                                <td>$$\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}$$</td>
-                                <td>(-1, 1)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>ReLU</strong></td>
-                                <td>$$f(x) = \max(0, x)$$</td>
-                                <td>[0, &infin;)</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Loss Functions</h3>
-                    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;">
-                        <li><strong>Mean Squared Error (Regression)</strong>:
-                            $$MSE = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
-                        </li>
-                        <li><strong>Binary Cross-Entropy (Binary Classification)</strong>:
-                            $$BCE = -\frac{1}{n} \sum_{i=1}^{n} [y_i \log(\hat{y}_i) + (1-y_i) \log(1-\hat{y}_i)]$$
-                        </li>
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Activation &amp; Loss Functions</h3>
+                        <span class="cs-badge">Forward &amp; backprop</span>
+                    </div>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Name</th><th>Formula</th><th>Key Interview Note</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>Sigmoid</strong></td><td class="cs-math">1 / (1 + e^-x)</td><td>Range (0, 1); saturates &amp; vanishes</td></tr>
+                                <tr><td><strong>Tanh</strong></td><td class="cs-math">(e^x - e^-x)/(e^x + e^-x)</td><td>Zero-centered (-1, 1); still saturates</td></tr>
+                                <tr><td><strong>ReLU</strong></td><td class="cs-math">max(0, x)</td><td>Fast; dying neurons if x &le; 0</td></tr>
+                                <tr><td><strong>MSE</strong></td><td class="cs-math">mean((y - y_hat)^2)</td><td>Regression; sensitive to outliers</td></tr>
+                                <tr><td><strong>Cross-Entropy</strong></td><td class="cs-math">-mean(y*log(p) + (1-y)*log(1-p))</td><td>Binary/multi-class probabilities</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Bias–Variance &amp; Regularization</h3>
+                        <span class="cs-badge">Generalization</span>
+                    </div>
+                    <ul>
+                        <li><strong>High Bias (Underfitting):</strong> train &amp; val error both high → add features, increase capacity, lower penalty.</li>
+                        <li><strong>High Variance (Overfitting):</strong> low train error, high val error → more data, dropout, L1/L2, early stopping.</li>
+                        <li><strong>L1 (Lasso):</strong> adds <code>&lambda;|w|</code> → induces sparse weights (feature selection).</li>
+                        <li><strong>L2 (Ridge):</strong> adds <code>&lambda;w&sup2;</code> → shrinks correlated weights smoothly.</li>
                     </ul>
-                </div>
-                <div class="cs-card glass-panel">
-                    <h3>Self-Attention (Transformer)</h3>
-                    <p style="font-size: 0.95rem; margin-bottom: 10px;">Computes structural similarities between words using Query, Key, and Value vectors:</p>
-                    <div class="code-snippet">Attention(Q, K, V) = softmax( (Q * K^T) / sqrt(d_k) ) * V</div>
-                </div>
+                </article>
+
+                <article class="cs-card glass-panel">
+                    <div class="cs-card-head">
+                        <h3>Classification Metrics Cheat Table</h3>
+                        <span class="cs-badge">Imbalanced data</span>
+                    </div>
+                    <div class="cs-table-wrap">
+                        <table class="cs-table">
+                            <thead><tr><th>Metric</th><th>Formula</th><th>When It Matters</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>Precision</strong></td><td class="cs-math">TP / (TP + FP)</td><td>Spam filter (avoid false alarms)</td></tr>
+                                <tr><td><strong>Recall</strong></td><td class="cs-math">TP / (TP + FN)</td><td>Cancer/fraud (avoid missed cases)</td></tr>
+                                <tr><td><strong>F1 Score</strong></td><td class="cs-math">2PR / (P + R)</td><td>Harmonic mean for skewed classes</td></tr>
+                                <tr><td><strong>ROC-AUC</strong></td><td class="cs-math">TPR vs FPR area</td><td>Threshold-independent ranking</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="cs-card glass-panel" data-lang="python">
+                    <div class="cs-card-head">
+                        <h3>Scaled Dot-Product Attention &amp; RAG</h3>
+                        <span class="cs-badge">Transformers</span>
+                    </div>
+                    <p>Dividing by <code>sqrt(d_k)</code> keeps dot products from pushing softmax into flat, vanishing-gradient regions.</p>
+                    <div class="cs-code-box">
+                        <div class="cs-code-bar"><span>python</span><button type="button" class="cs-copy-btn">Copy</button></div>
+                        <pre class="code-snippet"><code data-lang="python"># Scaled dot-product attention (conceptual NumPy)
+scores = (Q @ K.T) / (d_k ** 0.5)
+if mask is not None:
+    scores = scores + mask          # -inf on masked positions
+weights = softmax(scores, axis=-1)
+output = weights @ V                # context-weighted values</code></pre>
+                    </div>
+                    <div class="cs-card-actions">
+                        <a class="cs-action-btn" href="/mentor?topic=intro-ml">Ask AI Mentor (ML)</a>
+                    </div>
+                </article>
             </div>
-        </div>
+        </section>
 
         <!-- Textbook Library Panel -->
-        <div class="cs-panel" id="panel-books">
-            <p class="evidence-note">Free, legal reading from authors, universities and open-textbook projects. Buttons open the text or free chapter index, not a store. External sites may also offer optional printed editions.</p>
+        <section class="cs-panel" id="panel-books">
+            <p class="evidence-note">Free, legal reading from authors, universities, and open-textbook projects.</p>
             <div class="library-grid">
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">Think Python (2nd Edition)</div>
-                        <div class="book-author">Allen B. Downey</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">A clean, standardized guide to programming principles, functions, variables, and logic using Python.</p>
-                    </div>
-                    <a href="https://greenteapress.com/thinkpython2/thinkpython2.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a>
-                </div>
-
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">Algorithms</div>
-                        <div class="book-author">Jeff Erickson</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">One of the most famous university textbooks on algorithms, recursion, graphs, dynamic programming, and complexity.</p>
-                    </div>
-                    <a href="https://jeffe.cs.illinois.edu/teaching/algorithms/book/Algorithms-JeffE.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a>
-                </div>
-
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">Open Data Structures</div>
-                        <div class="book-author">Pat Morin</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">An open-source reference guide with full implementations in Python and Java covering lists, hashing, and trees.</p>
-                    </div>
-                    <a href="https://opendatastructures.org/ods-python.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a>
-                </div>
-
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">Operating Systems: Three Easy Pieces</div>
-                        <div class="book-author">Remzi & Andrea Arpaci-Dusseau</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">World-class textbook breaking down virtualization, concurrency, and persistence in operating systems.</p>
-                    </div>
-                    <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/#book-chapters" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapter index</a>
-                </div>
-
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">Eloquent JavaScript (4th Edition)</div>
-                        <div class="book-author">Marijn Haverbeke</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">A freely readable guide to JavaScript, functions, asynchronous programming, the browser and Node.js, with interactive examples.</p>
-                    </div>
-                    <a href="https://eloquentjavascript.net/00_intro.html" target="_blank" rel="noopener noreferrer" class="book-btn">Start reading online</a>
-                </div>
-
-                <div class="book-card glass-panel">
-                    <div>
-                        <div class="book-title">An Introduction to Statistical Learning — Python</div>
-                        <div class="book-author">Gareth James, Daniela Witten, Trevor Hastie, Robert Tibshirani & Jonathan Taylor</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">A statistical-learning text with Python labs covering regression, classification, resampling, regularization, trees and unsupervised learning.</p>
-                    </div>
-                    <a href="https://drive.google.com/file/d/1ajFkHO6zjrdGNqhqW1jKBZdiNGh_8YQ1/view" target="_blank" rel="noopener noreferrer" class="book-btn">Read free book</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Software engineering</span>
-                        <div class="book-title">Software Design by Example — Python</div>
-                        <div class="book-author">Greg Wilson</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">Build small interpreters, test runners and developer tools to study software design. Assumes you can already write small Python programs.</p>
-                    </div>
-                    <a href="https://third-bit.com/sdxpy/" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Databases</span>
-                        <div class="book-title">Database Design — 2nd Edition</div>
-                        <div class="book-author">Adrienne Watt & Nelson Eng</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">An open textbook on relational modelling, entity relationships, normalization and SQL. Read chapters directly without buying a commercial textbook.</p>
-                    </div>
-                    <a href="https://opentextbc.ca/dbdesign01/" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Networks</span>
-                        <div class="book-title">Computer Networks: A Systems Approach</div>
-                        <div class="book-author">Larry Peterson & Bruce Davie</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">An openly readable systems-oriented text covering links, routing, end-to-end protocols, congestion control and network applications.</p>
-                    </div>
-                    <a href="https://book.systemsapproach.org/index.html" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Distributed systems</span>
-                        <div class="book-title">Distributed Systems — Lecture Notes</div>
-                        <div class="book-author">Martin Kleppmann</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">University of Cambridge notes on distributed models, replication, clocks and consensus. These are free lecture notes, not the paid DDIA book.</p>
-                    </div>
-                    <a href="https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free lecture PDF</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Programming languages</span>
-                        <div class="book-title">Crafting Interpreters</div>
-                        <div class="book-author">Robert Nystrom</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">A complete free book for understanding parsers, syntax trees, runtime design, and the machinery underneath programming languages.</p>
-                    </div>
-                    <a href="https://craftinginterpreters.com/contents.html" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a>
-                </div>
-                <div class="book-card glass-panel">
-                    <div>
-                        <span class="resource-tag">Machine learning</span>
-                        <div class="book-title">Dive into Deep Learning</div>
-                        <div class="book-author">Aston Zhang, Zachary Lipton, Mu Li & Alex Smola</div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">Interactive, code-first deep-learning text that connects mathematics, implementations, and model behavior.</p>
-                    </div>
-                    <a href="https://d2l.ai/" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a>
-                </div>
+                <div class="book-card"><div><div class="book-title">Think Python (2nd Edition)</div><div class="book-author">Allen B. Downey</div><p class="evidence-note">Functions, data structures, and clean problem decomposition in Python.</p></div><a href="https://greenteapress.com/thinkpython2/thinkpython2.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a></div>
+                <div class="book-card"><div><div class="book-title">Algorithms</div><div class="book-author">Jeff Erickson</div><p class="evidence-note">Recursion, graphs, dynamic programming, and amortized analysis.</p></div><a href="https://jeffe.cs.illinois.edu/teaching/algorithms/book/Algorithms-JeffE.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a></div>
+                <div class="book-card"><div><div class="book-title">Open Data Structures</div><div class="book-author">Pat Morin</div><p class="evidence-note">Full implementations covering arrays, hashing, heaps, and balanced trees.</p></div><a href="https://opendatastructures.org/ods-python.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open free PDF</a></div>
+                <div class="book-card"><div><div class="book-title">Operating Systems: Three Easy Pieces</div><div class="book-author">Remzi &amp; Andrea Arpaci-Dusseau</div><p class="evidence-note">Virtualization, concurrency, locks, and persistence.</p></div><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/#book-chapters" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a></div>
+                <div class="book-card"><div><div class="book-title">Eloquent JavaScript (4th Edition)</div><div class="book-author">Marijn Haverbeke</div><p class="evidence-note">Modern JS, async programming, browser APIs, and Node.js.</p></div><a href="https://eloquentjavascript.net/00_intro.html" target="_blank" rel="noopener noreferrer" class="book-btn">Read online</a></div>
+                <div class="book-card"><div><div class="book-title">Intro to Statistical Learning — Python</div><div class="book-author">James, Witten, Hastie, Tibshirani &amp; Taylor</div><p class="evidence-note">Regression, classification, regularization, trees, and labs.</p></div><a href="https://drive.google.com/file/d/1ajFkHO6zjrdGNqhqW1jKBZdiNGh_8YQ1/view" target="_blank" rel="noopener noreferrer" class="book-btn">Read free book</a></div>
+                <div class="book-card"><div><span class="resource-tag">Databases</span><div class="book-title">Database Design — 2nd Edition</div><div class="book-author">Adrienne Watt &amp; Nelson Eng</div><p class="evidence-note">Relational modeling, ER diagrams, normalization, and SQL.</p></div><a href="https://opentextbc.ca/dbdesign01/" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a></div>
+                <div class="book-card"><div><span class="resource-tag">Networks</span><div class="book-title">Computer Networks: A Systems Approach</div><div class="book-author">Larry Peterson &amp; Bruce Davie</div><p class="evidence-note">Links, routing, TCP congestion control, and end-to-end design.</p></div><a href="https://book.systemsapproach.org/index.html" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a></div>
+                <div class="book-card"><div><span class="resource-tag">Distributed systems</span><div class="book-title">Distributed Systems Lecture Notes</div><div class="book-author">Martin Kleppmann</div><p class="evidence-note">Cambridge notes on replication, logical clocks, and consensus.</p></div><a href="https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf" target="_blank" rel="noopener noreferrer" class="book-btn">Open lecture PDF</a></div>
+                <div class="book-card"><div><span class="resource-tag">Machine learning</span><div class="book-title">Dive into Deep Learning</div><div class="book-author">Zhang, Lipton, Li &amp; Smola</div><p class="evidence-note">Code-first deep learning connecting math, models, and behavior.</p></div><a href="https://d2l.ai/" target="_blank" rel="noopener noreferrer" class="book-btn">Open free chapters</a></div>
             </div>
-        </div>
+        </section>
 
         <!-- Evidence Lab Panel -->
-        <div class="cs-panel" id="panel-evidence">
-            <div class="cs-card glass-panel" style="margin-bottom:20px;">
-                <h3>Landmark papers, read with a purpose</h3>
-                <p style="color:var(--text-muted); line-height:1.6;">These are primary sources behind the concepts students see in interviews. Each card says what to extract, so a paper becomes a learning asset rather than a difficult PDF.</p>
-            </div>
+        <section class="cs-panel" id="panel-evidence">
             <div class="library-grid">
-                <div class="book-card glass-panel"><div><span class="resource-tag">Distributed systems</span><div class="book-title">Time, Clocks, and the Ordering of Events</div><div class="book-author">Leslie Lamport, 1978</div><p class="evidence-note"><strong>Read for:</strong> happens-before, logical clocks, and why distributed systems cannot rely on a single global time.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf">Read primary paper</a></div>
-                <div class="book-card glass-panel"><div><span class="resource-tag">Large-scale systems</span><div class="book-title">MapReduce: Simplified Data Processing on Large Clusters</div><div class="book-author">Jeffrey Dean & Sanjay Ghemawat, 2004</div><p class="evidence-note"><strong>Read for:</strong> fault-tolerant batch processing, data locality, and the idea of hiding distributed execution behind a simple model.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">Read paper record</a></div>
-                <div class="book-card glass-panel"><div><span class="resource-tag">Storage systems</span><div class="book-title">The Google File System</div><div class="book-author">Sanjay Ghemawat, Howard Gobioff & Shun-Tak Leung, 2003</div><p class="evidence-note"><strong>Read for:</strong> chunk servers, a single master, replication, and designing around frequent component failure.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://research.google/pubs/the-google-file-system/">Read paper record</a></div>
-                <div class="book-card glass-panel"><div><span class="resource-tag">Databases</span><div class="book-title">Bigtable: A Distributed Storage System for Structured Data</div><div class="book-author">Fay Chang et al., 2006</div><p class="evidence-note"><strong>Read for:</strong> tablets, sparse distributed tables, and the design choices behind large-scale structured storage.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/">Read paper record</a></div>
-                <div class="book-card glass-panel"><div><span class="resource-tag">Machine learning</span><div class="book-title">Attention Is All You Need</div><div class="book-author">Ashish Vaswani et al., 2017</div><p class="evidence-note"><strong>Read for:</strong> self-attention, positional information, parallelization, and the transformer architecture used by modern language models.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://arxiv.org/abs/1706.03762">Read on arXiv</a></div>
-                <div class="book-card glass-panel"><div><span class="resource-tag">Optimization</span><div class="book-title">Adam: A Method for Stochastic Optimization</div><div class="book-author">Diederik P. Kingma & Jimmy Ba, 2014</div><p class="evidence-note"><strong>Read for:</strong> adaptive learning rates, momentum estimates, bias correction, and why optimizer settings matter.</p></div><a class="book-btn" target="_blank" rel="noopener" href="https://arxiv.org/abs/1412.6980">Read on arXiv</a></div>
+                <div class="book-card"><div><span class="resource-tag">Distributed systems</span><div class="book-title">Time, Clocks, and the Ordering of Events</div><div class="book-author">Leslie Lamport, 1978</div><p class="evidence-note"><strong>Read for:</strong> happens-before, logical clocks, and ordering without global time.</p></div><a class="book-btn" target="_blank" rel="noopener noreferrer" href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf">Read paper</a></div>
+                <div class="book-card"><div><span class="resource-tag">Batch processing</span><div class="book-title">MapReduce</div><div class="book-author">Jeffrey Dean &amp; Sanjay Ghemawat, 2004</div><p class="evidence-note"><strong>Read for:</strong> fault-tolerant parallel processing and data locality.</p></div><a class="book-btn" target="_blank" rel="noopener noreferrer" href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">Read record</a></div>
+                <div class="book-card"><div><span class="resource-tag">Storage</span><div class="book-title">The Google File System</div><div class="book-author">Ghemawat, Gobioff &amp; Leung, 2003</div><p class="evidence-note"><strong>Read for:</strong> chunk servers, replication, and designing for failure.</p></div><a class="book-btn" target="_blank" rel="noopener noreferrer" href="https://research.google/pubs/the-google-file-system/">Read record</a></div>
+                <div class="book-card"><div><span class="resource-tag">Machine learning</span><div class="book-title">Attention Is All You Need</div><div class="book-author">Vaswani et al., 2017</div><p class="evidence-note"><strong>Read for:</strong> self-attention, positional encoding, and transformers.</p></div><a class="book-btn" target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1706.03762">Read on arXiv</a></div>
+                <div class="book-card"><div><span class="resource-tag">Optimization</span><div class="book-title">Adam: Stochastic Optimization</div><div class="book-author">Kingma &amp; Ba, 2014</div><p class="evidence-note"><strong>Read for:</strong> momentum, adaptive learning rates, and bias correction.</p></div><a class="book-btn" target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1412.6980">Read on arXiv</a></div>
             </div>
-        </div>
+        </section>
 
         <!-- Study Routes Panel -->
-        <div class="cs-panel" id="panel-routes">
+        <section class="cs-panel" id="panel-routes">
             <div class="cs-card glass-panel">
                 <h3>Evidence-backed study routes</h3>
-                <p style="color:var(--text-muted); line-height:1.6;">Use a route when you need a defensible learning plan for an interview, project, or hackathon—not just another collection of bookmarks.</p>
-                <div class="study-route"><h3>Build a reliable backend in 14 days</h3><p>Start with REST contracts and SQL modeling, then add auth, tests, structured logging, and a deployment. Read the DBMS reference before optimizing; use the testing topic to decide what to automate.</p></div>
-                <div class="study-route"><h3>Prepare for a system-design interview</h3><p>Learn request flow and caching first, then read Lamport for ordering and MapReduce or GFS for failure-aware design. End by explaining the trade-offs in your own design rather than memorizing a diagram.</p></div>
-                <div class="study-route"><h3>Move from ML user to ML engineer</h3><p>Use the ML cheat sheet for fundamentals, learn optimization through Adam, then trace the transformer from attention math to a small implementation and a clearly documented project.</p></div>
+                <div class="study-route"><h3>Build a reliable backend in 14 days</h3><p>Start with REST contracts and SQL modeling, then add auth, tests, structured logging, and deployment. Read the DBMS reference before optimizing queries.</p></div>
+                <div class="study-route"><h3>Prepare for a system-design interview</h3><p>Learn latency numbers and caching first, then Lamport clocks and GFS/MapReduce for failure-aware design. Practice defending trade-offs aloud.</p></div>
+                <div class="study-route"><h3>Move from ML user to ML engineer</h3><p>Review metrics &amp; regularization, study Adam optimization, then implement scaled dot-product attention from scratch.</p></div>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <!-- Script to manage tab switches -->
     <script>
-        document.querySelectorAll('.cs-tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.cs-tab-btn').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.cs-panel').forEach(p => p.classList.remove('active'));
-                
-                btn.classList.add('active');
-                const target = btn.getAttribute('data-target');
-                document.getElementById('panel-' + target).classList.add('active');
-            });
-        });
-    </script>
-    <script>
-        // Load MathJax for LaTeX processing
-        window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']]
+        (function () {
+            function escHtml(s) {
+                return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             }
-        };
+
+            const PY_KW = new Set(["def","class","return","if","elif","else","for","while","in","and","or","not","import","from","as","try","except","finally","with","yield","async","await","raise","continue","break","pass","True","False","None","lambda","is","self"]);
+            const SQL_KW = new Set(["SELECT","FROM","WHERE","WITH","AS","LEFT","INNER","RIGHT","JOIN","ON","GROUP","BY","ORDER","DESC","ASC","OVER","PARTITION","CASE","WHEN","THEN","ELSE","END","AND","OR","IS","NULL","COUNT","SUM","DENSE_RANK","LAG","LEAD","ROW_NUMBER"]);
+
+            function highlightCode(raw, lang) {
+                const tokenRe = lang === "sql"
+                    ? /(--[^\n]*|'[^'\n]*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g
+                    : /(#[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+                let out = "";
+                let last = 0;
+                let m;
+                while ((m = tokenRe.exec(raw)) !== null) {
+                    out += escHtml(raw.slice(last, m.index));
+                    const tok = m[0];
+                    if ((lang === "sql" && tok.startsWith("--")) || (lang !== "sql" && tok.startsWith("#"))) {
+                        out += `<span class="hl-com">${escHtml(tok)}</span>`;
+                    } else if (tok.startsWith('"') || tok.startsWith("'")) {
+                        out += `<span class="hl-str">${escHtml(tok)}</span>`;
+                    } else if (/^\d/.test(tok)) {
+                        out += `<span class="hl-num">${escHtml(tok)}</span>`;
+                    } else if ((lang === "sql" && SQL_KW.has(tok.toUpperCase())) || (lang !== "sql" && PY_KW.has(tok))) {
+                        out += `<span class="hl-kw">${escHtml(tok)}</span>`;
+                    } else {
+                        out += escHtml(tok);
+                    }
+                    last = tokenRe.lastIndex;
+                }
+                return out + escHtml(raw.slice(last));
+            }
+
+            document.querySelectorAll(".code-snippet code").forEach(codeEl => {
+                const raw = codeEl.textContent || "";
+                codeEl.dataset.rawCode = raw;
+                codeEl.innerHTML = highlightCode(raw, codeEl.dataset.lang || "python");
+            });
+
+            document.querySelectorAll(".cs-copy-btn").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    const codeEl = btn.closest(".cs-code-box")?.querySelector("code");
+                    const raw = codeEl?.dataset.rawCode || codeEl?.textContent || "";
+                    try {
+                        await navigator.clipboard.writeText(raw);
+                        btn.textContent = "Copied!";
+                    } catch {
+                        btn.textContent = "Select & copy";
+                    }
+                    setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+                });
+            });
+
+            document.querySelectorAll(".cs-run-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const card = btn.closest(".cs-card");
+                    const codeEl = card?.querySelector("code");
+                    const raw = codeEl?.dataset.rawCode || codeEl?.textContent || "";
+                    const lang = card?.dataset.lang || "python";
+                    try {
+                        sessionStorage.setItem("mentor_playground_preload", JSON.stringify({ language: lang, code: raw }));
+                    } catch {}
+                    window.location.href = "/playground";
+                });
+            });
+
+            const filterInput = document.getElementById("cs-filter");
+            const emptyMsg = document.getElementById("cs-empty-filter");
+            function applyFilter() {
+                const q = (filterInput?.value || "").trim().toLowerCase();
+                const activePanel = document.querySelector(".cs-panel.active");
+                if (!activePanel) return;
+                const cards = activePanel.querySelectorAll(".cs-card, .book-card");
+                let visible = 0;
+                cards.forEach(card => {
+                    const match = !q || card.textContent.toLowerCase().includes(q);
+                    card.classList.toggle("is-hidden", !match);
+                    if (match) visible += 1;
+                });
+                if (emptyMsg) emptyMsg.hidden = !(q && visible === 0);
+            }
+            filterInput?.addEventListener("input", applyFilter);
+
+            document.querySelectorAll(".cs-tab-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.querySelectorAll(".cs-tab-btn").forEach(b => {
+                        b.classList.remove("active");
+                        b.setAttribute("aria-selected", "false");
+                    });
+                    document.querySelectorAll(".cs-panel").forEach(p => p.classList.remove("active"));
+                    btn.classList.add("active");
+                    btn.setAttribute("aria-selected", "true");
+                    document.getElementById("panel-" + btn.getAttribute("data-target"))?.classList.add("active");
+                    applyFilter();
+                });
+            });
+        })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
-    <script src="/static/js/theme.js"></script>
-    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/theme.js?v=20261227c"></script>
+    <script src="/static/js/auth.js?v=20261227c"></script>
 </body>
 </html>
-

@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Strictly separate camera preview and microphone recording streams
     // so camera toggle or video-only permissions can never break MediaRecorder.
     let cameraStream = null;
+    let boundVideoTrackId = '';
     let micStream = null;
     let recorder = null;
     let activeMimeType = '';
@@ -119,8 +120,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const setSubtitle = (tag, text) => {
         const tagEl = element('subtitle-tag');
         const txtEl = element('subtitle-text');
-        if (tagEl) tagEl.textContent = tag;
-        if (txtEl) txtEl.textContent = text;
+        const barEl = element('subtitle-bar');
+        if (tagEl && tagEl.textContent !== tag) tagEl.textContent = tag;
+        if (txtEl && txtEl.textContent !== text) txtEl.textContent = text;
+        if (barEl) barEl.scrollTop = barEl.scrollHeight;
     };
 
     const setSilenceRing = (progress01, label = 'Done Speaking') => {
@@ -383,8 +386,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 interimCaption = (finalText + interim).trim();
                 if (interimCaption) {
                     setSubtitle('CAPTION', interimCaption);
-                    show('live-interim-wrap', true);
-                    if (element('live-interim')) element('live-interim').textContent = interimCaption;
+                    const interimWrap = element('live-interim-wrap');
+                    const interimEl = element('live-interim');
+                    if (interimWrap && interimWrap.classList.contains('hidden')) {
+                        interimWrap.classList.remove('hidden');
+                    }
+                    if (interimEl && interimEl.textContent !== interimCaption) {
+                        interimEl.textContent = interimCaption;
+                    }
+                    if (interimWrap) interimWrap.scrollTop = interimWrap.scrollHeight;
                 }
             };
             rec.onerror = (event) => {
@@ -441,13 +451,21 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncVideoElement() {
         const videoTracks = cameraStream?.getVideoTracks().filter(t => t.readyState === 'live') || [];
         const hasVideo = videoTracks.length > 0;
+        const nextTrackId = hasVideo ? (videoTracks[0].id || 'live') : '';
         const vidEl = element('video');
-        if (vidEl) {
-            vidEl.srcObject = hasVideo ? new MediaStream(videoTracks) : null;
+        if (vidEl && boundVideoTrackId !== nextTrackId) {
+            const nextStream = hasVideo ? cameraStream : null;
+            if (vidEl.srcObject !== nextStream) {
+                vidEl.srcObject = nextStream;
+            }
+            boundVideoTrackId = nextTrackId;
         }
-        show('camera-placeholder', !hasVideo);
-        if (element('camera-toggle')) {
-            element('camera-toggle').textContent = hasVideo ? 'Camera off' : 'Camera on';
+        const placeholder = element('camera-placeholder');
+        if (placeholder) placeholder.classList.toggle('hidden', hasVideo);
+        const toggleBtn = element('camera-toggle');
+        const nextLabel = hasVideo ? 'Camera off' : 'Camera on';
+        if (toggleBtn && toggleBtn.textContent !== nextLabel) {
+            toggleBtn.textContent = nextLabel;
         }
     }
 
@@ -604,7 +622,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             cameraBusy = false;
             if (btn) btn.disabled = false;
-            syncVideoElement();
             setTimeout(() => { suppressBlurGuard = false; }, 350);
         }
     }

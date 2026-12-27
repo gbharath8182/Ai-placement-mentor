@@ -195,20 +195,26 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
 .vc-stage-grid.has-drawer { grid-template-columns: minmax(0, 1fr) 360px; }
 
 .vc-video-stage {
-    position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto;
-    gap: 12px; min-height: 0; height: 100%;
+    position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 88px;
+    gap: 12px; min-height: 0; min-width: 0; height: 100%;
+    contain: layout style;
 }
 
 .vc-video-frame {
-    position: relative; width: 100%; height: 100%; min-height: 220px;
+    position: relative; width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+    min-height: 220px; aspect-ratio: 16 / 9; flex-shrink: 0;
+    justify-self: center; align-self: center;
     border-radius: 16px; overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: radial-gradient(ellipse at 50% 35%, #1d2f3c 0%, #0d161f 62%, #080e14 100%);
     display: grid; place-items: center;
+    contain: layout style paint; isolation: isolate;
 }
 #spoken-video {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; transform: scaleX(-1); z-index: 1;
+    object-fit: cover; transform: scaleX(-1) translateZ(0);
+    backface-visibility: hidden; will-change: transform;
+    z-index: 1;
 }
 .vc-camera-off {
     position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px;
@@ -235,11 +241,13 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
 .vc-ai-tile {
     position: absolute; top: 18px; left: 18px; z-index: 4;
     width: min(500px, calc(100% - 36px));
+    max-height: calc(100% - 120px); overflow-y: auto;
     padding: 18px 20px; border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.13);
     background: rgba(10, 17, 24, 0.82);
     backdrop-filter: blur(18px);
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
+    contain: layout style paint;
 }
 .vc-ai-head { display: flex; align-items: center; gap: 12px; }
 .vc-orb {
@@ -265,7 +273,7 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
 .vc-ai-meta strong { font-size: 13px; color: #f1f4f2; font-weight: 600; }
 .vc-ai-meta span { font-size: 11.5px; color: #9db0bc; }
 
-.vc-waveform { display: flex; align-items: center; gap: 3px; height: 26px; flex-shrink: 0; }
+.vc-waveform { display: flex; align-items: center; gap: 3px; height: 26px; flex-shrink: 0; contain: layout style paint; }
 .vc-waveform span {
     display: block; width: 3px; height: 5px; border-radius: 999px;
     background: #6f8794; transition: height 90ms ease, background-color 120ms ease;
@@ -289,31 +297,39 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
 .vc-hint-card strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #e6a47d; margin-bottom: 3px; }
 .vc-hint-card p { margin: 0; color: #f3e4da; }
 
-/* Live Subtitle Strip */
+/* Live Subtitle Strip — fixed height so rapid captions scroll internally with zero layout shift */
 .vc-subtitle-bar {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: flex-start; gap: 10px;
+    height: 88px; min-height: 88px; max-height: 88px;
+    min-width: 0; overflow-y: auto; flex-shrink: 0;
     padding: 10px 16px; border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.09);
     background: rgba(16, 26, 36, 0.88);
-    min-height: 44px; font-size: 13px; color: #e5ecef;
+    font-size: 13px; line-height: 1.5; color: #e5ecef;
+    contain: layout style paint;
+    overscroll-behavior: contain;
 }
 .vc-subtitle-tag {
     flex-shrink: 0; font-family: var(--font-mono); font-size: 10px; font-weight: 600;
     letter-spacing: .08em; text-transform: uppercase;
-    padding: 3px 7px; border-radius: 4px;
+    padding: 3px 7px; border-radius: 4px; margin-top: 2px;
     background: rgba(185, 215, 215, 0.14); color: #b9d7d7;
 }
-#spoken-subtitle-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#spoken-subtitle-text {
+    min-width: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;
+}
 
 /* Collapsible Transcript Drawer */
 .vc-drawer {
-    display: flex; flex-direction: column; min-height: 0;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0;
     border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;
     background: rgba(14, 22, 30, 0.96); overflow: hidden;
+    contain: layout style paint;
 }
 .vc-drawer.hidden { display: none !important; }
 .vc-drawer-head {
     display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
     padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 .vc-drawer-head h3 { margin: 0 !important; font-size: 14px !important; color: #f1f4f2 !important; }
@@ -322,8 +338,9 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
     border-radius: 6px; padding: 5px 10px; color: #c7d5dc; font-size: 11.5px; cursor: pointer;
 }
 .vc-transcript-log {
-    flex: 1; overflow-y: auto; padding: 14px 16px;
+    flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px;
     display: flex; flex-direction: column; gap: 12px;
+    overscroll-behavior: contain;
 }
 .vc-transcript-empty { font-size: 12.5px; color: #8fa3b0; margin: 0; }
 .vc-turn-item { padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
@@ -331,15 +348,24 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
 .vc-turn-item.is-ai { border-left: 3px solid #b9d7d7; }
 .vc-turn-role { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #9db0bc; margin-bottom: 4px; }
 .vc-turn-item p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #edf2f4; }
-.vc-interim-box { padding: 12px 16px; border-top: 1px solid rgba(255, 255, 255, 0.09); background: rgba(74, 222, 128, 0.06); }
-.vc-interim-box p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #dcfce7; }
+.vc-interim-box {
+    height: 120px; min-height: 120px; max-height: 120px;
+    flex-shrink: 0; overflow-y: auto;
+    padding: 12px 16px; border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(74, 222, 128, 0.06);
+    contain: layout style paint;
+    overscroll-behavior: contain;
+}
+.vc-interim-box p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #dcfce7; overflow-wrap: anywhere; }
 
-/* Floating Bottom Control Dock */
+/* Floating Bottom Control Dock — fixed row metrics prevent button text jitter */
 .vc-dock {
     display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+    min-height: 66px; flex-shrink: 0;
     padding: 12px clamp(12px, 3vw, 24px) max(14px, env(safe-area-inset-bottom));
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(12, 20, 28, 0.96);
+    contain: layout style;
     z-index: 5;
 }
 .vc-ctrl {
@@ -348,17 +374,18 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(25, 38, 48, 0.88); color: #f1f4f2;
     font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
     transition: background-color 140ms ease, border-color 140ms ease;
 }
 .vc-ctrl:hover:not(:disabled) { background: rgba(40, 58, 72, 0.95); border-color: rgba(255, 255, 255, 0.28); }
 .vc-ctrl:disabled { opacity: 0.45; cursor: not-allowed; }
 .vc-ctrl.hidden { display: none !important; }
-.vc-ctrl-primary { background: #e6ebe9; color: #102027; border-color: #e6ebe9; font-weight: 600; }
+.vc-ctrl-primary { background: #e6ebe9; color: #102027; border-color: #e6ebe9; font-weight: 600; min-width: 118px; }
 .vc-ctrl-primary:hover:not(:disabled) { background: #ffffff; }
 .vc-ctrl-primary.is-listening { background: #1e4d37; color: #bbf7d0; border-color: #4ade80; }
 .vc-ctrl-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .vc-ctrl-primary.is-listening .vc-ctrl-dot { background: #4ade80; animation: vcPulse 1.2s ease-in-out infinite; }
-.vc-ctrl-done { padding-left: 8px; }
+.vc-ctrl-done { padding-left: 8px; min-width: 150px; }
 .vc-ctrl-warn { border-color: #f59e0b; color: #fde68a; background: rgba(120, 53, 15, 0.55); }
 .vc-ctrl-end { background: #991b1b; border-color: #dc2626; color: #fef2f2; font-weight: 600; }
 .vc-ctrl-end:hover:not(:disabled) { background: #b91c1c; }
@@ -413,10 +440,13 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
     .spoken-heading { flex-direction: column; }
     .spoken-setup, #spoken-report { padding: 20px; }
     .spoken-scores { grid-template-columns: repeat(2, 1fr); }
-    .vc-ai-tile { position: static; width: 100%; border-radius: 12px; padding: 14px; }
-    .vc-video-stage { grid-template-rows: minmax(180px, 1fr) auto auto; overflow-y: auto; }
+    .vc-ai-tile { position: static; width: 100%; max-height: 150px; overflow-y: auto; border-radius: 12px; padding: 14px; }
+    .vc-video-stage { grid-template-rows: minmax(180px, 1fr) 140px 88px; overflow: hidden; }
+    .vc-video-frame { aspect-ratio: 16 / 9; height: auto; width: 100%; max-height: 100%; }
     .vc-stage { display: none; }
     .vc-dock { gap: 6px; padding: 10px 10px max(12px, env(safe-area-inset-bottom)); }
     .vc-ctrl { min-height: 36px; padding: 6px 11px; font-size: 11.5px; }
-    #spoken-subtitle-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .vc-ctrl-primary { min-width: 104px; }
+    .vc-ctrl-done { min-width: 136px; }
+    #spoken-subtitle-text { white-space: normal; overflow-wrap: anywhere; }
 }

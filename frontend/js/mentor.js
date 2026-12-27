@@ -97,6 +97,77 @@
         document.querySelectorAll(".mentor-chips-bar button").forEach(btn => { btn.disabled = flag; });
     }
 
+    function attachMcqPills(bubble, rawText) {
+        if (!bubble || !rawText || bubble.querySelector(".mentor-mcq-grid")) return;
+        const lines = String(rawText).split(/\r?\n/);
+        const options = [];
+        for (const line of lines) {
+            const match = line.match(/^\s*(?:[-*]\s+)?(?:\*\*)?([A-D])(?:\*\*)?[).:]\s+(.+?)\s*$/);
+            if (match) {
+                const letter = match[1].toUpperCase();
+                if (!options.some(item => item.letter === letter)) {
+                    options.push({ letter, text: match[2].replace(/\*\*/g, "").trim() });
+                }
+            }
+        }
+        const letters = options.map(o => o.letter).join("");
+        if (options.length < 3 || !letters.startsWith("ABC")) return;
+
+        const grid = document.createElement("div");
+        grid.className = "mentor-mcq-grid";
+        grid.setAttribute("role", "group");
+        grid.setAttribute("aria-label", "Choose an answer");
+        options.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mentor-mcq-pill";
+            const badge = document.createElement("span");
+            badge.className = "mentor-mcq-letter";
+            badge.textContent = opt.letter;
+            const label = document.createElement("span");
+            label.textContent = opt.text;
+            btn.append(badge, label);
+            btn.addEventListener("click", () => {
+                if (busy) return;
+                grid.querySelectorAll(".mentor-mcq-pill").forEach(p => { p.disabled = true; });
+                btn.classList.add("is-selected");
+                sendMentorMessage(`My answer is ${opt.letter}) ${opt.text}. Please check if I am right and briefly explain why.`);
+            });
+            grid.appendChild(btn);
+        });
+        bubble.appendChild(grid);
+    }
+
+    function defaultPresetForTopic(slug) {
+        const key = String(slug || "").toLowerCase();
+        if (/quick|merge|bubble|insertion|sort/.test(key)) return { preset: "sorting:quick_sort", synced: true };
+        if (/two-?pointer|two-?sum/.test(key)) return { preset: "searching:two_sum_sorted", synced: true };
+        if (/binary|search/.test(key)) return { preset: "searching:binary_search", synced: true };
+        if (/fib|recursion|dynamic|dp/.test(key)) return { preset: "recursion:fibonacci", synced: true };
+        if (/bst|tree/.test(key)) return { preset: "data_structure:bst", synced: true };
+        if (/stack/.test(key)) return { preset: "data_structure:stack", synced: true };
+        if (/queue/.test(key)) return { preset: "data_structure:queue", synced: true };
+        if (/dfs/.test(key)) return { preset: "graph:dfs", synced: true };
+        if (/graph|bfs/.test(key)) return { preset: "graph:bfs", synced: true };
+        return { preset: "sorting:quick_sort", synced: false };
+    }
+
+    function syncSimulationToTopic(slug, force = false) {
+        const subtitle = document.getElementById("mentor-sim-subtitle");
+        const selectEl = document.getElementById("mentor-sim-preset");
+        const match = defaultPresetForTopic(slug);
+        if (subtitle) {
+            const topicName = topicTitleMap[slug] || slug;
+            subtitle.textContent = match.synced
+                ? `Synced to ${topicName}`
+                : "Standalone Algorithm Sandbox · pick a preset or run AI Simulate";
+        }
+        if ((force || match.synced) && selectEl && [...selectEl.options].some(o => o.value === match.preset)) {
+            selectEl.value = match.preset;
+            loadPresetSimulation(match.preset);
+        }
+    }
+
     function appendMessage(role, content) {
         const container = document.getElementById("mentor-messages");
         if (!container) return null;
@@ -108,6 +179,7 @@
             const formatted = formatMentorText(content);
             bubble.innerHTML = formatted.html;
             attachCodeActions(bubble, formatted.codeBlocks);
+            attachMcqPills(bubble, content);
         }
         container.appendChild(bubble);
         container.scrollTop = container.scrollHeight;
@@ -253,6 +325,7 @@
             if (select && [...select.options].some(o => o.value === activeTopicSlug)) {
                 select.value = activeTopicSlug;
             }
+            syncSimulationToTopic(activeTopicSlug, false);
             setHistoryDrawer(false);
         } catch { }
     }
@@ -394,6 +467,7 @@
                 const formatted = formatMentorText(content);
                 placeholder.innerHTML = formatted.html;
                 attachCodeActions(placeholder, formatted.codeBlocks);
+                attachMcqPills(placeholder, content);
                 activeMessages.push({ role: "assistant", content });
                 await loadSessions();
             }
@@ -481,7 +555,13 @@
             renderMessages([]);
         }
 
-        loadPresetSimulation(modeParam === "simulate" ? "searching:binary_search" : "sorting:quick_sort");
+        if (modeParam === "simulate") {
+            loadPresetSimulation("searching:binary_search");
+            const subtitle = document.getElementById("mentor-sim-subtitle");
+            if (subtitle) subtitle.textContent = "Interactive Binary Search Sandbox";
+        } else {
+            syncSimulationToTopic(activeTopicSlug, true);
+        }
 
         if (dsaPreload) {
             const panel = document.getElementById("mentor-code-panel");
@@ -509,6 +589,7 @@
         document.getElementById("mentor-session-search")?.addEventListener("input", e => renderSessionList(e.target.value));
         document.getElementById("mentor-topic-select")?.addEventListener("change", e => {
             const slug = e.target.value || "general-mentor";
+            syncSimulationToTopic(slug, false);
             createNewChat(slug, slug === "general-mentor" ? "General Mentor Chat" : (topicTitleMap[slug] || slug));
         });
         document.getElementById("mentor-code-toggle-btn")?.addEventListener("click", () => {
