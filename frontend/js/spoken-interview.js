@@ -3,7 +3,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!element('open')) return;
 
     const api = '/mock-interview/spoken';
-    const SILENCE_TIMEOUT_MS = 2700;
+    const SILENCE_PREF_KEY = 'spoken-silence-ms';
+    const TTS_TIMEOUT_MS = 8000;
+    const VALID_SILENCE_MS = new Set([1500, 2000, 2700, 3500]);
+    let silenceTimeoutMs = (() => {
+        try {
+            const saved = Number(localStorage.getItem(SILENCE_PREF_KEY));
+            return VALID_SILENCE_MS.has(saved) ? saved : 2700;
+        } catch { return 2700; }
+    })();
     const RING_CIRCUMFERENCE = 69.12;
     const MAX_RECORDING_SECONDS = 180;
     const MAX_RECORDING_BYTES = 8 * 1024 * 1024;
@@ -19,6 +27,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let audio = null;
     let audioURL = null;
     let questionAudio = null;
+    let questionAudioPromise = null;
+    let questionAudioKey = '';
+    let lastReportData = null;
+    let lastSttMs = null;
+    let lastAiMs = null;
+    let lastTtsMs = null;
     let recordingBlob = null;
     let duration = 0;
     let timer = null;
@@ -759,6 +773,51 @@ document.addEventListener('DOMContentLoaded', () => {
         speechWatchdog = setTimeout(completeOnce, Math.min(28000, Math.max(5000, estMs)));
     }
 
+    function formatMs(ms) {
+        if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
+        return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
+    }
+
+    function updateLatencyNote() {
+        const el = element('latency-note');
+        if (!el) return;
+        const parts = [];
+        if (lastSttMs !== null) parts.push(`STT ${formatMs(lastSttMs)}`);
+        if (lastAiMs !== null) parts.push(`AI ${formatMs(lastAiMs)}`);
+        if (lastTtsMs !== null) parts.push(`TTS ${formatMs(lastTtsMs)}`);
+        el.textContent = parts.length ? parts.join(' · ') : 'Turn latency appears after your first answer.';
+    }
+
+    function prefetchQuestionAudio(targetSession) {
+        if (!targetSession || targetSession.status !== 'active' || !targetSession.session_id) return null;
+        const key = `${targetSession.session_id}:${targetSession.question_number}`;
+        if (questionAudio && questionAudioKey === key) return Promise.resolve(questionAudio);
+        if (questionAudioPromise && questionAudioKey === key) return questionAudioPromise;
+        questionAudioKey = key;
+        const started = performance.now();
+        questionAudioPromise = call('/speech', {
+            session_id: targetSession.session_id,
+            question_number: targetSession.question_number,
+        })
+            .then(async (response) => {
+                if (!response.headers.get('content-type')?.includes('audio/')) {
+                    throw new Error('Speech endpoint did not return playable audio.');
+                }
+                const blob = await response.blob();
+                if (questionAudioKey === key) {
+                    questionAudio = blob;
+                    lastTtsMs = performance.now() - started;
+                    updateLatencyNote();
+                }
+                return blob;
+            })
+            .catch((err) => {
+                if (questionAudioKey === key) questionAudioPromise = null;
+                throw err;
+            });
+        return questionAudioPromise;
+    }
+
     async function speakQuestion() {
         if (!session || busy || recorder?.state === 'recording') return;
         const current = generation;
@@ -779,13 +838,20 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         try {
-            if (!questionAudio) {
-                const response = await call('/speech', { session_id: session.session_id, question_number: session.question_number });
-                if (!response.headers.get('content-type')?.includes('audio/')) {
-                    throw new Error('Speech endpoint did not return playable audio.');
+            const key = `${session.session_id}:${session.question_number}`;
+            if (!questionAudio || questionAudioKey !== key) {
+                const fetchPromise = prefetchQuestionAudio(session);
+                let timerId = null;
+                const timeoutPromise = new Promise((_, reject) => {
+                    timerId = setTimeout(() => reject(new Error('Voice synthesis took over 8s; switching to browser speech')), TTS_TIMEOUT_MS);
+                });
+                try {
+                    questionAudio = await Promise.race([fetchPromise, timeoutPromise]);
+                } finally {
+                    if (timerId) clearTimeout(timerId);
                 }
-                questionAudio = await response.blob();
             }
+            if (current !== generation) return;
             await playBlob(questionAudio, current, finishTurn);
             if (current === generation && !finishedTriggered) setStatus('Interviewer speaking…');
         } catch (err) {
@@ -807,9 +873,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderQuestion(data) {
+        const nextKey = `${data.session_id}:${data.question_number}`;
         session = data;
         sessionStorage.setItem(storageKey, data.session_id);
-        questionAudio = null;
+        if (questionAudioKey !== nextKey) {
+            questionAudio = null;
+            questionAudioPromise = null;
+            questionAudioKey = '';
+        }
         recordingBlob = null;
         duration = 0;
         interimCaption = '';
@@ -867,6 +938,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setSubtitle('EVALUATING', 'Analyzing your answer and preparing a follow-up…');
         refreshButtons();
         setStatus('Evaluating your spoken answer…');
+        const aiStart = performance.now();
         try {
             const data = await (await call('/answer', {
                 session_id: session.session_id,
@@ -876,6 +948,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 delivery: 'spoken'
             })).json();
             if (current !== generation) return;
+            lastAiMs = performance.now() - aiStart;
+            updateLatencyNote();
             pendingAnswerText = '';
             session = data;
             if (data.done) {
@@ -883,6 +957,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 refreshButtons();
                 renderReport(data.summary);
             } else {
+                // Start synthesizing next question TTS immediately before painting DOM
+                prefetchQuestionAudio(data)?.catch(() => null);
                 renderQuestion(data);
                 busy = false;
                 refreshButtons();
@@ -917,6 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus('Transcribing your spoken answer…');
 
         const baseMime = (activeMimeType || recordingBlob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
+        const sttStart = performance.now();
         try {
             const response = await call(
                 `/transcribe/${encodeURIComponent(session.session_id)}/${session.question_number}`,
@@ -925,6 +1002,8 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             const data = await response.json();
             if (current !== generation) return;
+            lastSttMs = performance.now() - sttStart;
+            updateLatencyNote();
             const transcript = String(data.transcript || '').trim();
             recordingBlob = null;
             if (!transcript || transcript.length < 2) {
@@ -1009,16 +1088,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     quietStart = null;
                     setSilenceRing(0, 'Done Speaking');
                     if (speechFrames === 2) {
-                        setStatus('Hearing you — pause ~2.7s when finished, or tap Done Speaking.');
+                        setStatus(`Hearing you — pause ~${(silenceTimeoutMs / 1000).toFixed(1)}s when finished, or tap Done Speaking.`);
                     }
                 } else if (speechFrames >= 2 && elapsed >= 1500 && rms <= quietThreshold) {
                     if (quietStart === null) quietStart = performance.now();
                     const quietElapsed = performance.now() - quietStart;
-                    const progress = Math.min(1, quietElapsed / SILENCE_TIMEOUT_MS);
-                    const remaining = Math.max(0, (SILENCE_TIMEOUT_MS - quietElapsed) / 1000);
+                    const progress = Math.min(1, quietElapsed / silenceTimeoutMs);
+                    const remaining = Math.max(0, (silenceTimeoutMs - quietElapsed) / 1000);
                     setSilenceRing(progress, `Sending ${remaining.toFixed(1)}s`);
                     setSubtitle('PAUSE', `Finishing in ${remaining.toFixed(1)}s… keep speaking to continue.`);
-                    if (quietElapsed >= SILENCE_TIMEOUT_MS) {
+                    if (quietElapsed >= silenceTimeoutMs) {
                         stopSilenceMonitor();
                         if (recorder?.state === 'recording') {
                             setStatus('Pause detected — transcribing your answer…');
@@ -1159,7 +1238,7 @@ document.addEventListener('DOMContentLoaded', () => {
             interimCaption = '';
             recorder.start(250);
             setOrbState('listening');
-            setSubtitle('LISTENING', 'Speak naturally — auto-sends ~2.7s after you pause.');
+            setSubtitle('LISTENING', `Speak naturally — auto-sends ~${(silenceTimeoutMs / 1000).toFixed(1)}s after you pause.`);
             startSilenceMonitor(audioOnlyStream, current);
             startSpeechRecognition(current);
 
@@ -1173,7 +1252,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }, 250);
 
-            setStatus('Listening… speak naturally (auto-advances ~2.7s after you pause).');
+            setStatus(`Listening… speak naturally (auto-advances ~${(silenceTimeoutMs / 1000).toFixed(1)}s after you pause).`);
             refreshButtons();
         } catch (err) {
             logError('record() initialization failed', err);
@@ -1260,6 +1339,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderReport(report) {
+        lastReportData = report;
         exitImmersiveMode();
         stopDevices();
         show('session', false);
@@ -1409,6 +1489,9 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             const data = await (await call('/start', payload)).json();
             if (current !== generation) return;
+            // Start synthesizing Question 1 audio IN PARALLEL with camera/mic permission prompts
+            const prefetch = prefetchQuestionAudio(data);
+            prefetch?.catch(() => null);
             renderQuestion(data);
             await connectDevices(current);
             busy = false;
@@ -1451,6 +1534,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderReport(data.summary);
             } else {
                 enterImmersiveMode(Boolean(data.proctored));
+                prefetchQuestionAudio(data)?.catch(() => null);
                 renderQuestion(data);
                 await connectDevices(current);
                 busy = false;
@@ -1579,6 +1663,63 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     element('delete').addEventListener('click', deleteSaved);
     element('delete-saved').addEventListener('click', deleteSaved);
+
+    // Silence pause preference persistence
+    const silenceSelect = element('silence-ms');
+    if (silenceSelect) {
+        silenceSelect.value = String(silenceTimeoutMs);
+        silenceSelect.addEventListener('change', () => {
+            const val = Number(silenceSelect.value);
+            if (VALID_SILENCE_MS.has(val)) {
+                silenceTimeoutMs = val;
+                try { localStorage.setItem(SILENCE_PREF_KEY, String(val)); } catch {}
+            }
+        });
+    }
+
+    // Export completed evaluation report as Markdown or print to PDF
+    element('export-md')?.addEventListener('click', () => {
+        if (!lastReportData) return;
+        const r = lastReportData;
+        const mode = r.integrity?.proctored ? 'Private / Formal Interview' : 'Practice Mode';
+        const lines = [
+            '# Mock Interview Evaluation Report',
+            '',
+            `- **Date:** ${new Date().toISOString().slice(0, 10)}`,
+            `- **Mode:** ${mode}`,
+            `- **Turns answered:** ${r.answered}`,
+            `- **Clarity:** ${r.scores.clarity ?? 'Not assessed'}${r.scores.clarity !== null ? '/10' : ''}`,
+            `- **Relevance:** ${r.scores.relevance ?? 'Not assessed'}${r.scores.relevance !== null ? '/10' : ''}`,
+            `- **Specific evidence:** ${r.scores.specificity ?? 'Not assessed'}${r.scores.specificity !== null ? '/10' : ''}`,
+            `- **Technical reasoning:** ${r.scores.technical_reasoning ?? 'Not assessed'}${r.scores.technical_reasoning !== null ? '/10' : ''}`,
+            '',
+            `> ${r.limitations}`,
+            '',
+        ];
+        (r.turns || []).forEach((turn, idx) => {
+            lines.push(`## ${idx + 1}. ${turn.question}`, '', `> ${turn.answer}`, '');
+            if (turn.review.interviewer_thought) lines.push(`**Interviewer note:** ${turn.review.interviewer_thought}`, '');
+            if (turn.review.strengths?.length) {
+                lines.push('**Build on:**');
+                turn.review.strengths.forEach(s => lines.push(`- ${s}`));
+                lines.push('');
+            }
+            if (turn.review.improvements?.length) {
+                lines.push('**Improve next:**');
+                turn.review.improvements.forEach(s => lines.push(`- ${s}`));
+                lines.push('');
+            }
+            if (turn.review.practice) lines.push(`**Practice:** ${turn.review.practice}`, '');
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `interview-report-${new Date().toISOString().slice(0, 10)}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+    element('print-report')?.addEventListener('click', () => window.print());
 
     // Formal Mode fullscreen/focus enforcement
     document.addEventListener('fullscreenchange', () => {

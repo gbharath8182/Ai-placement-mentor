@@ -16,3 +16,4 @@ artifacts/
 *.swp
 *.swo
 node_modules/
+dist-static/

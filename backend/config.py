@@ -53,6 +53,7 @@ class Settings:
     BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "") or os.getenv("bravo_key", "")
     RESET_PASSWORD_BASE_URL: str = os.getenv("RESET_PASSWORD_BASE_URL", APP_URL)
     SENTRY_DSN: str = os.getenv("SENTRY_DSN", "")
+    STATIC_BASE_URL: str = os.getenv("STATIC_BASE_URL", "").strip().rstrip("/")
     
     # Port to run FastAPI
     PORT: int = int(os.getenv("PORT", 8000))

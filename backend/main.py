@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from pymongo.errors import PyMongoError
 from backend.ai_provider import AIProviderError
 from backend.middleware import SafetyMiddleware, StreamingSafeGZipMiddleware
+from backend.static_offload import normalize_static_base_url, render_html_page
 from contextlib import asynccontextmanager
 
 from backend.database import db_client
@@ -98,14 +99,19 @@ async def readiness():
     ready = await db_client.ping()
     return JSONResponse(status_code=200 if ready else 503, content={"status": "ready" if ready else "unavailable", "database": "connected" if ready else "unavailable"})
 
+@app.get("/health/assets")
+async def asset_mode():
+    base = normalize_static_base_url(settings.STATIC_BASE_URL)
+    return {"mode": "cdn" if base else "self-hosted", "static_base_url": base or None}
+
 @app.get("/mock-interview")
 async def mock_interview_page():
-    return FileResponse("frontend/mock-interview.html")
+    return render_html_page("frontend/mock-interview.html")
 
 
 @app.get("/mentor")
 async def mentor_page():
-    return FileResponse("frontend/mentor.html")
+    return render_html_page("frontend/mentor.html")
 
 # Ensure the frontend directory and subdirectories exist
 os.makedirs("frontend/css", exist_ok=True)
@@ -117,84 +123,84 @@ app.mount("/static", StaticFiles(directory="frontend"), name="static")
 # Friendly HTML Routing
 @app.get("/")
 async def read_root():
-    return FileResponse("frontend/index.html")
+    return render_html_page("frontend/index.html")
 
 @app.get("/learn")
 async def read_public_curriculum():
-    return FileResponse("frontend/learn.html")
+    return render_html_page("frontend/learn.html")
 
 @app.get("/login")
 async def read_login():
-    return FileResponse("frontend/login.html")
+    return render_html_page("frontend/login.html")
 
 @app.get("/signup")
 async def read_signup():
-    return FileResponse("frontend/signup.html")
+    return render_html_page("frontend/signup.html")
 
 @app.get("/forgot-password")
 async def read_forgot_password():
-    return FileResponse("frontend/forgot-password.html")
+    return render_html_page("frontend/forgot-password.html")
 
 @app.get("/reset-password")
 async def read_reset_password():
-    return FileResponse("frontend/reset-password.html")
+    return render_html_page("frontend/reset-password.html")
 
 @app.get("/dashboard")
 async def read_dashboard():
-    return FileResponse("frontend/dashboard.html")
+    return render_html_page("frontend/dashboard.html")
 
 @app.get("/topic/{slug}")
 async def read_topic_page(slug: str):
     # Returns topic.html; the client JS will fetch page content dynamically
-    return FileResponse("frontend/topic.html")
+    return render_html_page("frontend/topic.html")
 
 @app.get("/aptitude")
 async def read_aptitude_page():
-    return FileResponse("frontend/aptitude.html")
+    return render_html_page("frontend/aptitude.html")
 
 @app.get("/playground")
 async def read_playground_page():
-    return FileResponse("frontend/playground.html")
+    return render_html_page("frontend/playground.html")
 
 @app.get("/cheatsheets")
 async def read_cheatsheets_page():
-    return FileResponse("frontend/cheatsheets.html")
+    return render_html_page("frontend/cheatsheets.html")
 
 @app.get("/roadmap")
 async def read_roadmap_page():
-    return FileResponse("frontend/roadmap.html")
+    return render_html_page("frontend/roadmap.html")
 
 @app.get("/profile")
 async def read_profile_page():
-    return FileResponse("frontend/profile.html")
+    return render_html_page("frontend/profile.html")
 
 @app.get("/analytics")
 async def read_analytics_page():
-    return FileResponse("frontend/analytics.html")
+    return render_html_page("frontend/analytics.html")
 
 @app.get("/resume")
 async def read_resume_page():
-    return FileResponse("frontend/resume.html")
+    return render_html_page("frontend/resume.html")
 
 
 @app.get("/dsa")
 async def read_dsa_page():
-    return FileResponse("frontend/dsa.html")
+    return render_html_page("frontend/dsa.html")
 
 
 @app.get("/fundamentals")
 async def read_fundamentals_page():
-    return FileResponse("frontend/fundamentals.html")
+    return render_html_page("frontend/fundamentals.html")
 
 
 @app.get("/privacy")
 async def read_privacy_page():
-    return FileResponse("frontend/privacy.html")
+    return render_html_page("frontend/privacy.html")
 
 
 @app.get("/terms")
 async def read_terms_page():
-    return FileResponse("frontend/terms.html")
+    return render_html_page("frontend/terms.html")
 
 
 @app.get("/manifest.webmanifest")

@@ -100,7 +100,25 @@ async function main() {
         assert.match(await page.locator('#study-main').innerText(), /Your first study session/i);
         assert.match(await page.locator('#runner-note').innerText(), /not configured/);
         assert.match(await page.locator('#study-note').innerText(), /AI tools are not configured/);
-        console.log(JSON.stringify({ failuresRecoverable: true, offlineNotice: true, staleSearchIgnored: true, injectionSafe: true, honestEmptyState: true }));
+        // Smoke-check newly redesigned /login, /signup, /cheatsheets, and /analytics
+        for (const extra of ['/cheatsheets', '/analytics']) {
+            await page.goto(`${baseURL}${extra}`, { waitUntil: 'networkidle' });
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `horizontal overflow on ${extra}`);
+            if (extra === '/cheatsheets') {
+                const ws = await page.locator('.code-snippet').first().evaluate(el => getComputedStyle(el).whiteSpace);
+                assert.equal(ws, 'pre', 'cheat sheet code blocks must preserve newlines');
+            }
+        }
+        await context.clearCookies();
+        await page.evaluate(() => { localStorage.removeItem('access_token'); localStorage.removeItem('user'); });
+        for (const authPath of ['/login', '/signup']) {
+            await page.goto(`${baseURL}${authPath}`, { waitUntil: 'networkidle' });
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `horizontal overflow on ${authPath}`);
+            assert.ok(await page.locator('.auth-warmup-opt').count() >= 4, `interactive warm-up missing on ${authPath}`);
+        }
+        await page.locator('.auth-warmup-opt').first().click();
+        assert.equal(await page.locator('.auth-warmup-fb').isVisible(), true);
+        console.log(JSON.stringify({ failuresRecoverable: true, offlineNotice: true, staleSearchIgnored: true, injectionSafe: true, honestEmptyState: true, extraPagesChecked: true }));
         await context.close();
     } finally { await browser.close(); }
 }

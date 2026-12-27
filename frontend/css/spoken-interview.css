@@ -333,6 +333,13 @@ body.spoken-immersive-active #spoken-transcript-log { user-select: text; }
     padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 .vc-drawer-head h3 { margin: 0 !important; font-size: 14px !important; color: #f1f4f2 !important; }
+.vc-latency-note { margin: 2px 0 0; font-family: var(--font-mono); font-size: 10px; color: #9db0bc; }
+@media print {
+    .workspace-sidebar, .workspace-topbar, .spoken-heading, #spoken-setup, #spoken-session, #spoken-setup-status, #spoken-report .spoken-actions, #mi-domain-select { display: none !important; }
+    body.app-page { margin-left: 0 !important; background: #fff !important; color: #111 !important; }
+    #spoken-report { display: block !important; border: 0 !important; background: #fff !important; color: #111 !important; box-shadow: none !important; padding: 0 !important; }
+    #spoken-report p, #spoken-report li, #spoken-report blockquote, #spoken-report h2, #spoken-report h3, #spoken-report strong, #spoken-report span { color: #111 !important; }
+}
 .vc-drawer-close {
     background: transparent; border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 6px; padding: 5px 10px; color: #c7d5dc; font-size: 11.5px; cursor: pointer;

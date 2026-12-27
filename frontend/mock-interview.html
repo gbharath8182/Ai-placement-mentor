@@ -6,7 +6,7 @@
     <title>Mock Interview - AI Placement Mentor</title>
     <link rel="stylesheet" href="/static/css/style.css?v=20261227">
     <link rel="stylesheet" href="/static/css/app.css?v=20261227">
-    <link rel="stylesheet" href="/static/css/spoken-interview.css?v=20261227b">
+    <link rel="stylesheet" href="/static/css/spoken-interview.css?v=20261227e">
     <script src="/static/js/app-shell.js?v=20261227" defer></script>
     <script>(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();</script>
 </head>
@@ -192,8 +192,21 @@
                             </select>
                         </div>
                     </div>
-                    <label for="spoken-role">Target role (optional)</label>
-                    <input id="spoken-role" class="form-input" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
+                    <div class="spoken-fields">
+                        <div>
+                            <label for="spoken-silence-ms">Auto-send pause timer</label>
+                            <select id="spoken-silence-ms" class="form-select">
+                                <option value="1500">Fast · 1.5s pause</option>
+                                <option value="2000">Brisk · 2.0s pause</option>
+                                <option value="2700" selected>Balanced · 2.7s pause</option>
+                                <option value="3500">Thoughtful · 3.5s pause</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="spoken-role">Target role (optional)</label>
+                            <input id="spoken-role" class="form-input" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
+                        </div>
+                    </div>
                     <div class="mi-context-head spoken-context-head">
                         <label for="spoken-project-context">Projects / resume summary (optional)</label>
                         <button type="button" class="btn-chip mi-load-projects-btn" data-target="spoken-project-context">Load from Resume Studio</button>
@@ -287,7 +300,10 @@
 
                     <aside id="spoken-transcript-drawer" class="vc-drawer hidden" aria-label="Live transcript drawer">
                         <div class="vc-drawer-head">
-                            <h3>Live transcript</h3>
+                            <div>
+                                <h3>Live transcript</h3>
+                                <p id="spoken-latency-note" class="vc-latency-note">Turn latency appears after your first answer.</p>
+                            </div>
                             <button type="button" id="spoken-drawer-close" class="vc-drawer-close" aria-label="Close transcript drawer">Close</button>
                         </div>
                         <div id="spoken-transcript-log" class="vc-transcript-log">
@@ -350,6 +366,8 @@
                 </div>
                 <div class="spoken-actions">
                     <button type="button" id="spoken-again" class="btn-primary">Start another session</button>
+                    <button type="button" id="spoken-export-md" class="btn-secondary">Download Report (.md)</button>
+                    <button type="button" id="spoken-print-report" class="btn-secondary">Print / Save PDF</button>
                     <button type="button" id="spoken-delete" class="btn-secondary">Delete this session &amp; transcript</button>
                 </div>
             </section>
@@ -395,6 +413,6 @@
     <script src="/static/js/auth.js?v=20261227" defer></script>
     <script src="/static/js/mock-interview.js?v=20261227" defer></script>
     <script src="/static/js/mock-interview-page.js?v=20261227" defer></script>
-    <script src="/static/js/spoken-interview.js?v=20261227b" defer></script>
+    <script src="/static/js/spoken-interview.js?v=20261227e" defer></script>
 </body>
 </html>
