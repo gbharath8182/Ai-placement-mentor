@@ -41,6 +41,7 @@ class Settings:
     MONGO_PING_TIMEOUT_MS: int = int(os.getenv("MONGO_PING_TIMEOUT_MS", "2000"))
     PISTON_EXECUTE_URL: str = os.getenv("PISTON_EXECUTE_URL", "")
     PISTON_API_KEY: str = os.getenv("PISTON_API_KEY", "")
+    PISTON_AUTH_SCHEME: str = os.getenv("PISTON_AUTH_SCHEME", "bearer")
     SANDBOX_PROVIDER: str = os.getenv("SANDBOX_PROVIDER", "auto")
     JUDGE0_EXECUTE_URL: str = os.getenv("JUDGE0_EXECUTE_URL", "")
     JUDGE0_API_KEY: str = os.getenv("JUDGE0_API_KEY", "")

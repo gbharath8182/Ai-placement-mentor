@@ -1,0 +1,32 @@
+{$SANDBOX_DOMAIN} {
+	encode gzip
+
+	@allowed_execute {
+		method POST
+		path /api/v2/execute
+	}
+
+	@allowed_runtimes {
+		method GET
+		path /api/v2/runtimes
+	}
+
+	@unauthorized {
+		not header Authorization "Bearer {$PISTON_API_KEY}"
+	}
+
+	handle @allowed_execute {
+		respond @unauthorized "Unauthorized" 401
+		reverse_proxy piston:2000
+	}
+
+	handle @allowed_runtimes {
+		respond @unauthorized "Unauthorized" 401
+		reverse_proxy piston:2000
+	}
+
+	# Never expose package management or other internal Piston routes publicly.
+	handle {
+		respond "Not Found" 404
+	}
+}

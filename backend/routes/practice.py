@@ -40,12 +40,28 @@ class CodeRunRequest(CodeSubmitRequest):
     test_cases: List[RunTestCase] = Field(min_length=1, max_length=MAX_TEST_CASES)
 
 PISTON_LANG_MAP = {
-    "python": {"name": "python", "version": "3.10.0", "filename": "main.py"},
-    "javascript": {"name": "javascript", "version": "18.15.0", "filename": "main.js"},
-    "cpp": {"name": "c++", "version": "10.2.0", "filename": "main.cpp"},
-    "c": {"name": "c", "version": "10.2.0", "filename": "main.c"},
-    "java": {"name": "java", "version": "15.0.2", "filename": "Main.java"}
+    "python": {"name": "python", "version_env": "PISTON_PYTHON_VERSION", "filename": "main.py"},
+    "javascript": {"name": "javascript", "version_env": "PISTON_JS_VERSION", "filename": "main.js"},
+    "cpp": {"name": "c++", "version_env": "PISTON_CPP_VERSION", "filename": "main.cpp"},
+    "c": {"name": "c", "version_env": "PISTON_C_VERSION", "filename": "main.c"},
+    "java": {"name": "java", "version_env": "PISTON_JAVA_VERSION", "filename": "Main.java"},
 }
+
+BROWSER_SANDBOX_LANGUAGES = ["python", "javascript"]
+
+
+def _piston_version(language: str) -> str:
+    env_name = PISTON_LANG_MAP[language]["version_env"]
+    configured = (os.getenv(env_name, "") or "").strip()
+    return configured or "*"
+
+
+def _normalize_piston_execute_url(endpoint: str) -> str:
+    cleaned = endpoint.rstrip("/")
+    parsed = urlsplit(cleaned)
+    if parsed.path.rstrip("/").endswith("/piston"):
+        return f"{cleaned}/execute"
+    return cleaned
 
 JUDGE0_LANG_MAP = {
     "python": 71,
@@ -140,6 +156,24 @@ def resolve_sandbox() -> tuple[str, str]:
     raise HTTPException(status_code=503, detail="Remote execution is not configured")
 
 
+def sandbox_capabilities() -> dict:
+    try:
+        provider_kind, _ = resolve_sandbox()
+        return {
+            "remote_configured": True,
+            "provider": provider_kind,
+            "browser_languages": list(BROWSER_SANDBOX_LANGUAGES),
+            "remote_languages": list(PISTON_LANG_MAP.keys()),
+        }
+    except HTTPException:
+        return {
+            "remote_configured": False,
+            "provider": None,
+            "browser_languages": list(BROWSER_SANDBOX_LANGUAGES),
+            "remote_languages": [],
+        }
+
+
 def _wrap_js_stdin(code: str) -> str:
     return ('const inputLines=require("fs").readFileSync(0,"utf8").split(/\\r?\\n/);'
             'let inputCursor=0;const prompt=()=>inputLines[inputCursor++]||"";\n' + code)
@@ -173,15 +207,16 @@ async def _read_bounded_json(client: httpx.AsyncClient, url: str, payload: dict)
 async def execute_test_case(client: httpx.AsyncClient, endpoint: str, submission: CodeSubmitRequest, test_case: dict):
     runtime = PISTON_LANG_MAP[submission.language]
     code = _wrap_js_stdin(submission.code) if submission.language == "javascript" else submission.code
+    target_url = _normalize_piston_execute_url(endpoint)
     payload = {
-        "language": runtime["name"], "version": runtime["version"],
+        "language": runtime["name"], "version": _piston_version(submission.language),
         "files": [{"name": runtime["filename"], "content": code}],
         "stdin": test_case["input"], "args": [],
         "compile_timeout": 10000, "run_timeout": 3000,
         "compile_cpu_time": 10000, "run_cpu_time": 3000,
         "compile_memory_limit": 256 * 1024 * 1024, "run_memory_limit": 128 * 1024 * 1024,
     }
-    result = await _read_bounded_json(client, endpoint, payload)
+    result = await _read_bounded_json(client, target_url, payload)
     try:
         run = result.get("run")
         compiled = result.get("compile")
@@ -258,10 +293,15 @@ def _sandbox_headers(provider_kind: str) -> dict:
         elif api_key:
             headers["X-Auth-Token"] = api_key
         return headers
-    api_key = getattr(settings, "PISTON_API_KEY", "")
+    api_key = getattr(settings, "PISTON_API_KEY", "") or os.getenv("PISTON_API_KEY", "")
+    scheme = (getattr(settings, "PISTON_AUTH_SCHEME", "") or os.getenv("PISTON_AUTH_SCHEME", "bearer")).strip().lower()
+    if scheme not in {"bearer", "raw"}:
+        raise HTTPException(status_code=503, detail="Invalid sandbox authentication configuration")
     if not isinstance(api_key, str) or len(api_key) > 4096 or "\r" in api_key or "\n" in api_key:
         raise HTTPException(status_code=503, detail="Invalid sandbox authentication configuration")
-    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    if not api_key:
+        return {}
+    return {"Authorization": api_key} if scheme == "raw" else {"Authorization": f"Bearer {api_key}"}
 
 
 async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases: list, provider_kind: str = "piston"):
@@ -280,6 +320,11 @@ async def execute_cases(endpoint: str, submission: CodeSubmitRequest, test_cases
     return results
 
 
+@router.get("/capabilities")
+async def get_sandbox_capabilities():
+    return sandbox_capabilities()
+
+
 @router.post("/run")
 async def run_code(submission: CodeRunRequest, current_user: dict = Depends(get_current_user)):
     provider_kind, endpoint = resolve_sandbox()
@@ -292,7 +337,7 @@ async def run_code(submission: CodeRunRequest, current_user: dict = Depends(get_
         raise HTTPException(status_code=504, detail="Sandbox execution timed out")
     except httpx.HTTPError:
         raise HTTPException(status_code=502, detail="Sandbox execution unavailable")
-    return {"results": results, "overall_passed": all(result["passed"] for result in results)}
+    return {"results": results, "overall_passed": all(result["passed"] for result in results), "provider": provider_kind}
 
 
 @router.post("/{problem_id}/submit")
@@ -346,7 +391,7 @@ async def submit_code(problem_id: str, submission: CodeSubmitRequest, current_us
                     }},
                     upsert=True,
                 )
-        return {"results": results, "overall_passed": overall_passed}
+        return {"results": results, "overall_passed": overall_passed, "provider": provider_kind}
 
     try:
         return await asyncio.wait_for(execute_submission(), timeout=SUBMISSION_TIMEOUT_SECONDS)

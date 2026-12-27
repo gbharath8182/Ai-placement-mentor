@@ -5,7 +5,32 @@
     let activeLang = "python";
     let hintIndex = 0;
     let editorControl = null;
+    let sandboxCaps = null;
     const draftCode = new Map();
+
+    function providerLabel(provider) {
+        if (provider === "piston") return "Piston";
+        if (provider === "judge0") return "Judge0";
+        return "Remote";
+    }
+
+    function readyStatusForLang(lang) {
+        if (sandboxCaps?.remote_configured) {
+            return `Ready · Server-verified ${providerLabel(sandboxCaps.provider)} sandbox`;
+        }
+        return lang === "python" || lang === "javascript"
+            ? "Ready · Browser Python/JS sandbox (connect Piston/Judge0 for server grading)"
+            : "Remote sandbox not configured · Switch to Python 3 or JavaScript for browser runs";
+    }
+
+    async function loadSandboxCapabilities() {
+        try {
+            const res = await fetch("/practice/capabilities", { cache: "no-store" });
+            if (!res.ok) return;
+            sandboxCaps = await res.json();
+            if (activeProblem) setStatus(readyStatusForLang(activeLang));
+        } catch { }
+    }
     const failStreakByProblem = new Map();
     const lastFailureByProblem = new Map();
 
@@ -152,11 +177,7 @@
             editor.value = saved !== undefined ? saved : getStarterFor(problem, activeLang);
             editorControl?.refresh();
         }
-        setStatus(
-            activeLang === "python" || activeLang === "javascript"
-                ? "Ready · Piston/Judge0 remote or browser fallback"
-                : "Ready · Requires configured remote Piston or Judge0 sandbox"
-        );
+        setStatus(readyStatusForLang(activeLang));
         renderProblemList();
     }
 
@@ -342,6 +363,7 @@
                 });
                 if (response.ok) {
                     payload = await response.json();
+                    suffixNote = `Server-verified ${providerLabel(payload.provider || sandboxCaps?.provider)} sandbox`;
                     if (payload.overall_passed) {
                         activeProblem.solved = true;
                         const solvedCount = allProblems.filter(p => p.solved).length;
@@ -382,6 +404,7 @@
         const params = new URLSearchParams(window.location.search || "");
         const slugParam = params.get("slug");
         const patternParam = params.get("pattern");
+        loadSandboxCapabilities();
 
         try {
             const fetcher = typeof authFetch === "function" ? authFetch : fetch;
@@ -415,6 +438,7 @@
                 const saved = draftCode.get(draftKey(activeProblem.id, activeLang));
                 editor.value = saved !== undefined ? saved : getStarterFor(activeProblem, activeLang);
                 editorControl?.refresh();
+                setStatus(readyStatusForLang(activeLang));
             }
         });
 

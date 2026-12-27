@@ -1,5 +1,31 @@
 let currentLang = "python";
 let editorControl = null;
+let sandboxCaps = null;
+
+function providerLabel(provider) {
+    if (provider === "piston") return "Piston";
+    if (provider === "judge0") return "Judge0";
+    return "Remote";
+}
+
+function statusForLanguage(lang) {
+    if (sandboxCaps?.remote_configured) {
+        return `Ready · Remote ${providerLabel(sandboxCaps.provider)} sandbox`;
+    }
+    if (lang === "python" || lang === "javascript") {
+        return lang === "python" ? "Ready · Browser Python 3 sandbox" : "Ready · Browser JS sandbox";
+    }
+    return "Remote sandbox not configured · Use Python 3 or JavaScript in browser";
+}
+
+async function loadSandboxCapabilities() {
+    try {
+        const res = await fetch("/practice/capabilities", { cache: "no-store" });
+        if (!res.ok) return;
+        sandboxCaps = await res.json();
+        setStatus(statusForLanguage(currentLang));
+    } catch { }
+}
 const templates = {
     python: 'name = input().strip() or "Placement Mentor"\nprint(f"Hello, {name}!")\n',
     javascript: 'const name = prompt().trim() || "Placement Mentor";\nconsole.log(`Hello, ${name}!`);\n',
@@ -38,7 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const theme = document.getElementById("playground-theme-select");
     language.value = currentLang;
     editor.value = cachedCode[currentLang];
-    setStatus(currentLang === "python" || currentLang === "javascript" ? "Ready · Browser sandbox" : "Ready · Remote sandbox");
+    setStatus(statusForLanguage(currentLang));
+    loadSandboxCapabilities();
     renderTestCases();
     applyEditorTheme(theme.value);
     if (typeof window.enhanceCodeEditor === "function") {
@@ -49,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentLang = event.target.value;
         editor.value = cachedCode[currentLang] ?? templates[currentLang] ?? "";
         editorControl?.refresh();
-        setStatus(currentLang === "python" || currentLang === "javascript" ? "Ready · Browser sandbox" : "Ready · Remote sandbox");
+        setStatus(statusForLanguage(currentLang));
     });
     theme.addEventListener("change", event => applyEditorTheme(event.target.value));
     document.getElementById("playground-reset-btn").addEventListener("click", async () => {
@@ -117,18 +144,29 @@ async function runAllTests() {
     try {
         let payload = null;
         let usedBrowserSandbox = false;
-        const response = await authFetch("/practice/run", { method: "POST", body: { language: currentLang, code, test_cases: testCases } });
-        if (response.ok) {
-            payload = await response.json();
-        } else {
-            const errPayload = await response.json().catch(() => ({}));
-            if (response.status === 503 && window.BrowserCodeRunner?.supports(currentLang)) {
+        let usedProvider = null;
+        if (sandboxCaps?.remote_configured === false) {
+            if (window.BrowserCodeRunner?.supports(currentLang)) {
                 usedBrowserSandbox = true;
                 payload = await window.BrowserCodeRunner.run(currentLang, code, testCases, setStatus);
-            } else if (response.status === 503) {
-                throw new Error("C++/C/Java require a configured remote sandbox (PISTON_EXECUTE_URL). Python 3 and JavaScript run directly in your browser.");
             } else {
-                throw new Error(typeof errPayload.detail === "string" ? errPayload.detail : "Execution is unavailable. Please retry.");
+                throw new Error("C++/C/Java require a configured remote Piston or Judge0 sandbox. Switch to Python 3 or JavaScript to run directly in your browser.");
+            }
+        } else {
+            const response = await authFetch("/practice/run", { method: "POST", body: { language: currentLang, code, test_cases: testCases } });
+            if (response.ok) {
+                payload = await response.json();
+                usedProvider = payload.provider || sandboxCaps?.provider || null;
+            } else {
+                const errPayload = await response.json().catch(() => ({}));
+                if (response.status === 503 && window.BrowserCodeRunner?.supports(currentLang)) {
+                    usedBrowserSandbox = true;
+                    payload = await window.BrowserCodeRunner.run(currentLang, code, testCases, setStatus);
+                } else if (response.status === 503) {
+                    throw new Error("C++/C/Java require a configured remote Piston or Judge0 sandbox. Switch to Python 3 or JavaScript to run directly in your browser.");
+                } else {
+                    throw new Error(typeof errPayload.detail === "string" ? errPayload.detail : "Execution is unavailable. Please retry.");
+                }
             }
         }
         renderResults(payload.results);
@@ -136,7 +174,9 @@ async function runAllTests() {
             const detail = result.actual && result.stderr ? `${result.actual}\n${result.stderr}` : (result.actual || result.stderr || "[no output]");
             return `Case ${index + 1}: ${detail}`;
         }).join("\n\n");
-        const suffix = usedBrowserSandbox ? ` · browser ${currentLang === "python" ? "Python 3" : "JS"} sandbox` : " · exploratory practice";
+        const suffix = usedBrowserSandbox
+            ? ` · browser ${currentLang === "python" ? "Python 3" : "JS"} sandbox`
+            : ` · ${providerLabel(usedProvider)} sandbox`;
         setStatus((payload.results.every(result => result.passed) ? "All tests passed" : "Review failed cases") + suffix);
         trackActivity("playground", 1);
     } catch (error) { setStatus(error.message); }

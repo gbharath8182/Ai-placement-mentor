@@ -57,8 +57,15 @@ def practice_client(monkeypatch):
     monkeypatch.setattr(practice, "get_collection", lambda name: problems if name == "practice_problems" else progress)
     monkeypatch.setattr(practice, "builtin_problems", lambda: [])
     monkeypatch.delenv("PISTON_EXECUTE_URL", raising=False)
+    monkeypatch.delenv("PISTON_API_KEY", raising=False)
+    monkeypatch.delenv("PISTON_AUTH_SCHEME", raising=False)
+    monkeypatch.delenv("JUDGE0_EXECUTE_URL", raising=False)
+    monkeypatch.delenv("SANDBOX_PROVIDER", raising=False)
     monkeypatch.setattr(practice.settings, "PISTON_EXECUTE_URL", "", raising=False)
     monkeypatch.setattr(practice.settings, "PISTON_API_KEY", "", raising=False)
+    monkeypatch.setattr(practice.settings, "PISTON_AUTH_SCHEME", "bearer", raising=False)
+    monkeypatch.setattr(practice.settings, "JUDGE0_EXECUTE_URL", "", raising=False)
+    monkeypatch.setattr(practice.settings, "SANDBOX_PROVIDER", "auto", raising=False)
     app = FastAPI()
     app.include_router(practice.router)
     user_id = str(ObjectId())
@@ -429,3 +436,62 @@ def test_problem_id_case_variants_share_one_evidence_identity(practice_client, m
     assert progress.record_evidence.await_count == 2
     assert {call.kwargs["source_id"] for call in progress.record_evidence.await_args_list} == {canonical_id}
     assert all(call.args[0] == {"_id": ObjectId(canonical_id)} for call in problems.find_one.await_args_list)
+
+
+def test_capabilities_reports_provider_without_leaking_secrets(practice_client, monkeypatch):
+    client, _, _, _, _ = practice_client
+    unconfigured = client.get("/practice/capabilities")
+    assert unconfigured.status_code == 200
+    assert unconfigured.json() == {
+        "remote_configured": False,
+        "provider": None,
+        "browser_languages": ["python", "javascript"],
+        "remote_languages": [],
+    }
+    monkeypatch.setattr(practice.settings, "PISTON_EXECUTE_URL", "https://secret-sandbox.example.test/api/v2/piston/execute", raising=False)
+    monkeypatch.setattr(practice.settings, "PISTON_API_KEY", "super-secret-token", raising=False)
+    piston_caps = client.get("/practice/capabilities")
+    assert piston_caps.status_code == 200
+    body = piston_caps.json()
+    assert body["remote_configured"] is True and body["provider"] == "piston"
+    assert "cpp" in body["remote_languages"]
+    assert "secret-sandbox" not in piston_caps.text and "super-secret-token" not in piston_caps.text
+    monkeypatch.setattr(practice.settings, "PISTON_EXECUTE_URL", "", raising=False)
+    monkeypatch.setattr(practice.settings, "JUDGE0_EXECUTE_URL", "https://judge0.example.test", raising=False)
+    judge0_caps = client.get("/practice/capabilities")
+    assert judge0_caps.status_code == 200 and judge0_caps.json()["provider"] == "judge0"
+    paths = [route.path for route in practice.router.routes]
+    assert paths.index("/practice/capabilities") < paths.index("/practice/{topic_slug}")
+
+
+def test_piston_wildcard_version_override_raw_auth_and_url_normalization(practice_client, monkeypatch):
+    import json
+
+    client, _, _, _, _ = practice_client
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, json={"run": {"stdout": "ok\n", "stderr": "", "code": 0, "signal": None}})
+
+    monkeypatch.setattr(practice.settings, "PISTON_EXECUTE_URL", "https://api.onlinecompiler.io/api/v2/piston", raising=False)
+    monkeypatch.setattr(practice.settings, "PISTON_API_KEY", "raw-test-key", raising=False)
+    monkeypatch.setattr(practice.settings, "PISTON_AUTH_SCHEME", "raw", raising=False)
+    monkeypatch.setattr(practice.httpx, "AsyncClient", lambda **opts: RealAsyncClient(transport=httpx.MockTransport(handler), **opts))
+
+    res = client.post("/practice/run", json={"language": "cpp", "code": "int main(){}", "test_cases": [{"input": "", "expected_output": "ok"}]})
+    assert res.status_code == 200
+    assert res.json()["provider"] == "piston" and res.json()["overall_passed"] is True
+    assert str(requests[0].url) == "https://api.onlinecompiler.io/api/v2/piston/execute"
+    assert requests[0].headers["Authorization"] == "raw-test-key"
+    payload = json.loads(requests[0].content)
+    assert payload["language"] == "c++" and payload["version"] == "*"
+
+    monkeypatch.setenv("PISTON_CPP_VERSION", "13.2.0")
+    res2 = client.post("/practice/run", json={"language": "cpp", "code": "int main(){}", "test_cases": [{"input": "", "expected_output": "ok"}]})
+    assert res2.status_code == 200
+    assert json.loads(requests[1].content)["version"] == "13.2.0"
+
+    monkeypatch.setattr(practice.settings, "PISTON_AUTH_SCHEME", "invalid", raising=False)
+    res3 = client.post("/practice/run", json={"language": "cpp", "code": "int main(){}", "test_cases": [{"input": "", "expected_output": "ok"}]})
+    assert res3.status_code == 503

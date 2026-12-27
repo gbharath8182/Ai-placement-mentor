@@ -41,10 +41,11 @@ Set these in Render's private Environment settings, not in committed files:
 | `GROQ_API_KEY` | Approved Groq account API key |
 | `GROQ_PRIMARY_MODEL` | `openai/gpt-oss-20b` |
 | `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-120b` |
-| `PISTON_EXECUTE_URL` | Optional trusted HTTPS Piston execute URL |
+| `PISTON_EXECUTE_URL` | Optional trusted HTTPS Piston (or Piston-compatible) execute URL |
 | `PISTON_API_KEY` | Optional Piston runner credential |
+| `PISTON_AUTH_SCHEME` | `bearer` (default, sends `Authorization: Bearer <key>`) or `raw` (`Authorization: <key>`) |
 | `SANDBOX_PROVIDER` | `auto`, `piston`, or `judge0` |
-| `JUDGE0_EXECUTE_URL` | Optional trusted HTTPS Judge0 CE base URL (e.g. `https://ce.judge0.com` or self-hosted) |
+| `JUDGE0_EXECUTE_URL` | Optional trusted HTTPS self-hosted Judge0 CE base URL |
 | `JUDGE0_API_KEY` | Optional Judge0 `X-Auth-Token` or RapidAPI key |
 | `JUDGE0_API_HOST` | Optional `X-RapidAPI-Host` header for RapidAPI Judge0 |
 | `ENABLE_DEMO_LOGIN` | `true` to enable one-click `/auth/demo` sandbox logins (or `false` to disable) |
@@ -88,13 +89,28 @@ A generic forgot-password response does not prove delivery, and provider accepta
 
 ## Remote execution and curriculum
 
-`SANDBOX_PROVIDER=auto` selects a configured HTTPS Piston endpoint (`PISTON_EXECUTE_URL`) or Judge0 CE endpoint (`JUDGE0_EXECUTE_URL`) for server-verified code grading across Python, JavaScript, C++, C, and Java. When no remote sandbox is configured, Python 3 and JavaScript fall back seamlessly in the browser via Pyodide WASM and Web Workers (`BrowserCodeRunner`) for exploratory testing. Never execute untrusted user code in the FastAPI process; self-host Piston/Judge0 in an isolated container/VM with strict CPU and memory caps.
+`SANDBOX_PROVIDER=auto` selects a configured HTTPS Piston endpoint (`PISTON_EXECUTE_URL`) or Judge0 CE endpoint (`JUDGE0_EXECUTE_URL`) for server-verified code grading across Python, JavaScript, C++, C, and Java. Piston requests default to `"version": "*"` (override via `PISTON_PYTHON_VERSION`, `PISTON_JS_VERSION`, `PISTON_CPP_VERSION`, `PISTON_C_VERSION`, or `PISTON_JAVA_VERSION`), and `/practice/capabilities` exposes non-secret availability state to `/playground` and `/dsa`. When no remote sandbox is configured, Python 3 and JavaScript run directly in the browser via Pyodide WASM and Web Workers (`BrowserCodeRunner`) for exploratory testing. Never execute untrusted user code in the FastAPI process.
 
-### Zero-cost self-hosted Piston on Oracle Cloud Always Free ARM VM
+> **Important 2026 provider note:** The public EMKC Piston endpoint (`emkc.org/api/v2/piston/execute`) became **whitelist-only on February 15, 2026** and returns `401` for unapproved projects. RapidAPI Judge0 CE also has no permanent free daily quota. Use one of the two options below instead.
 
-1. Provision an **Ubuntu 22.04/24.04 ARM (`VM.Standard.A1.Flex`, up to 4 OCPUs / 24 GB RAM)** on Oracle Cloud Always Free, open port `443` via Caddy/Nginx + Let's Encrypt TLS in front of localhost, and never expose Piston unauthenticated on plain HTTP.
-2. Run Piston inside Docker with resource limits (`docker run -d --name piston -p 127.0.0.1:2000:2000 ghcr.io/engineer-man/piston`) and install language runtimes matching `backend/routes/practice.py` (`python 3.10.0`, `node 18.15.0`, `gcc 10.2.0`, `java 15.0.2`).
-3. Protect the reverse-proxy `/api/v2/execute` route with a bearer secret header matching `PISTON_API_KEY` and set `PISTON_EXECUTE_URL=https://<your-sandbox-domain>/api/v2/execute` in Render Environment settings.
+### Option A: Managed free-tier Piston-compatible API (fastest, no VM)
+
+Use a Piston v2-compatible hosted API such as [OnlineCompiler.io](https://onlinecompiler.io/) (advertised free tier: 100,000 runs/month, no credit card):
+
+```dotenv
+SANDBOX_PROVIDER=piston
+PISTON_EXECUTE_URL=https://api.onlinecompiler.io/api/v2/piston/execute
+PISTON_API_KEY=<your-api-key>
+PISTON_AUTH_SCHEME=bearer
+```
+
+### Option B: Self-hosted Piston on Oracle Cloud Always Free ARM VM
+
+Use the ready-to-run Docker Compose + Caddy kit in [`integrations/piston-docker/`](../integrations/piston-docker/README.md):
+
+1. Provision an **Ubuntu 22.04/24.04 ARM (`VM.Standard.A1.Flex`, up to 4 OCPUs / 24 GB RAM)** on Oracle Cloud Always Free, point a DNS record (`SANDBOX_DOMAIN`) to it, and open ports `80`/`443`.
+2. Copy `integrations/piston-docker/`, create `.env` with a random `PISTON_API_KEY`, run `docker compose up -d`, and run `bash install-runtimes.sh` (installs latest `python`, `node`, `gcc` for C/C++, and `java` inside the private container).
+3. Caddy enforces HTTPS TLS + `Authorization: Bearer <PISTON_API_KEY>` and blocks `/api/v2/packages` externally. Set `PISTON_EXECUTE_URL=https://<your-sandbox-domain>/api/v2/execute`, `PISTON_API_KEY=<same-secret>`, and `PISTON_AUTH_SCHEME=bearer` in Render Environment settings.
 
 The authored catalog contains 15 Python topics, 15 Python practice tasks, and 55 curated DSA problems (`curriculum/dsa-track.json`). Built-in content does not mean it was imported into production. Do not add a seed/import operation to Render's build or start command. For a separately approved data operation, preview the maintained insert-only importer and review database identity, conflicts, exclusive-write confirmation, and an external recovery receipt. See [tool guide](../scripts/README.md) and [database recovery](database-recovery.md).
 

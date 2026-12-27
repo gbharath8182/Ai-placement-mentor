@@ -1,0 +1,45 @@
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston
+    container_name: placement_mentor_piston
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - piston_data:/piston
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=256m
+    environment:
+      - PISTON_DISABLE_NETWORKING=true
+      - PISTON_LOG_LEVEL=INFO
+    mem_limit: 2g
+    pids_limit: 256
+    networks:
+      - sandbox_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: placement_mentor_piston_proxy
+    restart: unless-stopped
+    depends_on:
+      - piston
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - SANDBOX_DOMAIN=${SANDBOX_DOMAIN}
+      - PISTON_API_KEY=${PISTON_API_KEY}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - sandbox_net
+
+volumes:
+  piston_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  sandbox_net:
+    driver: bridge
