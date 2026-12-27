@@ -31,11 +31,88 @@
         document.body.classList.add('auth-premium');
         const layout = element('main', 'auth-layout');
         const story = element('section', 'auth-story');
+        story.setAttribute('aria-label', 'Interview warm-up');
+
+        const warmup = element('div', 'auth-warmup');
+        const topRow = element('div', 'auth-warmup-head');
+        const tag = element('span', 'auth-warmup-tag', 'WARM-UP · PYTHON');
+        const counter = element('span', 'auth-warmup-count', '1 / 4');
+        topRow.append(tag, counter);
+
+        const prompt = element('p', 'auth-warmup-q', '');
+        const optionsBox = element('div', 'auth-warmup-opts');
+        const feedback = element('p', 'auth-warmup-fb', '');
+        feedback.hidden = true;
+        const nextBtn = element('button', 'auth-warmup-next', 'Next warm-up →');
+        nextBtn.type = 'button';
+
+        const bank = [
+            {
+                tag: 'WARM-UP · PYTHON',
+                q: 'What does len({1, True, 1.0}) evaluate to in Python?',
+                opts: ['1', '2', '3', 'TypeError'],
+                ans: 0,
+                why: '1 == True == 1.0 and all three share the same hash, so a set keeps only one entry.'
+            },
+            {
+                tag: 'WARM-UP · DSA',
+                q: 'Which structure gives O(1) push/pop at both ends?',
+                opts: ['list', 'deque', 'heapq', 'bisect'],
+                ans: 1,
+                why: 'collections.deque uses a doubly-linked block list; list.insert(0, x) is O(n).'
+            },
+            {
+                tag: 'WARM-UP · SQL',
+                q: 'Where must a LEFT JOIN filter on the right table go to keep unmatched left rows?',
+                opts: ['In WHERE', 'In ON', 'In HAVING', 'In GROUP BY'],
+                ans: 1,
+                why: 'Filtering the right table in WHERE removes NULL rows and turns it into an INNER JOIN.'
+            },
+            {
+                tag: 'WARM-UP · SYSTEMS',
+                q: 'Roughly how many average QPS is 1,000,000 requests per day?',
+                opts: ['~1.2 QPS', '~12 QPS', '~120 QPS', '~1,200 QPS'],
+                ans: 1,
+                why: '86,400 seconds/day → 1M / 86,400 ≈ 11.6 QPS average (plan 2–5× for peak).'
+            },
+        ];
+
+        let idx = 0;
+        function renderWarmup() {
+            const item = bank[idx % bank.length];
+            tag.textContent = item.tag;
+            counter.textContent = `${(idx % bank.length) + 1} / ${bank.length}`;
+            prompt.textContent = item.q;
+            feedback.hidden = true;
+            feedback.textContent = '';
+            feedback.className = 'auth-warmup-fb';
+            optionsBox.replaceChildren();
+            item.opts.forEach((label, i) => {
+                const btn = element('button', 'auth-warmup-opt', label);
+                btn.type = 'button';
+                btn.addEventListener('click', () => {
+                    optionsBox.querySelectorAll('button').forEach((b, bi) => {
+                        b.disabled = true;
+                        if (bi === item.ans) b.classList.add('is-right');
+                        else if (bi === i) b.classList.add('is-wrong');
+                    });
+                    feedback.textContent = (i === item.ans ? 'Exact — ' : 'Not quite — ') + item.why;
+                    feedback.classList.add(i === item.ans ? 'is-right' : 'is-wrong');
+                    feedback.hidden = false;
+                });
+                optionsBox.appendChild(btn);
+            });
+        }
+        nextBtn.addEventListener('click', () => { idx = (idx + 1) % bank.length; renderWarmup(); });
+        renderWarmup();
+
         const copy = element('div', 'auth-story-copy');
-        copy.append(element('p', 'workspace-eyebrow', 'Your technical interview workspace'), element('h1', '', 'Lessons. Practice.\nInterview preparation.'), element('p', '', 'Keep your learning progress, interview feedback and resume work in one place. Public lessons are available without an account.'));
-        const steps = element('div', 'auth-story-steps');
-        ['01 / Learn the fundamentals', '02 / Put understanding into practice', '03 / Prepare with honest feedback'].forEach(text => steps.appendChild(element('p', '', text)));
-        story.append(brand('/'), copy, steps);
+        copy.append(
+            element('h1', '', 'Think on your feet before you even sign in.'),
+            element('p', '', 'No fluff. Code checks, hands-free voice mocks, and verified PDFs waiting on the other side.')
+        );
+        warmup.append(topRow, prompt, optionsBox, feedback, nextBtn);
+        story.append(brand('/'), copy, warmup);
         card.before(layout);
         layout.append(story, card);
         card.id = card.id || 'main-content';

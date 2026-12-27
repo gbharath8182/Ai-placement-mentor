@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from pymongo.errors import PyMongoError
 from backend.ai_provider import AIProviderError
-from backend.middleware import SafetyMiddleware
+from backend.middleware import SafetyMiddleware, StreamingSafeGZipMiddleware
 from contextlib import asynccontextmanager
 
 from backend.database import db_client
@@ -60,6 +60,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(SafetyMiddleware)
+app.add_middleware(StreamingSafeGZipMiddleware, minimum_size=500, compresslevel=5)
 
 # Mount API Routers
 app.include_router(auth.router)

@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | AI Placement Mentor</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/app.css">
-    <script src="/static/js/app-shell.js" defer></script>
+    <link rel="stylesheet" href="/static/css/style.css?v=20261227d">
+    <link rel="stylesheet" href="/static/css/app.css?v=20261227d">
+    <script src="/static/js/app-shell.js?v=20261227d" defer></script>
     <script>
 (function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();
 </script>
@@ -16,9 +16,8 @@
     <div class="auth-card glass-panel">
         <div class="auth-brand-row"><a href="/" class="footer-brand">AI Placement Mentor</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme"></button></div>
         <div class="auth-header">
-            <div class="logo-icon" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="url(#navGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="navGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#69d9c8"/><stop offset="100%" stop-color="#eab68c"/></linearGradient></defs><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon><line x1="12" y1="22" x2="12" y2="15.5"></line><polyline points="22 8.5 12 15.5 2 8.5"></polyline></svg></div>
-            <h2 class="glow-text">Welcome Back</h2>
-            <p class="form-label" style="margin-top: 5px;">Log in to continue your adaptive learning path</p>
+            <h2 style="font-weight:600;">Back at the <span class="title-accent">bench.</span></h2>
+            <p class="form-label" style="margin-top: 6px; color: var(--text-muted);">Pick up your streak, prep plan, and interview logs.</p>
         </div>
         
         <div id="error-message" role="status" aria-live="polite" class="aptitude-result aptitude-result-incorrect" style="margin-bottom: 20px; text-align: center;"></div>
@@ -26,7 +25,7 @@
         <form id="login-form">
             <div class="form-group">
                 <label for="email" class="form-label">Email Address</label>
-                <input type="email" autocomplete="email" id="email" class="form-input" placeholder="e.g. learner@example.com" required>
+                <input type="email" autocomplete="email" id="email" class="form-input" placeholder="you@domain.com" required>
             </div>
             
             <div class="form-group">
@@ -34,8 +33,9 @@
                 <input type="password" autocomplete="current-password" id="password" class="form-input" placeholder="Enter your password" required>
             </div>
             
-            <button type="submit" class="btn-primary" id="submit-btn">Log In</button>
-            <button type="button" class="btn-secondary" id="demo-login-btn" style="margin-top: 10px; width: 100%;">Try Live Demo Account (No Signup)</button>
+            <button type="submit" class="btn-primary" id="submit-btn">Sign in</button>
+            <div class="auth-divider">or</div>
+            <button type="button" class="btn-secondary" id="demo-login-btn" style="width: 100%;">Explore as a guest (instant sandbox)</button>
         </form>
         
         <div class="auth-footer" style="display: flex; flex-direction: column; gap: 8px; align-items: center;">
@@ -85,7 +85,7 @@
                 errorMsg.textContent = "Connection to server failed. Please try again.";
                 errorMsg.style.display = "block";
             } finally {
-                submitBtn.textContent = "Log In";
+                submitBtn.textContent = "Sign in";
                 submitBtn.disabled = false;
             }
         });
@@ -114,7 +114,7 @@
                 errorMsg.style.display = "block";
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Try Live Demo Account (No Signup)";
+                btn.textContent = "Explore as a guest (instant sandbox)";
             }
         });
     </script>

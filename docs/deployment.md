@@ -21,7 +21,7 @@ The user has approved the release and requested a push and deployed-version veri
 | Runtime | Python 3 |
 | Python selection | `PYTHON_VERSION=3.11.9` |
 | Build command | `python -m pip install -r requirements.txt` |
-| Start command | `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
+| Start command | `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers` |
 | Health-check path | `/health/ready` |
 | Root directory | Repository root (leave blank) |
 

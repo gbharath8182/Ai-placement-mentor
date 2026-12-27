@@ -1,12 +1,16 @@
+import hashlib
+import json
 from copy import deepcopy
 from functools import lru_cache
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
 from pymongo.errors import PyMongoError
 
 from backend.curriculum import load_curriculum
 from backend.database import get_collection
+from backend.middleware import etag_matches
 from backend.models import DomainResponse, TopicResponse
 
 router = APIRouter(tags=["content"])
@@ -34,13 +38,25 @@ def public_topic(document):
     return topic
 
 
-@router.get("/curriculum")
-async def curriculum_catalog():
+@lru_cache(maxsize=1)
+def _cached_curriculum_payload() -> tuple[bytes, str]:
     data = builtin_curriculum()
-    return {
+    payload = {
         "domains": [serialize_doc(document) for document in data["domains"]],
         "topics": [{key: topic[key] for key in ("slug", "title", "domain_slug", "difficulty", "order", "objectives", "prerequisites")} for topic in data["topics"]],
     }
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    etag = f'W/"{hashlib.sha256(raw).hexdigest()[:16]}"'
+    return raw, etag
+
+
+@router.get("/curriculum")
+async def curriculum_catalog(request: Request):
+    raw, etag = _cached_curriculum_payload()
+    headers = {"ETag": etag, "Cache-Control": "public, max-age=60, must-revalidate"}
+    if etag_matches(request.headers.get("if-none-match"), etag):
+        return Response(status_code=304, headers=headers)
+    return Response(content=raw, media_type="application/json", headers=headers)
 
 
 @router.get("/domains", response_model=List[DomainResponse])
