@@ -100,7 +100,14 @@ async function main() {
         assert.match(await page.locator('#study-main').innerText(), /Your first study session/i);
         assert.match(await page.locator('#runner-note').innerText(), /not configured/);
         assert.match(await page.locator('#study-note').innerText(), /AI tools are not configured/);
-        // Smoke-check newly redesigned /login, /signup, /cheatsheets, and /analytics
+        // Smoke-check /cheatsheets and /analytics (authenticated context)
+        await page.route('**/analytics/**', route => {
+            const u = route.request().url();
+            if (u.includes('/domain-time')) return route.fulfill({ json: { series: [], totals: [], data: [] } });
+            if (u.includes('/problems-solved') || u.includes('/skill-coverage')) return route.fulfill({ json: [] });
+            return route.fulfill({ json: {} });
+        });
+        await page.route('**/mock-interview/spoken/progress', route => route.fulfill({ json: { delta: null } }));
         for (const extra of ['/cheatsheets', '/analytics']) {
             await page.goto(`${baseURL}${extra}`, { waitUntil: 'networkidle' });
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `horizontal overflow on ${extra}`);
@@ -109,17 +116,19 @@ async function main() {
                 assert.equal(ws, 'pre', 'cheat sheet code blocks must preserve newlines');
             }
         }
-        await context.clearCookies();
-        await page.evaluate(() => { localStorage.removeItem('access_token'); localStorage.removeItem('user'); });
-        for (const authPath of ['/login', '/signup']) {
-            await page.goto(`${baseURL}${authPath}`, { waitUntil: 'networkidle' });
-            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `horizontal overflow on ${authPath}`);
-            assert.ok(await page.locator('.auth-warmup-opt').count() >= 4, `interactive warm-up missing on ${authPath}`);
-        }
-        await page.locator('.auth-warmup-opt').first().click();
-        assert.equal(await page.locator('.auth-warmup-fb').isVisible(), true);
-        console.log(JSON.stringify({ failuresRecoverable: true, offlineNotice: true, staleSearchIgnored: true, injectionSafe: true, honestEmptyState: true, extraPagesChecked: true }));
         await context.close();
+        // Use a fresh unauthenticated context so addInitScript does not redirect /login -> /dashboard
+        const authContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const authPage = await authContext.newPage();
+        for (const authPath of ['/login', '/signup']) {
+            await authPage.goto(`${baseURL}${authPath}`, { waitUntil: 'networkidle' });
+            assert.equal(await authPage.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `horizontal overflow on ${authPath}`);
+            assert.ok(await authPage.locator('.auth-warmup-opt').count() >= 4, `interactive warm-up missing on ${authPath}`);
+        }
+        await authPage.locator('.auth-warmup-opt').first().click();
+        assert.equal(await authPage.locator('.auth-warmup-fb').isVisible(), true);
+        console.log(JSON.stringify({ failuresRecoverable: true, offlineNotice: true, staleSearchIgnored: true, injectionSafe: true, honestEmptyState: true, extraPagesChecked: true }));
+        await authContext.close();
     } finally { await browser.close(); }
 }
 
