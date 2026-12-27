@@ -155,9 +155,28 @@
             );
             const diff = el("span", "detail-chip", problem.difficulty.toUpperCase());
             btn.append(left, diff);
-            btn.addEventListener("click", () => selectProblem(problem));
+            btn.addEventListener("click", () => {
+                selectProblem(problem);
+                setProblemDrawer(false);
+            });
             list.appendChild(btn);
         });
+    }
+
+    function setProblemDrawer(open) {
+        const drawer = document.getElementById("dsa-list-drawer");
+        const toggle = document.getElementById("dsa-list-toggle-btn");
+        if (!drawer) return;
+        const next = Boolean(open);
+        drawer.hidden = !next;
+        toggle?.setAttribute("aria-expanded", String(next));
+    }
+
+    function stepProblem(delta) {
+        if (!filteredProblems.length) return;
+        const idx = activeProblem ? filteredProblems.findIndex(p => p.id === activeProblem.id) : -1;
+        const nextIdx = idx < 0 ? 0 : (idx + delta + filteredProblems.length) % filteredProblems.length;
+        selectProblem(filteredProblems[nextIdx]);
     }
 
     function selectProblem(problem) {
@@ -334,10 +353,13 @@
         const grid = document.getElementById("dsa-workspace-grid");
         const resizer = document.getElementById("dsa-resizer");
         if (!grid || !resizer) return;
-        const clampWidth = w => Math.max(240, Math.min(540, Math.round(w)));
+        const clampWidth = w => {
+            const max = Math.max(320, Math.round((grid.getBoundingClientRect().width || 1100) * 0.65));
+            return Math.max(280, Math.min(max, Math.round(w)));
+        };
         try {
             const saved = Number(localStorage.getItem("dsa-split-width"));
-            if (saved >= 240 && saved <= 540) grid.style.setProperty("--dsa-split-width", `${saved}px`);
+            if (saved >= 280 && saved <= 760) grid.style.setProperty("--dsa-split-width", `${saved}px`);
         } catch { }
         const updateFromX = clientX => {
             const rect = grid.getBoundingClientRect();
@@ -510,6 +532,13 @@
             }
         });
         document.getElementById("dsa-socratic-btn")?.addEventListener("click", requestSocraticNudge);
+        document.getElementById("dsa-list-toggle-btn")?.addEventListener("click", () => {
+            const drawer = document.getElementById("dsa-list-drawer");
+            setProblemDrawer(Boolean(drawer?.hidden));
+        });
+        document.getElementById("dsa-list-close-btn")?.addEventListener("click", () => setProblemDrawer(false));
+        document.getElementById("dsa-prev-btn")?.addEventListener("click", () => stepProblem(-1));
+        document.getElementById("dsa-next-btn")?.addEventListener("click", () => stepProblem(1));
         initSplitResizer();
 
         document.getElementById("dsa-ask-mentor-btn")?.addEventListener("click", () => {

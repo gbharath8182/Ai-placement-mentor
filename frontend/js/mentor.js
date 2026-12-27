@@ -97,21 +97,40 @@
         document.querySelectorAll(".mentor-chips-bar button").forEach(btn => { btn.disabled = flag; });
     }
 
-    function attachMcqPills(bubble, rawText) {
-        if (!bubble || !rawText || bubble.querySelector(".mentor-mcq-grid")) return;
-        const lines = String(rawText).split(/\r?\n/);
+    function extractMcqOptions(rawText) {
+        const lines = String(rawText || "").split(/\r?\n/);
         const options = [];
-        for (const line of lines) {
+        const matchedIndices = new Set();
+        let inFence = false;
+        for (let i = 0; i < lines.length; i += 1) {
+            const line = lines[i];
+            if (/^\s*```/.test(line)) {
+                inFence = !inFence;
+                continue;
+            }
+            if (inFence) continue;
             const match = line.match(/^\s*(?:[-*]\s+)?(?:\*\*)?([A-D])(?:\*\*)?[).:]\s+(.+?)\s*$/);
             if (match) {
                 const letter = match[1].toUpperCase();
                 if (!options.some(item => item.letter === letter)) {
                     options.push({ letter, text: match[2].replace(/\*\*/g, "").trim() });
+                    matchedIndices.add(i);
                 }
             }
         }
         const letters = options.map(o => o.letter).join("");
-        if (options.length < 3 || !letters.startsWith("ABC")) return;
+        if (options.length < 3 || !letters.startsWith("ABC")) return null;
+        const kept = lines.filter((_, idx) => !matchedIndices.has(idx));
+        const strippedText = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+        return { options, strippedText };
+    }
+
+    function attachMcqPills(bubble, rawOrOptions) {
+        if (!bubble || !rawOrOptions || bubble.querySelector(".mentor-mcq-grid")) return;
+        const options = Array.isArray(rawOrOptions)
+            ? rawOrOptions
+            : (extractMcqOptions(rawOrOptions)?.options || []);
+        if (options.length < 3) return;
 
         const grid = document.createElement("div");
         grid.className = "mentor-mcq-grid";
@@ -176,10 +195,11 @@
         if (role === "user") {
             bubble.textContent = content;
         } else {
-            const formatted = formatMentorText(content);
+            const mcq = extractMcqOptions(content);
+            const formatted = formatMentorText(mcq ? mcq.strippedText : content);
             bubble.innerHTML = formatted.html;
             attachCodeActions(bubble, formatted.codeBlocks);
-            attachMcqPills(bubble, content);
+            if (mcq) attachMcqPills(bubble, mcq.options);
         }
         container.appendChild(bubble);
         container.scrollTop = container.scrollHeight;
@@ -464,10 +484,11 @@
                 if (done) break;
             }
             if (content) {
-                const formatted = formatMentorText(content);
+                const mcq = extractMcqOptions(content);
+                const formatted = formatMentorText(mcq ? mcq.strippedText : content);
                 placeholder.innerHTML = formatted.html;
                 attachCodeActions(placeholder, formatted.codeBlocks);
-                attachMcqPills(placeholder, content);
+                if (mcq) attachMcqPills(placeholder, mcq.options);
                 activeMessages.push({ role: "assistant", content });
                 await loadSessions();
             }
@@ -651,6 +672,7 @@
 
     window.MentorStudio = {
         formatMentorText,
+        extractMcqOptions,
         safeError,
         loadPresetSimulation,
     };

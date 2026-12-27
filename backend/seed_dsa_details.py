@@ -7,7 +7,7 @@ async def seed_dsa_details():
     dsa_detail = {
         "domain_slug": "dsa",
         "overview": "Data Structures and Algorithms (DSA) is the study of organizing data efficiently and designing step-by-step procedures to solve computational problems. It forms the theoretical and practical backbone of computer science, determining how fast and how efficiently software can run at scale.",
-        "why_important": "DSA is the single most heavily tested skill in technical interviews at product-based companies (Google, Amazon, Microsoft, Adobe) and increasingly at service companies too. Beyond interviews, strong DSA fundamentals directly translate to writing code that scales -- the difference between a feature that works for 100 users and one that works for 100 million.",
+        "why_important": "DSA is the single most heavily tested skill in technical interviews at product-based companies (Google, Amazon, Microsoft, Adobe) and increasingly at service companies too. Beyond interviews, strong DSA fundamentals directly translate to writing code that scales — the difference between a feature that works for 100 users and one that works for 100 million.",
         "industries_using": ["Big Tech (FAANG)", "Fintech", "E-commerce", "Gaming", "Search & Recommendation Systems", "Competitive Programming", "Systems & Infrastructure Engineering"],
         "future_scope": "As data volumes grow and real-time systems become the norm, efficient algorithms remain non-negotiable. DSA skills increasingly overlap with distributed systems design, where the same complexity-analysis mindset applies to sharding, load balancing, and caching strategies.",
         "average_salary": "6-45 LPA in India depending on company tier and experience; \-\+ in the US at product companies",
@@ -97,7 +97,7 @@ async def seed_dsa_details():
                     "documentation": "https://docs.python.org/3/library/collections.html#collections.deque",
                     "youtube_playlist": "https://www.youtube.com/playlist?list=PLgUwDviBIf0rMk545JR9M0OE0aWyuf7en",
                     "articles": ["https://www.geeksforgeeks.org/stack-data-structure/"],
-                    "notes": "Monotonic stacks are a recurring interview pattern -- practice them explicitly.",
+                    "notes": "Monotonic stacks are a recurring interview pattern — practice them explicitly.",
                     "practice_platform": "LeetCode Stack tag",
                     "cheat_sheet": "Push/Pop/Peek all O(1)"
                 },
@@ -160,7 +160,7 @@ async def seed_dsa_details():
                 },
                 "practice_questions": ["Number of Islands", "Course Schedule (Topological Sort)", "Clone Graph", "Network Delay Time (Dijkstra)", "Word Ladder"],
                 "projects": ["Build a shortest-route finder between cities on a small map dataset"],
-                "interview_questions": ["BFS vs DFS -- when to use which?", "Explain Dijkstra's algorithm and its limitation with negative weights"]
+                "interview_questions": ["BFS vs DFS — when to use which?", "Explain Dijkstra's algorithm and its limitation with negative weights"]
             },
             {
                 "name": "Dynamic Programming",
@@ -183,7 +183,7 @@ async def seed_dsa_details():
             }
         ],
         "skills": [
-            {"name": "Complexity Analysis", "description": "Ability to determine Big-O time and space complexity of any algorithm.", "importance": "Critical -- interviewers grade on this explicitly.", "level": "beginner", "estimated_hours": 15},
+            {"name": "Complexity Analysis", "description": "Ability to determine Big-O time and space complexity of any algorithm.", "importance": "Critical — interviewers grade on this explicitly.", "level": "beginner", "estimated_hours": 15},
             {"name": "Recursion & Backtracking", "description": "Solving problems by breaking them into smaller identical subproblems.", "importance": "High", "level": "intermediate", "estimated_hours": 25},
             {"name": "Graph Algorithms", "description": "BFS, DFS, shortest path, and connectivity algorithms.", "importance": "High for senior/advanced roles", "level": "advanced", "estimated_hours": 40},
             {"name": "Dynamic Programming", "description": "Optimal substructure and overlapping subproblems technique.", "importance": "Critical for top-tier companies", "level": "advanced", "estimated_hours": 50}

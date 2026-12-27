@@ -46,41 +46,49 @@
             <select id="dsa-company-filter" class="form-select" style="width:auto;min-width:160px;" aria-label="Filter by company">
                 <option value="">All Companies</option>
             </select>
+            <button type="button" class="btn-secondary" id="dsa-list-toggle-btn" aria-expanded="false" aria-controls="dsa-list-drawer">Problems (<span id="dsa-count">0</span>)</button>
         </section>
 
+        <aside class="glass-panel dsa-list-drawer" id="dsa-list-drawer" aria-label="DSA problem list" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h2 style="font-size:1rem;margin:0;">Browse Problems</h2>
+                <button type="button" class="btn-chip" id="dsa-list-close-btn">Close</button>
+            </div>
+            <div id="dsa-problem-list" class="dsa-drawer-grid">
+                <p class="muted-text">Loading DSA track…</p>
+            </div>
+        </aside>
+
         <div class="dsa-workspace-grid" id="dsa-workspace-grid">
-            <aside class="glass-panel" style="padding:14px;max-height:74vh;overflow-y:auto;" aria-label="DSA problem list">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <h2 style="font-size:1rem;margin:0;">Problems (<span id="dsa-count">0</span>)</h2>
-                </div>
-                <div id="dsa-problem-list" style="display:flex;flex-direction:column;gap:8px;">
-                    <p class="muted-text">Loading DSA track…</p>
-                </div>
-            </aside>
-
-            <div class="dsa-resizer" id="dsa-resizer" role="separator" aria-orientation="vertical" aria-label="Resize problem list and workbench" tabindex="0"></div>
-
-            <section class="glass-panel" style="padding:20px;" id="dsa-workbench" aria-live="polite">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+            <section class="glass-panel dsa-statement-pane" id="dsa-statement-pane" aria-live="polite">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
                     <div>
                         <span class="detail-chip" id="dsa-active-pattern">Pattern</span>
                         <span class="detail-chip" id="dsa-active-difficulty">Difficulty</span>
-                        <h2 id="dsa-active-title" style="margin:8px 0 6px;">Select a problem</h2>
-                        <div id="dsa-active-companies" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
                     </div>
-                    <button type="button" class="btn-secondary" id="dsa-ask-mentor-btn">Ask AI Mentor (Socratic)</button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn-chip" id="dsa-prev-btn" aria-label="Previous problem">&larr; Prev</button>
+                        <button type="button" class="btn-chip" id="dsa-next-btn" aria-label="Next problem">Next &rarr;</button>
+                    </div>
                 </div>
+                <h2 id="dsa-active-title" style="margin:4px 0 8px;">Select a problem</h2>
+                <div id="dsa-active-companies" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
 
                 <p id="dsa-active-desc" style="line-height:1.6;"></p>
                 <div id="dsa-active-examples" style="display:grid;gap:10px;margin:14px 0;"></div>
                 <ul id="dsa-active-constraints" class="muted-text" style="padding-left:18px;margin-bottom:14px;"></ul>
 
-                <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     <button type="button" class="btn-chip" id="dsa-hint-btn">Show Hint</button>
-                    <p id="dsa-hint-text" class="muted-text" style="margin:0;"></p>
+                    <button type="button" class="btn-secondary" id="dsa-ask-mentor-btn">Ask AI Mentor (Socratic)</button>
                 </div>
+                <p id="dsa-hint-text" class="muted-text" style="margin:10px 0 0;"></p>
+            </section>
 
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+            <div class="dsa-resizer" id="dsa-resizer" role="separator" aria-orientation="vertical" aria-label="Resize problem statement and code editor" tabindex="0"></div>
+
+            <section class="glass-panel dsa-code-pane" id="dsa-workbench" aria-label="Code editor and output">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                     <div style="display:flex;gap:8px;align-items:center;">
                         <label for="dsa-lang-select" class="form-label" style="margin:0;">Language:</label>
                         <select id="dsa-lang-select" class="form-select" style="width:140px;">
@@ -98,8 +106,8 @@
                     </div>
                 </div>
 
-                <textarea id="dsa-editor" class="editor-textarea" rows="13" spellcheck="false" aria-label="DSA code editor"></textarea>
-                <p id="dsa-run-status" class="muted-text" role="status" style="margin:10px 0 6px;">Choose a problem and write your solution.</p>
+                <textarea id="dsa-editor" class="editor-textarea dsa-editor-pane" rows="14" spellcheck="false" aria-label="DSA code editor"></textarea>
+                <p id="dsa-run-status" class="muted-text" role="status" style="margin:4px 0 2px;">Choose a problem and write your solution.</p>
                 <div id="dsa-socratic-nudge" class="dsa-socratic-nudge hidden" role="region" aria-label="Socratic debugging help">
                     <div class="dsa-socratic-nudge-row">
                         <span id="dsa-socratic-prompt">2 failed runs on this problem — want a concise Socratic hint without spoiling the answer?</span>
@@ -107,8 +115,8 @@
                     </div>
                     <p id="dsa-socratic-reply" class="dsa-socratic-reply hidden"></p>
                 </div>
-                <div id="dsa-test-results" style="display:grid;gap:8px;"></div>
-                <div id="dsa-trace-stage" class="hidden" style="margin-top:12px;"></div>
+                <div id="dsa-test-results" class="dsa-results-pane"></div>
+                <div id="dsa-trace-stage" class="hidden" style="margin-top:8px;"></div>
             </section>
         </div>
     </main>

@@ -106,3 +106,45 @@ def test_cohort_summary_excludes_demo_and_aggregates_metrics(monkeypatch):
     assert body["mock_interviews_total"] == 3
     assert body["ai_chat_sessions_total"] == 2
     assert body["prep_plans_total"] == 1
+
+
+def test_overview_and_domain_time_match_totals_and_active_domains(monkeypatch):
+    user_id = ObjectId("000000000000000000000002")
+
+    class WindowCollection(Collection):
+        def _matches(self, doc, query):
+            for k, v in (query or {}).items():
+                if isinstance(v, dict) and "$gte" in v:
+                    if str(doc.get(k, "")) < str(v["$gte"]):
+                        return False
+                elif doc.get(k) != v:
+                    return False
+            return True
+
+    collections = {
+        "topics": WindowCollection(),
+        "domains": WindowCollection(),
+        "user_progress": WindowCollection([
+            {"user_id": user_id, "topic_slug": "python-foundations-values-and-types", "status": "completed"},
+            {"user_id": user_id, "topic_slug": "other-started", "status": "in_progress"},
+        ]),
+        "activity_log": WindowCollection([
+            {"user_id": user_id, "date": "2020-01-01", "activity_type": "playground", "minutes_spent": 134},
+            {"user_id": user_id, "date": datetime.now().strftime("%Y-%m-%d"), "activity_type": "playground", "minutes_spent": 3},
+            {"user_id": user_id, "date": datetime.now().strftime("%Y-%m-%d"), "activity_type": "quiz", "minutes_spent": 1},
+        ]),
+    }
+    monkeypatch.setattr(analytics, "get_collection", collections.__getitem__)
+    app = FastAPI()
+    app.include_router(analytics.router)
+    app.dependency_overrides[analytics.get_current_user] = lambda: {"id": str(user_id)}
+    with TestClient(app) as client:
+        ov_all = client.get("/analytics/overview?period=0").json()
+        dt_all = client.get("/analytics/domain-time?period=0").json()
+        ov_30 = client.get("/analytics/overview?period=30").json()
+        dt_30 = client.get("/analytics/domain-time?period=30").json()
+    assert ov_all["total_minutes"] == dt_all["total_minutes"] == 138
+    assert ov_all["domains_active"] == len(dt_all["totals"]) == 2
+    assert ov_all["period_label"] == dt_all["period_label"] == "All time"
+    assert ov_30["total_minutes"] == dt_30["total_minutes"] == 4
+    assert ov_30["domains_active"] == len(dt_30["totals"]) == 2

@@ -32,21 +32,22 @@
             <div class="glass-panel profile-panel">
                 <div class="analytics-card-head">
                     <h2>Time by Domain</h2>
-                    <span class="analytics-card-meta" id="domain-time-meta">Last 30 days</span>
+                    <span class="analytics-card-meta" id="domain-time-meta">All time</span>
                 </div>
                 <div class="analytics-chart-wrap" id="domain-time-wrap">
                     <canvas id="domain-time-chart"></canvas>
                 </div>
-                <p id="domain-time-empty" class="muted-text analytics-empty-note" hidden>No study minutes logged in this period yet. Complete a lesson or quiz to see domain totals.</p>
+                <p id="domain-time-empty" class="muted-text analytics-empty-note" hidden>No study minutes logged yet. Complete a lesson or quiz to see domain totals.</p>
             </div>
             <div class="glass-panel profile-panel">
                 <div class="analytics-card-head">
                     <h2>Problems Solved</h2>
                     <span class="analytics-card-meta">Cumulative</span>
                 </div>
-                <div class="analytics-chart-wrap">
+                <div class="analytics-chart-wrap" id="solved-wrap">
                     <canvas id="solved-chart"></canvas>
                 </div>
+                <p id="solved-empty" class="muted-text analytics-empty-note" hidden>Solve your first DSA problem to start tracking. <a href="/dsa">Open DSA Track →</a></p>
             </div>
             <div class="glass-panel profile-panel analytics-wide">
                 <div class="analytics-card-head">

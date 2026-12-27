@@ -27,115 +27,115 @@ async def get_domain_titles():
         mapping[doc["slug"]] = doc["title"]
     return mapping
 
+def _activity_category(doc: dict, topic_to_domain: dict, domain_to_title: dict) -> str:
+    activity_type = doc.get("activity_type")
+    topic_slug = doc.get("topic_slug")
+    if activity_type == "quiz":
+        return "Aptitude Test"
+    if topic_slug and topic_slug in topic_to_domain:
+        domain_slug = topic_to_domain[topic_slug]
+        return domain_to_title.get(domain_slug, "Programming Playground")
+    return "Programming Playground"
+
+
+def _activity_query(user_id: ObjectId, period: int) -> dict:
+    query = {"user_id": user_id}
+    if period and period > 0:
+        days = min(int(period), 3650)
+        start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+        query["date"] = {"$gte": start_date}
+    return query
+
+
+def _period_label(period: int) -> str:
+    if not period or period <= 0:
+        return "All time"
+    return f"Last {min(int(period), 3650)} days"
+
+
 @router.get("/overview")
-async def get_overview(current_user: dict = Depends(get_current_user)):
+async def get_overview(period: int = 0, current_user: dict = Depends(get_current_user)):
     user_id = ObjectId(current_user["id"])
     activity_coll = get_collection("activity_log")
     progress_coll = get_collection("user_progress")
-    
-    # 1. Total study minutes
-    pipeline = [
-        {"$match": {"user_id": user_id}},
-        {"$group": {"_id": None, "total": {"$sum": "$minutes_spent"}}}
-    ]
-    total_cursor = activity_coll.aggregate(pipeline)
+
+    topic_to_domain = await get_topic_domain_mapping()
+    domain_to_title = await get_domain_titles()
+
+    # 1. Total study minutes & active domains from the SAME activity_log window as /domain-time
     total_minutes = 0
-    async for result in total_cursor:
-        total_minutes = result.get("total", 0)
-        
-    # 2. Domains Active and Problems Solved
-    # Get all user progress
+    active_categories = set()
+    activity_cursor = activity_coll.find(_activity_query(user_id, period))
+    async for doc in activity_cursor:
+        mins = float(doc.get("minutes_spent", 0) or 0)
+        if mins <= 0:
+            continue
+        total_minutes += mins
+        active_categories.add(_activity_category(doc, topic_to_domain, domain_to_title))
+
+    # 2. Completed topics & started domains (reported separately so KPI matches Time by Domain)
     progress_cursor = progress_coll.find({"user_id": user_id})
     completed_problems = 0
-    active_domains = set()
-    
-    # Load mapping from topic to domain
-    topic_to_domain = await get_topic_domain_mapping()
-    
+    progress_domains = set()
     async for doc in progress_cursor:
-        status_val = doc.get("status")
-        topic_slug = doc.get("topic_slug")
-        
-        if status_val == "completed":
+        if doc.get("status") == "completed":
             completed_problems += 1
-            
-        domain_slug = topic_to_domain.get(topic_slug)
+        domain_slug = topic_to_domain.get(doc.get("topic_slug"))
         if domain_slug:
-            active_domains.add(domain_slug)
-            
+            progress_domains.add(domain_slug)
+
     # 3. Consistency (percentage of days active in last 30 days)
     now = datetime.now()
     start_date = (now - timedelta(days=30)).strftime("%Y-%m-%d")
-    
+
     active_days_cursor = await activity_coll.distinct("date", {
         "user_id": user_id,
         "date": {"$gte": start_date}
     })
     active_days_count = len(active_days_cursor)
     consistency_pct = round((active_days_count / 30.0) * 100)
-    
+
+    rounded_minutes = round(total_minutes)
     return {
-        "total_minutes": total_minutes,
-        "domains_active": len(active_domains),
+        "period": period if period > 0 else 0,
+        "period_label": _period_label(period),
+        "total_minutes": rounded_minutes,
+        "domains_active": len(active_categories),
+        "progress_domains": len(progress_domains),
         "problems_solved": completed_problems,
         "consistency_pct": consistency_pct
     }
 
 @router.get("/domain-time")
-async def get_domain_time(period: int = 30, current_user: dict = Depends(get_current_user)):
+async def get_domain_time(period: int = 0, current_user: dict = Depends(get_current_user)):
     user_id = ObjectId(current_user["id"])
     activity_coll = get_collection("activity_log")
-    
-    now = datetime.now()
-    start_date = (now - timedelta(days=period)).strftime("%Y-%m-%d")
-    
+
     # Fetch mapping helpers
     topic_to_domain = await get_topic_domain_mapping()
     domain_to_title = await get_domain_titles()
-    
-    # Fetch all activity logs in the range
-    cursor = activity_coll.find({
-        "user_id": user_id,
-        "date": {"$gte": start_date}
-    })
-    
-    # We will group by date, and map categories/domains
-    # Columns in chart will be dates, stacked by domain/activity title
+
+    # Fetch activity logs using the exact same window as /overview
+    cursor = activity_coll.find(_activity_query(user_id, period))
+
     raw_data = []
     async for doc in cursor:
         raw_data.append(doc)
-        
-    # Get unique domain/activity titles to define chart series
-    series_names = set(["Aptitude Test", "Programming Playground"])
-    for title in domain_to_title.values():
-        series_names.add(title)
-        
-    # Group by date
+
+    # Group by date, stacked by domain/activity title
     grouped = {}
     for doc in raw_data:
-        date_str = doc["date"]
-        minutes = doc.get("minutes_spent", 0)
-        activity_type = doc.get("activity_type")
-        topic_slug = doc.get("topic_slug")
-        
-        # Determine category title
-        category = "Programming Playground"
-        if activity_type == "quiz":
-            category = "Aptitude Test"
-        elif topic_slug and topic_slug in topic_to_domain:
-            domain_slug = topic_to_domain[topic_slug]
-            category = domain_to_title.get(domain_slug, "Programming Playground")
-        elif activity_type == "practice":
-            category = "Programming Playground"
-            
+        date_str = doc.get("date") or "Unknown"
+        minutes = float(doc.get("minutes_spent", 0) or 0)
+        if minutes <= 0:
+            continue
+        category = _activity_category(doc, topic_to_domain, domain_to_title)
         if date_str not in grouped:
-            grouped[date_str] = {s: 0 for s in series_names}
-            
+            grouped[date_str] = {}
         grouped[date_str][category] = grouped[date_str].get(category, 0) + minutes
-        
-    # Sort dates
+
     sorted_dates = sorted(grouped.keys())
-    
+
     # Filter to domains with > 0 minutes so legends and charts never get crushed by empty series
     totals_map = {}
     for date_str in sorted_dates:
@@ -145,15 +145,17 @@ async def get_domain_time(period: int = 30, current_user: dict = Depends(get_cur
     active_series = [name for name, _ in sorted(totals_map.items(), key=lambda kv: (-kv[1], kv[0]))]
     totals = [{"domain": name, "minutes": round(totals_map[name], 1)} for name in active_series]
 
-    # Format for chart (list of dicts, each having 'date' and the value for each active domain)
     result = []
     for d in sorted_dates:
         row = {"date": d}
         for name in active_series:
             row[name] = grouped[d].get(name, 0)
         result.append(row)
-        
+
     return {
+        "period": period if period > 0 else 0,
+        "period_label": _period_label(period),
+        "total_minutes": round(sum(totals_map.values())),
         "series": active_series,
         "totals": totals,
         "data": result

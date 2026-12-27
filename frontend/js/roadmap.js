@@ -1,7 +1,9 @@
 document.addEventListener("DOMContentLoaded", async () => {
     hydrateUserBadge();
     initPrepPlanForm();
-    await Promise.allSettled([loadPrepPlan(), loadRoadmaps()]);
+    const tasks = [loadPrepPlan()];
+    if (document.getElementById("roadmap-list")) tasks.push(loadRoadmaps());
+    await Promise.allSettled(tasks);
 });
 
 function prepEl(tag, className, text) {

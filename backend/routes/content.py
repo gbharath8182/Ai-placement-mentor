@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from copy import deepcopy
 from functools import lru_cache
 from typing import List
@@ -21,9 +22,18 @@ def builtin_curriculum():
     return load_curriculum()
 
 
+_DOUBLE_DASH_RE = re.compile(r"\s+--\s+")
+
+
+def _clean_prose(value):
+    return _DOUBLE_DASH_RE.sub(" \u2014 ", value) if isinstance(value, str) else value
+
+
 def serialize_doc(document):
     result = deepcopy(document)
     result["id"] = str(result.pop("_id", result.get("id", f"curriculum:{result.get('slug', '')}")))
+    if "description" in result:
+        result["description"] = _clean_prose(result["description"])
     return result
 
 

@@ -6,6 +6,10 @@
         return node;
     }
 
+    function normalizeProse(text) {
+        return String(text || '').replace(/\s+--\s+/g, ' \u2014 ');
+    }
+
     function validSlug(value) {
         return typeof value === 'string' && /^[a-zA-Z0-9_-]+$/.test(value);
     }
@@ -90,7 +94,7 @@
                 if (version) header.append(element('span', 'preview-tag', 'Version ' + version));
                 else if (domain.schema_version) header.append(element('span', 'preview-tag', 'Schema v' + domain.schema_version));
                 section.append(header);
-                if (domain.description) section.append(element('p', 'muted-text', domain.description));
+                if (domain.description) section.append(element('p', 'muted-text', normalizeProse(domain.description)));
                 const topics = curriculum.topics.filter(topic => topic.domain_slug === domain.slug);
                 section.append(topics.length ? topicList(topics, true) : element('p', 'empty-state', 'No lessons published in this path yet.'));
                 return section;
@@ -109,7 +113,7 @@
         const summary = element('summary');
         summary.append(element('span', 'domain-catalog-index', String(index + 1).padStart(2, '0')), element('span', 'published-domain-title', domain.title || domain.slug), element('span', 'domain-expand-label', 'View topics'));
         const content = element('div', 'published-domain-content');
-        if (domain.description) content.append(element('p', 'muted-text', domain.description));
+        if (domain.description) content.append(element('p', 'muted-text', normalizeProse(domain.description)));
         const status = element('p', 'catalog-status');
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');

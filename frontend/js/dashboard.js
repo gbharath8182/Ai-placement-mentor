@@ -17,7 +17,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     document.getElementById('domain-search')?.addEventListener('input', event => {
         const query = event.target.value.trim().toLowerCase();
-        renderDomains(dashboardDomains.filter(domain => `${domain.title} ${domain.description}`.toLowerCase().includes(query)));
+        renderDomains(query
+            ? dashboardDomains.filter(domain => `${domain.title} ${domain.description}`.toLowerCase().includes(query))
+            : getFeaturedDomains(dashboardDomains));
     });
     document.getElementById('close-drawer-btn').addEventListener('click', () => {
         activeTopicRequest += 1;
@@ -137,13 +139,37 @@ function dashboardElement(tag, className, text) {
     return result;
 }
 
+function normalizeProse(text) {
+    return String(text || '').replace(/\s+--\s+/g, ' \u2014 ');
+}
+
+function getFeaturedDomains(domains) {
+    if (!Array.isArray(domains) || domains.length <= 3) return domains || [];
+    const activeSlugs = new Set();
+    if (lastOverviewData) {
+        [...(lastOverviewData.continue || []), ...(lastOverviewData.reviews || [])].forEach(item => {
+            if (item?.domain_slug) activeSlugs.add(item.domain_slug);
+            else if (item?.slug) activeSlugs.add(String(item.slug).split('-').slice(0, 2).join('-'));
+        });
+    }
+    const ranked = domains.slice().sort((a, b) => {
+        const aScore = activeSlugs.has(a.slug) ? 0 : 1;
+        const bScore = activeSlugs.has(b.slug) ? 0 : 1;
+        return aScore - bScore;
+    });
+    return ranked.slice(0, 3);
+}
+
 async function loadDashboardDomains() {
     const grid = document.getElementById('domain-grid');
     try {
         const response = await authFetch('/domains');
         if (!response.ok) throw new Error('unavailable');
         dashboardDomains = await response.json();
-        renderDomains(dashboardDomains);
+        const query = document.getElementById('domain-search')?.value?.trim().toLowerCase() || '';
+        renderDomains(query
+            ? dashboardDomains.filter(domain => `${domain.title} ${domain.description}`.toLowerCase().includes(query))
+            : getFeaturedDomains(dashboardDomains));
     } catch {
         const notice = dashboardElement('div', 'workspace-empty', 'Learning paths could not be loaded. Your saved progress is unchanged. ');
         const retry = dashboardElement('button', 'btn-secondary', 'Retry');
@@ -309,6 +335,9 @@ async function loadStudyOverview() {
         const data = await response.json();
         if (!Array.isArray(data.continue) || !Array.isArray(data.reviews)) throw new Error('');
         lastOverviewData = data;
+        if (dashboardDomains.length && !(document.getElementById('domain-search')?.value?.trim())) {
+            renderDomains(getFeaturedDomains(dashboardDomains));
+        }
         renderStudyMainFromOverview(data);
         reviews.replaceChildren();
         document.getElementById('review-count').textContent = String(data.counts.review);
@@ -356,7 +385,7 @@ function renderDomains(domains) {
         card.type = 'button';
         card.setAttribute('aria-controls', 'topics-drawer');
         card.setAttribute('aria-expanded', 'false');
-        card.append(dashboardElement('span', 'domain-card-kicker', 'Learning path'), dashboardElement('span', 'domain-name', domain.title), dashboardElement('span', 'domain-desc', domain.description));
+        card.append(dashboardElement('span', 'domain-card-kicker', 'Learning path'), dashboardElement('span', 'domain-name', domain.title), dashboardElement('span', 'domain-desc', normalizeProse(domain.description)));
         const footer = dashboardElement('span', 'domain-card-foot');
         const count = Array.isArray(domain.topics) ? domain.topics.length : 0;
         footer.append(dashboardElement('span', '', count ? `${count} ${count === 1 ? 'lesson' : 'lessons'}` : 'Explore the curriculum'), dashboardElement('strong', '', 'View path →'));

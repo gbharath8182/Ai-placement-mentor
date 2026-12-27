@@ -2,9 +2,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     hydrateUser();
     document.getElementById("download-readiness-pdf-btn")?.addEventListener("click", downloadReadinessPdf);
     const [overview, domainTime, solved, coverage, spokenProgress] = await Promise.all([
-        fetchJson("/analytics/overview", {}),
-        fetchJson("/analytics/domain-time?period=30", { series: [], data: [] }),
-        fetchJson("/analytics/problems-solved?period=30", []),
+        fetchJson("/analytics/overview?period=0", {}),
+        fetchJson("/analytics/domain-time?period=0", { series: [], data: [] }),
+        fetchJson("/analytics/problems-solved?period=0", []),
         fetchJson("/analytics/skill-coverage", []),
         fetchJson("/mock-interview/spoken/progress", { delta: null })
     ]);
@@ -89,7 +89,7 @@ function renderCards(data) {
         ["Total Study", `${data.total_minutes || 0} min`],
         ["Active Domains", data.domains_active || 0],
         ["Topics Completed", data.problems_solved || 0],
-        ["Consistency", `${data.consistency_pct || 0}%`]
+        ["Consistency (30d)", `${data.consistency_pct || 0}%`]
     ];
     const container = document.getElementById("analytics-cards");
     container.replaceChildren(...cards.map(([label, value]) => {
@@ -132,17 +132,18 @@ function renderDomainTime(payload) {
             .map(([domain, minutes]) => ({ domain, minutes }));
     }
 
+    const periodLabel = payload?.period_label || "All time";
     if (!totals.length) {
         if (wrap) wrap.hidden = true;
         if (emptyEl) emptyEl.hidden = false;
-        if (metaEl) metaEl.textContent = "0 min logged";
+        if (metaEl) metaEl.textContent = `${periodLabel} · 0 min logged`;
         return;
     }
 
     if (wrap) wrap.hidden = false;
     if (emptyEl) emptyEl.hidden = true;
     const totalMinutes = totals.reduce((acc, item) => acc + Number(item.minutes || 0), 0);
-    if (metaEl) metaEl.textContent = `${Math.round(totalMinutes)} min · ${totals.length} active`;
+    if (metaEl) metaEl.textContent = `${periodLabel} · ${Math.round(totalMinutes)} min · ${totals.length} active`;
 
     const shown = totals.slice(0, 10);
     const dynamicHeight = Math.max(220, shown.length * 36 + 44);
@@ -207,8 +208,19 @@ function withAlpha(color, alpha) {
 }
 
 function renderSolved(rows) {
+    const wrap = document.getElementById("solved-wrap");
+    const emptyEl = document.getElementById("solved-empty");
+    const canvas = document.getElementById("solved-chart");
+    if (!Array.isArray(rows) || !rows.length) {
+        if (wrap) wrap.hidden = true;
+        if (emptyEl) emptyEl.hidden = false;
+        return;
+    }
+    if (wrap) wrap.hidden = false;
+    if (emptyEl) emptyEl.hidden = true;
+    if (!canvas) return;
     const theme = chartTheme();
-    new Chart(document.getElementById("solved-chart"), {
+    new Chart(canvas, {
         type: "line",
         data: { labels: rows.map(row => row.date), datasets: [{ label: "Solved", data: rows.map(row => row.count), borderColor: theme.accent, backgroundColor: withAlpha(theme.accent, 0.14), fill: true, tension: .3, borderWidth: 2, pointRadius: 3 }] },
         options: {
