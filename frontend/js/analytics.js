@@ -111,30 +111,110 @@ function renderCards(data) {
 
 function renderDomainTime(payload) {
     const theme = chartTheme();
-    const labels = payload.data.map(row => row.date);
-    const colors = [theme.accent, theme.secondary, "#7b949f", "#809276", "#9fab93", "#536f49"];
-    new Chart(document.getElementById("domain-time-chart"), {
+    const canvas = document.getElementById("domain-time-chart");
+    const wrap = document.getElementById("domain-time-wrap");
+    const emptyEl = document.getElementById("domain-time-empty");
+    const metaEl = document.getElementById("domain-time-meta");
+    if (!canvas) return;
+
+    // Prefer backend-sorted totals; fall back to aggregating payload.data client-side
+    let totals = Array.isArray(payload?.totals) && payload.totals.length
+        ? payload.totals.filter(item => Number(item.minutes) > 0)
+        : [];
+    if (!totals.length && Array.isArray(payload?.series) && Array.isArray(payload?.data)) {
+        const map = {};
+        payload.series.forEach(name => {
+            const sum = payload.data.reduce((acc, row) => acc + (Number(row[name]) || 0), 0);
+            if (sum > 0) map[name] = Math.round(sum * 10) / 10;
+        });
+        totals = Object.entries(map)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([domain, minutes]) => ({ domain, minutes }));
+    }
+
+    if (!totals.length) {
+        if (wrap) wrap.hidden = true;
+        if (emptyEl) emptyEl.hidden = false;
+        if (metaEl) metaEl.textContent = "0 min logged";
+        return;
+    }
+
+    if (wrap) wrap.hidden = false;
+    if (emptyEl) emptyEl.hidden = true;
+    const totalMinutes = totals.reduce((acc, item) => acc + Number(item.minutes || 0), 0);
+    if (metaEl) metaEl.textContent = `${Math.round(totalMinutes)} min · ${totals.length} active`;
+
+    const shown = totals.slice(0, 10);
+    const dynamicHeight = Math.max(220, shown.length * 36 + 44);
+    if (wrap) wrap.style.height = `${dynamicHeight}px`;
+
+    const labels = shown.map(item => item.domain);
+    const values = shown.map(item => item.minutes);
+    const barColors = shown.map((_, i) => i === 0 ? theme.secondary : theme.accent);
+
+    new Chart(canvas, {
         type: "bar",
-        data: { labels, datasets: payload.series.map((name, i) => ({ label: name, data: payload.data.map(row => row[name] || 0), backgroundColor: colors[i % colors.length] })) },
+        data: {
+            labels,
+            datasets: [{
+                label: "Minutes",
+                data: values,
+                backgroundColor: barColors,
+                borderRadius: 5,
+                maxBarThickness: 22
+            }]
+        },
         options: {
+            indexAxis: "y",
             responsive: true,
-            plugins: { legend: { labels: { color: theme.textMain } } },
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => {
+                            const mins = Number(ctx.raw || 0);
+                            const pct = totalMinutes > 0 ? Math.round((mins / totalMinutes) * 100) : 0;
+                            return ` ${mins} min (${pct}%)`;
+                        }
+                    }
+                }
+            },
             scales: {
-                x: { stacked: true, ticks: { color: theme.muted }, grid: { color: theme.border } },
-                y: { stacked: true, beginAtZero: true, ticks: { color: theme.muted }, grid: { color: theme.border } }
+                x: {
+                    beginAtZero: true,
+                    ticks: { color: theme.muted, callback: (v) => `${v}m` },
+                    grid: { color: theme.border }
+                },
+                y: {
+                    ticks: { color: theme.textMain, font: { size: 12 } },
+                    grid: { display: false }
+                }
             }
         }
     });
+}
+
+function withAlpha(color, alpha) {
+    const hex = String(color || "").trim();
+    const match = hex.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!match) return `rgba(105, 217, 200, ${alpha})`;
+    const full = match[1].length === 3 ? match[1].split("").map(c => c + c).join("") : match[1];
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 function renderSolved(rows) {
     const theme = chartTheme();
     new Chart(document.getElementById("solved-chart"), {
         type: "line",
-        data: { labels: rows.map(row => row.date), datasets: [{ label: "Solved", data: rows.map(row => row.count), borderColor: theme.accent, backgroundColor: "rgba(105, 217, 200, .12)", fill: true, tension: .3 }] },
+        data: { labels: rows.map(row => row.date), datasets: [{ label: "Solved", data: rows.map(row => row.count), borderColor: theme.accent, backgroundColor: withAlpha(theme.accent, 0.14), fill: true, tension: .3, borderWidth: 2, pointRadius: 3 }] },
         options: {
             responsive: true,
-            plugins: { legend: { labels: { color: theme.textMain } } },
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
             scales: {
                 x: { ticks: { color: theme.muted }, grid: { color: theme.border } },
                 y: { beginAtZero: true, ticks: { precision: 0, color: theme.muted }, grid: { color: theme.border } }
@@ -147,10 +227,11 @@ function renderCoverage(rows) {
     const theme = chartTheme();
     new Chart(document.getElementById("coverage-chart"), {
         type: "radar",
-        data: { labels: rows.map(row => row.domain), datasets: [{ label: "Coverage %", data: rows.map(row => row.coverage), borderColor: theme.secondary, backgroundColor: "rgba(230, 164, 125, .14)" }] },
+        data: { labels: rows.map(row => row.domain), datasets: [{ label: "Coverage %", data: rows.map(row => row.coverage), borderColor: theme.secondary, backgroundColor: withAlpha(theme.secondary, 0.16), borderWidth: 2 }] },
         options: {
             responsive: true,
-            plugins: { legend: { labels: { color: theme.textMain } } },
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
             scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { color: theme.muted, backdropColor: "transparent" }, grid: { color: theme.border }, angleLines: { color: theme.border }, pointLabels: { color: theme.textMain } } }
         }
     });

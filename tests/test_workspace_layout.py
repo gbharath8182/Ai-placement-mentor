@@ -22,8 +22,8 @@ class Page(HTMLParser):
 @pytest.mark.parametrize("name", WORKSPACE_PAGES + AUTH_PAGES + ("learn",))
 def test_every_workspace_and_auth_page_loads_shared_shell(name):
     page = Page(name)
-    assert sum(tag == "link" and attrs.get("href") == "/static/css/app.css" for tag, attrs in page.elements) == 1
-    scripts = [attrs for tag, attrs in page.elements if tag == "script" and attrs.get("src") == "/static/js/app-shell.js"]
+    assert sum(tag == "link" and attrs.get("href", "").split("?")[0] == "/static/css/app.css" for tag, attrs in page.elements) == 1
+    scripts = [attrs for tag, attrs in page.elements if tag == "script" and attrs.get("src", "").split("?")[0] == "/static/js/app-shell.js"]
     assert len(scripts) == 1 and "defer" in scripts[0]
 
 
@@ -72,8 +72,12 @@ def test_spoken_interview_has_explicit_consent_local_mirror_and_review_controls(
     assert len(ids) == len(set(ids))
     assert {
         "mi-last-session", "mi-featured-modes", "mi-quick-voice", "mi-quick-hr", "mi-quick-exam",
-        "spoken-consent", "spoken-video", "spoken-transcript", "spoken-record", "spoken-submit", "spoken-delete", "spoken-report",
+        "spoken-consent", "spoken-video", "spoken-record", "spoken-stop", "spoken-silence-ring-fg",
+        "spoken-transcript-drawer", "spoken-transcript-toggle", "spoken-waveform", "spoken-subtitle-bar",
+        "spoken-delete", "spoken-report",
     } <= set(ids)
+    # Hands-free voice-to-voice room must NOT include a manual transcript typing textarea
+    assert "spoken-transcript" not in ids
     video = next(attrs for tag, attrs in page.elements if tag == "video")
     assert "muted" in video and "playsinline" in video
     consent = next(attrs for tag, attrs in page.elements if attrs.get("id") == "spoken-consent")

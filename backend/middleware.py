@@ -34,9 +34,13 @@ class SafetyMiddleware:
                     (b"permissions-policy", b"camera=(self), microphone=(self), geolocation=()"),
                 ])
                 private = b"authorization" in headers or path.startswith(("/auth/", "/ai/", "/resume/", "/mock-interview/", "/progress/", "/learning/", "/workspace/", "/activity/", "/analytics/", "/aptitude/", "/fundamentals/", "/prep-plan"))
-                if private:
+                always_fresh = path in {"/sw.js", "/mock-interview", "/dashboard", "/analytics"}
+                if private or always_fresh:
                     response_headers = [(key, value) for key, value in response_headers if key.lower() != b"cache-control"]
                     response_headers.append((b"cache-control", b"no-store"))
+                elif path.startswith("/static/"):
+                    response_headers = [(key, value) for key, value in response_headers if key.lower() != b"cache-control"]
+                    response_headers.append((b"cache-control", b"no-cache, must-revalidate"))
                 elif not any(key.lower() == b"cache-control" for key, value in response_headers):
                     response_headers.append((b"cache-control", b"no-cache"))
                 message = {**message, "headers": response_headers}

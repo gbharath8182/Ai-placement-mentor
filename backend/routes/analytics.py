@@ -136,15 +136,26 @@ async def get_domain_time(period: int = 30, current_user: dict = Depends(get_cur
     # Sort dates
     sorted_dates = sorted(grouped.keys())
     
-    # Format for chart (list of dicts, each having 'date' and the value for each domain)
+    # Filter to domains with > 0 minutes so legends and charts never get crushed by empty series
+    totals_map = {}
+    for date_str in sorted_dates:
+        for name, minutes in grouped[date_str].items():
+            if minutes > 0:
+                totals_map[name] = totals_map.get(name, 0) + minutes
+    active_series = [name for name, _ in sorted(totals_map.items(), key=lambda kv: (-kv[1], kv[0]))]
+    totals = [{"domain": name, "minutes": round(totals_map[name], 1)} for name in active_series]
+
+    # Format for chart (list of dicts, each having 'date' and the value for each active domain)
     result = []
     for d in sorted_dates:
         row = {"date": d}
-        row.update(grouped[d])
+        for name in active_series:
+            row[name] = grouped[d].get(name, 0)
         result.append(row)
         
     return {
-        "series": list(series_names),
+        "series": active_series,
+        "totals": totals,
         "data": result
     }
 

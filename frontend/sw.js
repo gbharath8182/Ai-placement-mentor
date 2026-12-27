@@ -1,4 +1,4 @@
-const CACHE_NAME = "placement-mentor-lessons-v1";
+const CACHE_NAME = "placement-mentor-lessons-v3";
 const CORE_SHELL_URLS = [
     "/",
     "/learn",
@@ -81,17 +81,16 @@ self.addEventListener("fetch", (event) => {
 
     if (url.pathname.startsWith("/static/") || url.pathname === "/manifest.webmanifest") {
         event.respondWith(
-            caches.match(request).then((cached) => {
-                const fetchPromise = fetch(request).then((networkRes) => {
+            fetch(request, { cache: "no-store" })
+                .then((networkRes) => {
                     const cacheHeader = (networkRes.headers.get("cache-control") || "").toLowerCase();
                     if (networkRes.ok && !cacheHeader.includes("no-store")) {
                         const copy = networkRes.clone();
                         caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                     }
                     return networkRes;
-                }).catch(() => cached);
-                return cached || fetchPromise;
-            })
+                })
+                .catch(() => caches.match(request))
         );
         return;
     }

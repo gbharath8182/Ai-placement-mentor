@@ -206,7 +206,7 @@ async def pwa_service_worker():
     return FileResponse(
         "frontend/sw.js",
         media_type="application/javascript",
-        headers={"Cache-Control": "no-cache"},
+        headers={"Cache-Control": "no-store, max-age=0"},
     )
 
 if __name__ == "__main__":

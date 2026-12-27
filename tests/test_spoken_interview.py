@@ -298,6 +298,30 @@ def test_audio_provider_classifies_errors_without_exposing_provider_body(monkeyp
     assert caught.value.kind == kind and "secret" not in caught.value.message
 
 
+def test_interview_modes_and_audio_mime_aliases(context):
+    practice_id = start(context, interview_mode="practice")
+    practice_session = context.sessions.documents[practice_id]
+    assert practice_session["proctored"] is False
+    practice_ans = submit(context, practice_id)
+    assert practice_ans.status_code == 200
+    assert practice_ans.json()["interview_mode"] == "practice"
+    assert practice_ans.json()["coaching_hint"]
+
+    formal_id = start(context, interview_mode="formal")
+    formal_session = context.sessions.documents[formal_id]
+    assert formal_session["proctored"] is True
+    formal_ans = submit(context, formal_id)
+    assert formal_ans.status_code == 200
+    assert formal_ans.json()["interview_mode"] == "formal"
+    assert formal_ans.json()["coaching_hint"] is None
+
+    # MIME alias audio/x-wav and codecs parameter should normalize cleanly
+    base = f"/mock-interview/spoken/transcribe/{practice_id}/2"
+    res = context.client.post(base, content=wav_bytes(), headers={"Content-Type": "audio/x-wav; codecs=pcm"})
+    assert res.status_code == 200
+    assert "Leaf" in res.json()["transcript"]
+
+
 def test_audio_provider_rejects_invalid_audio_and_transcription(monkeypatch):
     monkeypatch.setattr(spoken.settings, "GROQ_API_KEY", "offline-key")
     service = InterviewAudio(httpx.MockTransport(lambda request: httpx.Response(200, content=b"<html>bad</html>")))

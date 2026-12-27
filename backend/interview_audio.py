@@ -1,5 +1,6 @@
 import io
 import json
+import logging
 import wave
 
 import httpx
@@ -8,6 +9,7 @@ from backend.ai_provider import AIProviderError, API_URL, classify_error
 from backend.config import settings
 
 
+logger = logging.getLogger("uvicorn.error")
 VOICES = {"autumn": "Autumn", "diana": "Diana", "hannah": "Hannah"}
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 AUDIO_TYPES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/wav": "wav", "audio/mpeg": "mp3"}
@@ -35,6 +37,7 @@ class InterviewAudio:
                             code = None
                         if code == "model_terms_required":
                             raise AIProviderError("model_terms_required", "The administrator must accept the Orpheus English model terms in the Groq console before interviewer voice playback is enabled.")
+                        logger.warning("groq_audio_error endpoint=%s status=%d code=%s", endpoint, response.status_code, code or "unknown")
                         raise classify_error(response.status_code)
                     chunks = []
                     size = 0
@@ -58,7 +61,8 @@ class InterviewAudio:
                 raise ValueError
             return text.strip()
         except (ValueError, KeyError, TypeError):
-            raise AIProviderError("invalid_response", "No usable transcript was returned. Retry recording or type your answer.", True) from None
+            logger.warning("groq_stt_invalid_response content_type=%s bytes=%d", content_type, len(content))
+            raise AIProviderError("invalid_response", "No usable transcript was returned. Please speak clearly and retry.", True) from None
 
     async def speak(self, text, voice):
         clean = " ".join(str(text or "").replace("`", "").replace("*", "").split())

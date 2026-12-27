@@ -85,7 +85,7 @@ async function miLoadLastSession() {
             const s = top.data;
             const trackLabel = (s.interview_type || "technical").replace(/^\w/, c => c.toUpperCase());
             const statusLabel = s.status === "completed" ? "Completed" : s.status === "ended" ? "Ended" : "In progress";
-            const proctorLabel = s.proctored ? "Exam mode" : "Practice mode";
+            const proctorLabel = s.proctored ? "Formal Interview" : "Practice mode";
             titleEl.textContent = `${trackLabel} Spoken Round · ${s.domain || s.domain_slug || "Interview"}`;
             const parts = [statusLabel, proctorLabel];
             if (typeof s.answered === "number") parts.push(`${s.answered}/${s.num_questions || 5} stages`);

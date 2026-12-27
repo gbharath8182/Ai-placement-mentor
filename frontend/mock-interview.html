@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mock Interview - AI Placement Mentor</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/app.css">
-    <link rel="stylesheet" href="/static/css/spoken-interview.css">
-    <script src="/static/js/app-shell.js" defer></script>
+    <link rel="stylesheet" href="/static/css/style.css?v=20261227">
+    <link rel="stylesheet" href="/static/css/app.css?v=20261227">
+    <link rel="stylesheet" href="/static/css/spoken-interview.css?v=20261227">
+    <script src="/static/js/app-shell.js?v=20261227" defer></script>
+    <script>(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();</script>
 </head>
 <body>
     <nav class="app-fallback-nav" aria-label="Primary">
@@ -21,15 +22,15 @@
         <div id="mi-status-banner" class="ui-status-banner is-error hidden" role="alert" aria-live="assertive"></div>
 
         <div id="mi-loading" role="status" aria-live="polite" class="mi-page-panel glass-panel hidden">
-            <p>Loading...</p>
+            <p>Loading interview studio...</p>
         </div>
 
         <div id="mi-domain-select" class="mi-page-panel glass-panel">
             <div id="mi-domain-grid-wrap">
                 <header class="dashboard-hero mi-hub-hero">
-                    <p class="workspace-eyebrow">Career / Text · Voice · HR · Exam Simulation</p>
+                    <p class="workspace-eyebrow">Career / Voice-to-Voice Interview Studio</p>
                     <h1 class="dashboard-title">Mock <span class="title-accent">interviews.</span></h1>
-                    <p class="dashboard-subtitle">Choose a format tailored to how you are evaluated—from written rubric rounds and hands-free voice follow-ups to HR coaching or fullscreen exam simulation.</p>
+                    <p class="dashboard-subtitle">Hands-free spoken engineering interviews with automatic silence detection, transcript-grounded follow-ups, and clear evidence-based feedback.</p>
                 </header>
 
                 <section id="mi-last-session" class="mi-last-session" aria-label="Last interview session">
@@ -37,7 +38,7 @@
                         <p class="spoken-eyebrow">Last session</p>
                         <strong id="mi-last-session-title">Checking recent sessions…</strong>
                         <p id="mi-last-session-meta" class="mi-last-session-meta">Loading your latest interview summary and score evidence.</p>
-                        <p id="mi-spoken-delta" class="mi-last-session-meta hidden" style="color:var(--accent-secondary);margin-top:4px;"></p>
+                        <p id="mi-spoken-delta" class="mi-last-session-meta hidden mi-delta-line"></p>
                     </div>
                     <div class="mi-last-session-actions" id="mi-last-session-actions"></div>
                 </section>
@@ -45,61 +46,48 @@
                 <section aria-label="Interview formats">
                     <div class="mi-section-head">
                         <div>
-                            <h2>Choose an interview format</h2>
-                            <p>Every mode runs against your selected focus domain and optional resume context.</p>
+                            <h2>Choose an interview mode</h2>
+                            <p>Both voice modes run hands-free with automatic turn-taking and Groq Whisper transcription.</p>
                         </div>
                         <span class="detail-chip" id="mi-active-domain-pill">Focus: Loading domain…</span>
                     </div>
                     <div class="mi-featured-modes" id="mi-featured-modes">
-                        <article class="mi-format-card">
-                            <span class="mi-format-badge">01 / Written Practice</span>
-                            <h3>Text &amp; Coding Round</h3>
-                            <p>Timed-pace typed engineering or coding questions with hints, rubric scoring, and step-by-step Explain More coaching.</p>
-                            <div class="mi-format-actions">
-                                <button type="button" class="btn-primary mi-quick-text-btn" data-quick-mode="coding">Start Coding Round</button>
-                                <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="technical">Technical Q&amp;A</button>
-                            </div>
-                        </article>
-
                         <article class="mi-format-card mi-format-card-featured">
-                            <span class="mi-format-badge">02 / Spoken Studio</span>
-                            <h3>Camera &amp; Voice Conversation</h3>
-                            <p>Hands-free spoken dialogue that remembers your answers and probes real architecture decisions. Video stays local in your browser.</p>
+                            <span class="mi-format-badge">01 / Conversational · Flexible</span>
+                            <h3>Practice Mode</h3>
+                            <p>Voice-to-voice dialogue with optional camera mirror, live captions, question replay, and brief coaching hints after each answer. Notes and tabs stay allowed.</p>
                             <div class="mi-format-actions">
-                                <button type="button" class="btn-primary" id="mi-quick-voice">Start Voice Session →</button>
+                                <button type="button" class="btn-primary" id="mi-quick-voice">Start Practice Mode</button>
+                                <button type="button" class="btn-secondary" id="mi-quick-hr">HR &amp; Behavioral</button>
                             </div>
                         </article>
 
-                        <article class="mi-format-card">
-                            <span class="mi-format-badge">03 / STAR &amp; Delivery</span>
-                            <h3>HR &amp; Behavioral Coach</h3>
-                            <p>Practice plain-English ownership, conflict resolution, and STAR stories with spoken or typed follow-ups—zero irrelevant coding prompts.</p>
+                        <article class="mi-format-card mi-format-card-formal">
+                            <span class="mi-format-badge">02 / Simulated · Fullscreen</span>
+                            <h3>Private / Formal Interview</h3>
+                            <p>Realistic camera + voice-to-voice simulation with strict automatic turn-taking, no hints, no typing, fullscreen focus guard, and a clean post-interview report.</p>
                             <div class="mi-format-actions">
-                                <button type="button" class="btn-primary" id="mi-quick-hr">Start HR Mode →</button>
-                                <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="hr">Typed HR</button>
+                                <button type="button" class="btn-primary" id="mi-quick-exam">Start Formal Interview</button>
                             </div>
                         </article>
-
-                        <article class="mi-format-card">
-                            <span class="mi-format-badge">04 / Fullscreen Guard</span>
-                            <h3>Exam Simulation Mode</h3>
-                            <p>Mixed placement panel locked to fullscreen with tab-switch detection and a 3-strike integrity log for real test discipline.</p>
-                            <div class="mi-format-actions">
-                                <button type="button" class="btn-primary" id="mi-quick-exam">Launch Exam Simulation →</button>
-                            </div>
-                        </article>
+                    </div>
+                    <div class="mi-secondary-modes">
+                        <span>Prefer written practice?</span>
+                        <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="coding">Written Coding Round</button>
+                        <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="technical">Written Technical Q&amp;A</button>
+                        <button type="button" class="btn-secondary mi-quick-text-btn" data-quick-mode="hr">Written HR</button>
                     </div>
                 </section>
 
                 <section class="mi-domain-section" aria-label="Focus domain selection">
                     <div class="mi-section-head">
                         <div>
-                            <h2>Focus domain &amp; custom context</h2>
-                            <p>Select a domain below to set it active or open the full round configurator with project summary overrides.</p>
+                            <h2>Focus domain</h2>
+                            <p>Select the domain you want to interview on, or customize project context before starting.</p>
                         </div>
                     </div>
                     <div id="mi-domain-grid" class="mi-domain-grid"></div>
-                    <p id="mi-domain-empty" class="hidden" style="color: var(--text-muted); margin-top: 12px;">
+                    <p id="mi-domain-empty" class="hidden mi-empty-note">
                         No domains with interview content yet. Check back soon.
                     </p>
                 </section>
@@ -108,61 +96,88 @@
             <div id="mi-mode-grid-wrap" class="hidden">
                 <button class="mi-back-link" id="mi-back-to-domains">&larr; Change domain</button>
                 <h2>Choose a Mode</h2>
-                <p>Select how you want to be interviewed.</p>
-                <div style="margin: 12px 0 18px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                        <label for="mi-project-context" class="form-label" style="margin:0;">Resume / project summary (optional, tailored questions)</label>
+                <p>Start a spoken hands-free interview or a written rubric round for this domain.</p>
+                <div class="mi-context-block">
+                    <div class="mi-context-head">
+                        <label for="mi-project-context" class="form-label">Resume / project summary (optional, tailored questions)</label>
                         <button type="button" class="btn-chip mi-load-projects-btn" data-target="mi-project-context">Load from Resume Studio</button>
                     </div>
-                    <textarea id="mi-project-context" class="form-input" rows="3" maxlength="4000" style="width:100%;" placeholder="Paste key projects, stack, metrics, or a role description to tailor questions to your real work..."></textarea>
+                    <textarea id="mi-project-context" class="form-input" rows="3" maxlength="4000" placeholder="Paste key projects, stack, metrics, or a role description to tailor questions to your real work..."></textarea>
                 </div>
                 <div class="mi-mode-grid">
-                    <button class="mi-mode-btn" data-mode="coding">Coding<span class="mi-mode-desc">AI-generated coding questions for this domain</span></button>
-                    <button class="mi-mode-btn" data-mode="hr">HR / Behavioral<span class="mi-mode-desc">Soft skills, teamwork, innovation</span></button>
-                    <button class="mi-mode-btn" data-mode="technical">Technical Panel<span class="mi-mode-desc">In-depth engineering interview</span></button>
-                    <button class="mi-mode-btn" data-mode="mixed">Mixed<span class="mi-mode-desc">A bit of everything</span></button>
+                    <button class="mi-mode-btn" data-mode="coding">Written Coding<span class="mi-mode-desc">AI-generated coding questions for this domain</span></button>
+                    <button class="mi-mode-btn" data-mode="hr">Written HR / Behavioral<span class="mi-mode-desc">Soft skills, teamwork, innovation</span></button>
+                    <button class="mi-mode-btn" data-mode="technical">Written Technical Panel<span class="mi-mode-desc">In-depth engineering interview</span></button>
+                    <button class="mi-mode-btn" data-mode="mixed">Written Mixed<span class="mi-mode-desc">A bit of everything</span></button>
                 </div>
-                <button type="button" class="spoken-mode-card" id="spoken-open"><span class="spoken-eyebrow">Camera & voice / New practice format</span><strong>A conversation, not a questionnaire.</strong><span>Speak about your work. Your AI interviewer listens, remembers your answers and asks relevant follow-ups.</span><span class="spoken-mode-action">Set up spoken interview →</span></button>
+                <button type="button" class="spoken-mode-card" id="spoken-open">
+                    <span class="spoken-eyebrow">Camera &amp; voice / Hands-free</span>
+                    <strong>Open the Voice-to-Voice Studio.</strong>
+                    <span>No typing box. The interviewer speaks, listens automatically, and probes the exact engineering details you mention.</span>
+                    <span class="spoken-mode-action">Configure Practice or Formal mode &rarr;</span>
+                </button>
             </div>
         </div>
 
         <section id="spoken-studio" class="hidden" aria-label="Spoken interview studio">
-            <header class="spoken-heading"><div><p class="spoken-eyebrow">Interview studio / Camera & voice</p><h1>Practice the conversation.</h1><p>A structured face-to-face technical and behavioral interview. Pick your round type, stage depth, and evaluation criteria below.</p></div><button type="button" id="spoken-back" class="btn-secondary">Back to interview modes</button></header>
-            <p id="spoken-status" class="ui-status-banner" role="status" aria-live="polite" hidden></p>
+            <header class="spoken-heading">
+                <div>
+                    <p class="spoken-eyebrow">Interview studio / Hands-free voice-to-voice</p>
+                    <h1>Voice <span class="title-accent">interview room.</span></h1>
+                    <p>Configure your mode, focus track, and voice. Use headphones to prevent microphone echo.</p>
+                </div>
+                <button type="button" id="spoken-back" class="btn-secondary">Back to interview modes</button>
+            </header>
+
+            <p id="spoken-setup-status" class="ui-status-banner" role="status" aria-live="polite" hidden></p>
+
             <div id="spoken-setup" class="spoken-setup glass-panel">
-                <div><h2>Configure your interview round.</h2><p>Choose your focus track, stage criteria, and voice. Use headphones to prevent echo.</p>
+                <div class="spoken-setup-main">
+                    <h2>1. Select interview mode</h2>
+                    <div class="spoken-mode-picker" role="radiogroup" aria-label="Interview mode">
+                        <button type="button" class="spoken-mode-option is-selected" data-mode-choice="practice" role="radio" aria-checked="true">
+                            <span class="spoken-mode-option-tag">Flexible</span>
+                            <strong>Practice Mode</strong>
+                            <span>Voice-to-voice (camera optional). Replay questions, live captions, and optional coaching hints after each answer.</span>
+                        </button>
+                        <button type="button" class="spoken-mode-option" data-mode-choice="exam" role="radio" aria-checked="false">
+                            <span class="spoken-mode-option-tag">Strict simulation</span>
+                            <strong>Private / Formal Interview</strong>
+                            <span>Camera + voice-to-voice in fullscreen. No hints, no typing, strict auto turn-taking, and a final evaluation report.</span>
+                        </button>
+                    </div>
+                    <select id="spoken-proctor-mode" class="sr-only" aria-label="Interview environment">
+                        <option value="practice" selected>Practice mode</option>
+                        <option value="exam">Private / Formal Interview</option>
+                    </select>
+
+                    <h2>2. Configure round</h2>
                     <div class="spoken-fields">
                         <div>
                             <label for="spoken-type">Interview track</label>
-                            <select id="spoken-type">
+                            <select id="spoken-type" class="form-select">
                                 <option value="technical" selected>Domain &amp; Systems Deep-Dive</option>
                                 <option value="project">Project &amp; Architecture Defense</option>
                                 <option value="coding">DSA &amp; Complexity Walk-through</option>
                                 <option value="behavioral">Behavioral (STAR &amp; Ownership)</option>
                                 <option value="hr">HR &amp; Culture Fit</option>
-                                <option value="communication">Communication &amp; Simplicity Coaching</option>
+                                <option value="communication">Communication &amp; Simplicity</option>
                                 <option value="panel">Full Placement Panel (Mixed)</option>
                             </select>
                         </div>
                         <div>
                             <label for="spoken-difficulty">Target depth</label>
-                            <select id="spoken-difficulty">
+                            <select id="spoken-difficulty" class="form-select">
                                 <option value="fresher">Entry / Intern (Foundations)</option>
                                 <option value="intermediate" selected>SDE-1 / Mid (Trade-offs)</option>
                                 <option value="advanced">Deep Systems (Architecture)</option>
                             </select>
                         </div>
                     </div>
-                    <label for="spoken-role">Target role (optional)</label><input id="spoken-role" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
-                        <label for="spoken-project-context" style="margin:0;">Projects / resume summary (optional)</label>
-                        <button type="button" class="btn-chip mi-load-projects-btn" data-target="spoken-project-context">Load from Resume Studio</button>
-                    </div>
-                    <textarea id="spoken-project-context" maxlength="4000" rows="3" placeholder="Optional: paste your projects or resume summary so questions probe your real architecture decisions..."></textarea>
                     <div class="spoken-fields">
                         <div>
-                            <label for="spoken-count">Round structure &amp; criteria</label>
-                            <select id="spoken-count">
+                            <label for="spoken-count">Round length</label>
+                            <select id="spoken-count" class="form-select">
                                 <option value="3">Quick Screen · 3 stages (~10 min)</option>
                                 <option value="5" selected>Standard Round · 5 stages (~18 min)</option>
                                 <option value="8">Full Panel · 8 stages (~30 min)</option>
@@ -170,42 +185,151 @@
                         </div>
                         <div>
                             <label for="spoken-voice">Interviewer voice</label>
-                            <select id="spoken-voice"><option value="hannah">Hannah</option><option value="diana">Diana</option><option value="autumn">Autumn</option></select>
-                        </div>
-                    </div>
-                    <div id="spoken-criteria-box" class="exhibit-insight" style="margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.85rem;"></div>
-                    <div class="spoken-fields">
-                        <div>
-                            <label for="spoken-proctor-mode">Interview environment</label>
-                            <select id="spoken-proctor-mode">
-                                <option value="practice" selected>Practice mode (flexible — no fullscreen lock or tab penalties)</option>
-                                <option value="exam">Exam simulation mode (fullscreen locked + tab-switch 3-strike guard)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="spoken-turn-mode">Turn flow</label>
-                            <select id="spoken-turn-mode">
-                                <option value="handsfree" selected>Hands-free conversation (auto-pause detection &amp; follow-ups)</option>
-                                <option value="manual">Manual review (stop and edit transcript before sending)</option>
+                            <select id="spoken-voice" class="form-select">
+                                <option value="hannah">Hannah</option>
+                                <option value="diana">Diana</option>
+                                <option value="autumn">Autumn</option>
                             </select>
                         </div>
                     </div>
-                    <button type="button" id="spoken-preview" class="btn-secondary" style="margin-top: 10px;">Listen to voice sample</button><p class="spoken-small">Uses Groq Orpheus speech when available, with automatic browser speech fallback so questions stay audible.</p><label for="spoken-saved">Recent saved sessions (up to 50)</label><select id="spoken-saved"><option value="">No saved session selected</option></select>
+                    <label for="spoken-role">Target role (optional)</label>
+                    <input id="spoken-role" class="form-input" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
+                    <div class="mi-context-head spoken-context-head">
+                        <label for="spoken-project-context">Projects / resume summary (optional)</label>
+                        <button type="button" class="btn-chip mi-load-projects-btn" data-target="spoken-project-context">Load from Resume Studio</button>
+                    </div>
+                    <textarea id="spoken-project-context" class="form-input" maxlength="4000" rows="3" placeholder="Optional: paste your projects or resume summary so follow-ups probe your real architecture decisions..."></textarea>
+
+                    <div id="spoken-criteria-box" class="spoken-criteria-box"></div>
+
+                    <div class="spoken-inline-actions">
+                        <button type="button" id="spoken-preview" class="btn-secondary">Preview interviewer voice</button>
+                    </div>
+                    <p class="spoken-small">Uses Groq Orpheus speech when available, with automatic browser speech synthesis fallback so questions stay audible.</p>
                 </div>
-                <div class="spoken-privacy"><p class="spoken-eyebrow">You control the session</p><h3>Camera stays on your device.</h3><p>Your camera is a local mirror for face-to-face practice. We do not upload video, track your gaze or score your appearance.</p><p>When you stop a recording, that answer’s audio is sent to Groq for transcription, then discarded by this app. Confirmed text answers and practice feedback are saved in your account until you delete the session. Groq’s own data policy also applies.</p><p>Sessions accept answers for 24 hours. Each recording is limited to 3 minutes or 8 MB. Feedback evaluates the confirmed transcript across Clarity, Relevance, Specific Evidence, and Technical Reasoning—not accent or eye contact. See our <a href="/privacy">Privacy Policy</a>.</p><label class="spoken-check"><input type="checkbox" id="spoken-camera" checked> Enable my local camera mirror</label><label class="spoken-check"><input type="checkbox" id="spoken-consent"> I agree to send recorded audio for transcription and save confirmed answers and feedback.</label><div class="spoken-actions"><button type="button" id="spoken-start" class="btn-primary">Start practice session</button><button type="button" id="spoken-resume" class="btn-secondary hidden">Resume saved session</button><button type="button" id="spoken-delete-saved" class="btn-secondary hidden">Delete saved session</button></div></div>
+
+                <aside class="spoken-privacy">
+                    <p class="spoken-eyebrow">Audio &amp; Privacy</p>
+                    <h3>Local camera. Ephemeral audio.</h3>
+                    <p>Your camera stream stays strictly in your browser as a local mirror. We never upload video, track gaze, or score appearance or accent.</p>
+                    <p>When silence is detected (~2.7s pause) or you tap <strong>Done Speaking</strong>, that answer’s audio blob is sent to Groq Whisper for transcription and immediately discarded by this server. Confirmed transcripts and feedback stay in your account until deleted. See our <a href="/privacy">Privacy Policy</a>.</p>
+                    <label class="spoken-check"><input type="checkbox" id="spoken-camera" checked> Enable local camera mirror</label>
+                    <label class="spoken-check"><input type="checkbox" id="spoken-consent"> I agree to send recorded audio for transcription and save confirmed transcripts and feedback.</label>
+                    <div class="spoken-actions">
+                        <button type="button" id="spoken-start" class="btn-primary">Start voice interview</button>
+                    </div>
+
+                    <div class="spoken-saved-wrap">
+                        <label for="spoken-saved">Recent saved sessions (up to 50)</label>
+                        <select id="spoken-saved" class="form-select"><option value="">No saved session selected</option></select>
+                        <div class="spoken-actions">
+                            <button type="button" id="spoken-resume" class="btn-secondary hidden">Resume saved session</button>
+                            <button type="button" id="spoken-delete-saved" class="btn-secondary hidden">Delete saved session</button>
+                        </div>
+                    </div>
+                </aside>
             </div>
-            <div id="spoken-session" class="hidden">
-                <div class="spoken-room">
-                    <div class="spoken-interviewer glass-panel"><div id="spoken-presence-orb" class="spoken-presence" aria-hidden="true">AI</div><p class="spoken-eyebrow" id="spoken-interviewer-label">AI interviewer</p><p id="spoken-progress"></p><span id="spoken-proctor-badge">Proctored Fullscreen · 0/3 warnings</span><p id="spoken-stage-badge" class="spoken-small"></p><p id="spoken-reaction" class="spoken-small hidden"></p><h2 id="spoken-question" tabindex="-1"></h2><div class="spoken-voice-meter-wrap" aria-hidden="true"><div id="spoken-voice-meter"></div></div><div class="spoken-actions"><button type="button" id="spoken-replay" class="btn-secondary">Replay question</button><button type="button" id="spoken-hide-question" class="btn-secondary" aria-pressed="false">Hide question</button></div><p class="spoken-small">Speak naturally. Your answer is transcribed and submitted automatically; the next question uses the conversation so far.</p></div>
-                    <div class="spoken-camera-card"><div class="spoken-video-frame"><video id="spoken-video-backdrop" autoplay playsinline muted aria-hidden="true"></video><div class="spoken-camera-window"><video id="spoken-video" autoplay playsinline muted aria-label="Local camera mirror"></video><p id="spoken-camera-placeholder">Camera off<br><span>Your face-to-face practice will appear here.</span></p></div><span class="spoken-camera-label">Local camera preview · never uploaded</span></div><div class="spoken-camera-actions"><button type="button" id="spoken-camera-toggle" class="btn-secondary">Turn camera off</button><button type="button" id="spoken-reconnect" class="btn-secondary">Reconnect devices</button><button type="button" id="spoken-fullscreen-exit" class="btn-secondary">End interview</button></div><p class="spoken-small">Look toward your camera while answering. Video stays on this device; feedback uses your transcript, not your appearance or eye contact.</p></div>
+
+            <div id="spoken-session" class="hidden" aria-label="Active voice interview room">
+                <header class="vc-topbar">
+                    <div class="vc-topbar-left">
+                        <span id="spoken-proctor-badge" class="vc-badge">Practice mode</span>
+                        <span id="spoken-progress" class="vc-progress">Question 1 of 5</span>
+                        <span id="spoken-stage-badge" class="vc-stage"></span>
+                    </div>
+                    <div class="vc-topbar-right">
+                        <span id="spoken-timer" class="vc-timer">Ready</span>
+                    </div>
+                </header>
+
+                <div id="spoken-status" class="vc-status-banner" role="status" aria-live="polite" hidden>
+                    <span id="spoken-status-text"></span>
                 </div>
-                <div class="spoken-answer glass-panel"><div class="spoken-answer-head"><h2>Your answer</h2><span id="spoken-timer">Preparing microphone…</span></div><div class="spoken-actions"><button type="button" id="spoken-record" class="btn-primary">Start microphone</button><button type="button" id="spoken-stop" class="btn-secondary" disabled>Finish answer now</button><button type="button" id="spoken-retry-transcript" class="btn-secondary hidden">Retry transcription</button><button type="button" id="spoken-retry-submit" class="btn-secondary hidden">Retry sending answer</button><button type="button" id="spoken-manual-toggle" class="btn-secondary">Type answer</button><button type="button" id="spoken-end" class="btn-secondary">End session &amp; review</button></div><label class="spoken-check spoken-mode-toggle" style="margin: 8px 0;"><input type="checkbox" id="spoken-auto-submit" checked> Hands-free auto-turn</label><label for="spoken-transcript">Transcript</label><textarea id="spoken-transcript" maxlength="6000" rows="5" placeholder="Your spoken answer will be transcribed here, or type directly if needed."></textarea><p class="spoken-small spoken-manual-hint">In hands-free mode, answers are sent automatically after you pause. Manual review mode lets you edit the transcript.</p><div class="spoken-actions"><button type="button" id="spoken-submit" class="btn-primary">Send answer</button></div></div>
+
+                <div class="vc-stage-grid">
+                    <div class="vc-video-stage">
+                        <div class="vc-video-frame">
+                            <video id="spoken-video" autoplay playsinline muted aria-label="Local camera mirror"></video>
+                            <div id="spoken-camera-placeholder" class="vc-camera-off">
+                                <div class="vc-avatar-ring" aria-hidden="true">YOU</div>
+                                <strong id="spoken-camera-off-title">Camera off</strong>
+                                <span id="spoken-camera-off-sub">Audio-only Practice mode. Your voice is active.</span>
+                            </div>
+                            <span class="vc-local-tag">Local mirror · never uploaded</span>
+                        </div>
+
+                        <div class="vc-ai-tile" aria-live="polite">
+                            <div class="vc-ai-head">
+                                <div id="spoken-presence-orb" class="vc-orb" aria-hidden="true">
+                                    <span class="vc-orb-label">AI</span>
+                                </div>
+                                <div class="vc-ai-meta">
+                                    <strong id="spoken-interviewer-label">Hannah / AI interviewer</strong>
+                                    <span id="spoken-ai-state">Preparing…</span>
+                                </div>
+                                <div id="spoken-waveform" class="vc-waveform" aria-hidden="true">
+                                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                                </div>
+                            </div>
+                            <p id="spoken-reaction" class="vc-reaction hidden"></p>
+                            <h2 id="spoken-question" class="vc-question" tabindex="-1"></h2>
+                            <div id="spoken-hint-card" class="vc-hint-card hidden" role="region" aria-label="Coaching hint">
+                                <strong>Practice coaching hint</strong>
+                                <p id="spoken-hint-text"></p>
+                            </div>
+                        </div>
+
+                        <div id="spoken-subtitle-bar" class="vc-subtitle-bar" aria-live="polite">
+                            <span id="spoken-subtitle-tag" class="vc-subtitle-tag">LIVE</span>
+                            <span id="spoken-subtitle-text">Your voice subtitles will appear here as you speak.</span>
+                        </div>
+                    </div>
+
+                    <aside id="spoken-transcript-drawer" class="vc-drawer hidden" aria-label="Live transcript drawer">
+                        <div class="vc-drawer-head">
+                            <h3>Live transcript</h3>
+                            <button type="button" id="spoken-drawer-close" class="vc-drawer-close" aria-label="Close transcript drawer">Close</button>
+                        </div>
+                        <div id="spoken-transcript-log" class="vc-transcript-log">
+                            <p class="vc-transcript-empty">Transcript turns appear automatically after each spoken answer.</p>
+                        </div>
+                        <div id="spoken-live-interim-wrap" class="vc-interim-box hidden">
+                            <span class="vc-subtitle-tag">Listening</span>
+                            <p id="spoken-live-interim"></p>
+                        </div>
+                    </aside>
+                </div>
+
+                <footer class="vc-dock" role="toolbar" aria-label="Interview call controls">
+                    <button type="button" id="spoken-record" class="vc-ctrl vc-ctrl-primary" aria-label="Start listening">
+                        <span class="vc-ctrl-dot" aria-hidden="true"></span>
+                        <span id="spoken-record-label">Mic on</span>
+                    </button>
+
+                    <button type="button" id="spoken-stop" class="vc-ctrl vc-ctrl-done" disabled aria-label="Done speaking">
+                        <svg class="vc-ring" viewBox="0 0 28 28" aria-hidden="true">
+                            <circle class="vc-ring-bg" cx="14" cy="14" r="11"></circle>
+                            <circle id="spoken-silence-ring-fg" class="vc-ring-fg" cx="14" cy="14" r="11"></circle>
+                        </svg>
+                        <span id="spoken-stop-label">Done Speaking</span>
+                    </button>
+
+                    <button type="button" id="spoken-camera-toggle" class="vc-ctrl" aria-label="Toggle camera">Camera off</button>
+                    <button type="button" id="spoken-replay" class="vc-ctrl" aria-label="Replay question">Replay</button>
+                    <button type="button" id="spoken-hint-btn" class="vc-ctrl hidden" aria-label="Show coaching hint">Hint</button>
+                    <button type="button" id="spoken-hide-question" class="vc-ctrl" aria-pressed="false">Hide text</button>
+                    <button type="button" id="spoken-transcript-toggle" class="vc-ctrl" aria-expanded="false">Transcript</button>
+                    <button type="button" id="spoken-retry-transcript" class="vc-ctrl vc-ctrl-warn hidden">Retry STT</button>
+                    <button type="button" id="spoken-retry-submit" class="vc-ctrl vc-ctrl-warn hidden">Retry send</button>
+                    <button type="button" id="spoken-end" class="vc-ctrl vc-ctrl-end">End Interview</button>
+                </footer>
+
                 <div id="spoken-proctor-gate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="spoken-proctor-title">
                     <div class="spoken-proctor-card">
-                        <p class="spoken-eyebrow" style="color:#f59e0b;">Assessment integrity lock</p>
+                        <p class="spoken-eyebrow" style="color:#f59e0b;">Formal interview focus guard</p>
                         <h2 id="spoken-proctor-title">Fullscreen required to continue.</h2>
-                        <p id="spoken-proctor-reason">Proctored mode locks the interview to fullscreen with no external tabs, search, or copy shortcuts. Return to fullscreen to continue.</p>
-                        <p id="spoken-proctor-count" style="color:#fde68a; font-weight:600;"></p>
+                        <p id="spoken-proctor-reason">Private / Formal Interview mode locks the session to fullscreen without external tabs or copy shortcuts. Return to fullscreen to continue.</p>
+                        <p id="spoken-proctor-count" class="vc-proctor-count"></p>
                         <div class="spoken-actions">
                             <button type="button" id="spoken-proctor-resume" class="btn-primary">Return to Fullscreen &amp; Resume</button>
                             <button type="button" id="spoken-proctor-end" class="btn-secondary">End Interview Now</button>
@@ -213,7 +337,22 @@
                     </div>
                 </div>
             </div>
-            <section id="spoken-report" class="glass-panel hidden" aria-label="Spoken interview feedback"><p class="spoken-eyebrow">Session review</p><h2>What to build on next.</h2><p id="spoken-report-limitations"></p><div id="spoken-scores" class="spoken-scores"></div><div id="spoken-review-turns"></div><div class="spoken-self-review"><h3>Face-to-face self-review</h3><p>Did you explain your own contribution? Did you pause before answering? Could you speak toward the camera without reading? Use these reflections alongside the transcript feedback. We did not analyze your video or voice acoustics.</p></div><div class="spoken-actions"><button type="button" id="spoken-again" class="btn-primary">Set up another session</button><button type="button" id="spoken-delete" class="btn-secondary">Delete this session & transcript</button></div></section>
+
+            <section id="spoken-report" class="glass-panel hidden" aria-label="Spoken interview feedback">
+                <p class="spoken-eyebrow">Post-interview evaluation</p>
+                <h2>What to build on next.</h2>
+                <p id="spoken-report-limitations"></p>
+                <div id="spoken-scores" class="spoken-scores"></div>
+                <div id="spoken-review-turns"></div>
+                <div class="spoken-self-review">
+                    <h3>Face-to-face self-review</h3>
+                    <p>Did you explain your own engineering trade-offs clearly? Did you cite concrete metrics or edge cases? Use these reflections alongside the transcript feedback. Video and voice acoustics are never analyzed.</p>
+                </div>
+                <div class="spoken-actions">
+                    <button type="button" id="spoken-again" class="btn-primary">Start another session</button>
+                    <button type="button" id="spoken-delete" class="btn-secondary">Delete this session &amp; transcript</button>
+                </div>
+            </section>
         </section>
 
         <div id="mi-interview-body" class="mi-page-panel glass-panel hidden">
@@ -252,10 +391,10 @@
 
     </main>
 
-    <script src="/static/js/theme.js" defer></script>
-    <script src="/static/js/auth.js" defer></script>
-    <script src="/static/js/mock-interview.js" defer></script>
-    <script src="/static/js/mock-interview-page.js" defer></script>
-    <script src="/static/js/spoken-interview.js" defer></script>
+    <script src="/static/js/theme.js?v=20261227" defer></script>
+    <script src="/static/js/auth.js?v=20261227" defer></script>
+    <script src="/static/js/mock-interview.js?v=20261227" defer></script>
+    <script src="/static/js/mock-interview-page.js?v=20261227" defer></script>
+    <script src="/static/js/spoken-interview.js?v=20261227" defer></script>
 </body>
 </html>

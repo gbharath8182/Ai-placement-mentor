@@ -332,7 +332,17 @@
     }
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').catch(() => null);
+            const hadController = Boolean(navigator.serviceWorker.controller);
+            let refreshed = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (hadController && !refreshed) {
+                    refreshed = true;
+                    window.location.reload();
+                }
+            });
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+                .then((registration) => registration.update().catch(() => null))
+                .catch(() => null);
         });
     }
 })();

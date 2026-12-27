@@ -23,6 +23,16 @@ def test_pwa_manifest_and_service_worker_served_with_correct_types():
     sw_res = client.get("/sw.js")
     assert sw_res.status_code == 200
     assert "javascript" in sw_res.headers["content-type"]
+    assert "no-store" in sw_res.headers.get("cache-control", "")
+
+    for page_path in ("/mock-interview", "/dashboard", "/analytics"):
+        page_res = client.get(page_path)
+        assert page_res.status_code == 200
+        assert "no-store" in page_res.headers.get("cache-control", "")
+
+    asset_res = client.get("/static/js/spoken-interview.js")
+    assert asset_res.status_code == 200
+    assert "no-cache" in asset_res.headers.get("cache-control", "")
 
 
 def test_service_worker_strictly_never_caches_private_routes():
@@ -45,3 +55,5 @@ def test_service_worker_strictly_never_caches_private_routes():
         assert f'"{private_prefix}"' in sw_source
     assert "no-store" in sw_source
     assert 'request.headers.get("authorization")' in sw_source
+    assert "placement-mentor-lessons-v3" in sw_source
+    assert 'fetch(request, { cache: "no-store" })' in sw_source

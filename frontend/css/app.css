@@ -297,6 +297,16 @@ body:is(.app-page, .auth-premium) {
 .code-editor-tab-toggle { background: transparent; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); padding: 3px 8px; font-size: 11px; cursor: pointer; }
 .code-editor-tab-toggle:hover { border-color: var(--accent-primary); color: var(--text-main); }
 .tutor-failure-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+.analytics-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.analytics-card-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.analytics-card-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.analytics-chart-wrap { position: relative; width: 100%; height: 250px; }
+.analytics-chart-wrap-tall { height: 290px; }
+.analytics-empty-note { margin: 12px 0 0; font-size: 13px; line-height: 1.6; }
+.app-page .analytics-cards .stat-box, .app-page .analytics-grid .profile-panel { border: 1px solid var(--border-color); border-radius: 10px; }
+.light-theme .app-page .workspace-topbar { background: var(--bg-primary); }
+.light-theme .app-page .study-reviews { background: var(--bg-tertiary); }
+.light-theme .app-page .vc-status-banner { background: rgba(15, 24, 34, 0.94); }
 
 /* Aptitude toolbar, stats, and timed test report */
 .aptitude-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; padding: 16px 20px; }
