@@ -23,11 +23,37 @@
             : "Remote sandbox not configured · Switch to Python 3 or JavaScript for browser runs";
     }
 
+    function syncTraceButton() {
+        const traceBtn = document.getElementById("dsa-trace-btn");
+        const traceStage = document.getElementById("dsa-trace-stage");
+        const isPython = activeLang === "python";
+        if (traceBtn) {
+            traceBtn.hidden = !isPython;
+            traceBtn.classList.toggle("hidden", !isPython);
+        }
+        if (!isPython && traceStage) {
+            traceStage.classList.add("hidden");
+            traceStage.replaceChildren();
+        }
+    }
+
+    function syncSandboxSubtitle() {
+        const subtitle = document.getElementById("dsa-subtitle");
+        if (!subtitle) return;
+        const prefix = "Curated coding problems tagged by pattern and companies where similar questions are commonly tested (guidance only, not leaked interview history). ";
+        if (sandboxCaps?.remote_configured) {
+            subtitle.textContent = `${prefix}Server-verified grading across Python 3, JavaScript, C++, C, and Java via ${providerLabel(sandboxCaps.provider)}.`;
+        } else {
+            subtitle.textContent = `${prefix}Runs via Piston/Judge0 or browser Python/JS.`;
+        }
+    }
+
     async function loadSandboxCapabilities() {
         try {
             const res = await fetch("/practice/capabilities", { cache: "no-store" });
             if (!res.ok) return;
             sandboxCaps = await res.json();
+            syncSandboxSubtitle();
             if (activeProblem) setStatus(readyStatusForLang(activeLang));
         } catch { }
     }
@@ -404,6 +430,7 @@
         const params = new URLSearchParams(window.location.search || "");
         const slugParam = params.get("slug");
         const patternParam = params.get("pattern");
+        syncTraceButton();
         loadSandboxCapabilities();
 
         try {
@@ -438,6 +465,7 @@
                 const saved = draftCode.get(draftKey(activeProblem.id, activeLang));
                 editor.value = saved !== undefined ? saved : getStarterFor(activeProblem, activeLang);
                 editorControl?.refresh();
+                syncTraceButton();
                 setStatus(readyStatusForLang(activeLang));
             }
         });

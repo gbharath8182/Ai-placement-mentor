@@ -18,11 +18,36 @@ function statusForLanguage(lang) {
     return "Remote sandbox not configured · Use Python 3 or JavaScript in browser";
 }
 
+function syncTraceButton() {
+    const traceBtn = document.getElementById("playground-trace-btn");
+    const traceStage = document.getElementById("playground-trace-stage");
+    const isPython = currentLang === "python";
+    if (traceBtn) {
+        traceBtn.hidden = !isPython;
+        traceBtn.classList.toggle("hidden", !isPython);
+    }
+    if (!isPython && traceStage) {
+        traceStage.classList.add("hidden");
+        traceStage.replaceChildren();
+    }
+}
+
+function syncSandboxSubtitle() {
+    const subtitle = document.getElementById("playground-subtitle");
+    if (!subtitle) return;
+    if (sandboxCaps?.remote_configured) {
+        subtitle.textContent = `Run and test Python 3, JavaScript, C++, C, and Java on the connected ${providerLabel(sandboxCaps.provider)} sandbox.`;
+    } else {
+        subtitle.textContent = "Python 3 and JavaScript run directly in your browser sandbox. Connect a Piston or Judge0 sandbox for C++, C, Java, and server-verified grading.";
+    }
+}
+
 async function loadSandboxCapabilities() {
     try {
         const res = await fetch("/practice/capabilities", { cache: "no-store" });
         if (!res.ok) return;
         sandboxCaps = await res.json();
+        syncSandboxSubtitle();
         setStatus(statusForLanguage(currentLang));
     } catch { }
 }
@@ -65,6 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
     language.value = currentLang;
     editor.value = cachedCode[currentLang];
     setStatus(statusForLanguage(currentLang));
+    syncTraceButton();
     loadSandboxCapabilities();
     renderTestCases();
     applyEditorTheme(theme.value);
@@ -76,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentLang = event.target.value;
         editor.value = cachedCode[currentLang] ?? templates[currentLang] ?? "";
         editorControl?.refresh();
+        syncTraceButton();
         setStatus(statusForLanguage(currentLang));
     });
     theme.addEventListener("change", event => applyEditorTheme(event.target.value));

@@ -324,7 +324,7 @@
 
     async function run(language, code, testCases, onStatus) {
         if (language !== "python" && language !== "javascript") {
-            throw new Error(`Browser execution supports Python 3 and JavaScript. Configure PISTON_EXECUTE_URL for ${language.toUpperCase()}.`);
+            throw new Error(`Browser execution supports Python 3 and JavaScript. Connect a Piston or Judge0 sandbox to run ${language.toUpperCase()}.`);
         }
         const results = [];
         for (let i = 0; i < testCases.length; i += 1) {
