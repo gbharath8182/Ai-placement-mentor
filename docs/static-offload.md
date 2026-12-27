@@ -22,7 +22,12 @@ This copies **only** allowlisted `.css`, `.js`, `.png`, `.svg`, `.webp`, `.ico`,
 Private HTML shells, `.env`, backend Python files, and screenshots are never included.
 
 ## 2. Deploy the Bundle ($0)
-- **Cloudflare Pages:** Upload `dist-static/` via Wrangler (`npx wrangler pages deploy dist-static --project-name apm-static`) or Direct Upload in the Cloudflare dashboard.
+- **Auto-deploy on push (recommended):** [`.github/workflows/deploy-static.yml`](../.github/workflows/deploy-static.yml) exports `dist-static/` and deploys it to Cloudflare Workers whenever `frontend/{css,js,icons}/**` changes on `main`. Add these two GitHub repository **Secrets** (Settings → Secrets and variables → Actions):
+  - `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens → *Edit Cloudflare Workers* template)
+  - `CLOUDFLARE_ACCOUNT_ID` (shown in your Cloudflare dashboard URL or Workers overview sidebar)
+  - Optional repository **Variables**: `CLOUDFLARE_WORKER_NAME` (defaults to `black-king-fabe`) and `APP_ORIGIN` (defaults to `https://ai-placement-mentor-zo2w.onrender.com`).
+  - Forks without these secrets skip the deploy cleanly without failing CI.
+- **Manual Cloudflare Workers upload:** Select the `dist-static` **folder** directly (no zip needed) in Workers & Pages → *New deployment*, or run `npx wrangler deploy --assets dist-static --name <worker> --compatibility-date 2026-01-01`.
 - **GitHub Pages:** Publish `dist-static/` to a dedicated `gh-pages` branch on a static-assets repo (with `.nojekyll` already included).
 
 ## 3. Enable on Render (and Instant Rollback)
