@@ -8,6 +8,7 @@ on:
       - "frontend/css/**"
       - "frontend/js/**"
       - "frontend/icons/**"
+      - "frontend/models/**"
       - "scripts/export_static.py"
       - ".github/workflows/deploy-static.yml"
   workflow_dispatch:

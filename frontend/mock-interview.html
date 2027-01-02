@@ -6,7 +6,16 @@
     <title>Mock Interview - AI Placement Mentor</title>
     <link rel="stylesheet" href="/static/css/style.css?v=20261227">
     <link rel="stylesheet" href="/static/css/app.css?v=20261227">
-    <link rel="stylesheet" href="/static/css/spoken-interview.css?v=20261227e">
+    <link rel="stylesheet" href="/static/css/spoken-interview.css?v=20270102">
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+        "@interviewflowai/talking-avatar": "https://cdn.jsdelivr.net/npm/@interviewflowai/talking-avatar@0.3.2/dist/index.js"
+      }
+    }
+    </script>
     <script src="/static/js/app-shell.js?v=20261227" defer></script>
     <script>(function(){try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme');}catch{}})();</script>
 </head>
@@ -203,6 +212,15 @@
                             </select>
                         </div>
                         <div>
+                            <label for="spoken-avatar-preset">On-screen interviewer</label>
+                            <select id="spoken-avatar-preset" class="form-select">
+                                <option value="hannah" selected>Hannah · 3D (Fast, self-hosted)</option>
+                                <option value="freya">Freya · 3D (HD)</option>
+                                <option value="maya">Maya · 3D (HD)</option>
+                                <option value="off">Audio orb only (Low CPU)</option>
+                            </select>
+                        </div>
+                        <div>
                             <label for="spoken-role">Target role (optional)</label>
                             <input id="spoken-role" class="form-input" maxlength="150" placeholder="e.g. Backend SWE / ML Engineer">
                         </div>
@@ -260,7 +278,12 @@
                 </div>
 
                 <div class="vc-stage-grid">
-                    <div class="vc-video-stage">
+                    <div class="vc-video-stage" id="spoken-video-stage">
+                        <div id="spoken-ai-avatar-tile" class="vc-ai-avatar-tile" hidden>
+                            <div id="spoken-ai-avatar-stage" class="vc-ai-avatar-stage" aria-label="3D AI interviewer"></div>
+                            <span id="spoken-ai-avatar-badge" class="vc-avatar-badge">Hannah · 3D AI interviewer</span>
+                            <span id="spoken-ai-avatar-loading" class="vc-avatar-loading" hidden>Loading 3D interviewer…</span>
+                        </div>
                         <div class="vc-video-frame">
                             <video id="spoken-video" autoplay playsinline muted aria-label="Local camera mirror"></video>
                             <div id="spoken-camera-placeholder" class="vc-camera-off">
@@ -331,6 +354,7 @@
                     </button>
 
                     <button type="button" id="spoken-camera-toggle" class="vc-ctrl" aria-label="Toggle camera">Camera off</button>
+                    <button type="button" id="spoken-avatar-toggle" class="vc-ctrl" aria-pressed="true" aria-label="Toggle 3D interviewer">3D on</button>
                     <button type="button" id="spoken-replay" class="vc-ctrl" aria-label="Replay question">Replay</button>
                     <button type="button" id="spoken-hint-btn" class="vc-ctrl hidden" aria-label="Show coaching hint">Hint</button>
                     <button type="button" id="spoken-hide-question" class="vc-ctrl" aria-pressed="false">Hide text</button>
@@ -413,6 +437,7 @@
     <script src="/static/js/auth.js?v=20261227" defer></script>
     <script src="/static/js/mock-interview.js?v=20261227" defer></script>
     <script src="/static/js/mock-interview-page.js?v=20261227" defer></script>
-    <script src="/static/js/spoken-interview.js?v=20261227e" defer></script>
+    <script src="/static/js/interviewer-avatar.js?v=20270102" defer></script>
+    <script src="/static/js/spoken-interview.js?v=20270102" defer></script>
 </body>
 </html>

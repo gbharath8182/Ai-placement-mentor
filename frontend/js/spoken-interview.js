@@ -4,6 +4,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const api = '/mock-interview/spoken';
     const SILENCE_PREF_KEY = 'spoken-silence-ms';
+    const AVATAR_PREF_KEY = 'spoken-avatar-preset';
+    const VALID_AVATARS = new Set(['hannah', 'freya', 'maya', 'off']);
+    let avatarPreset = (() => {
+        try {
+            const saved = localStorage.getItem(AVATAR_PREF_KEY);
+            return VALID_AVATARS.has(saved) ? saved : 'hannah';
+        } catch { return 'hannah'; }
+    })();
+    let avatarReady = false;
     const TTS_TIMEOUT_MS = 8000;
     const VALID_SILENCE_MS = new Set([1500, 2000, 2700, 3500]);
     let silenceTimeoutMs = (() => {
@@ -187,7 +196,61 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (state === 'speaking') setWaveform(0.65, 'speaking');
         else if (state === 'idle' || state === 'processing') setWaveform(0, 'idle');
+        if (avatarReady && state !== 'speaking') {
+            window.InterviewerAvatar?.setStatus?.(state === 'processing' ? 'thinking' : 'listening');
+        }
     };
+
+    function syncAvatarUI() {
+        const stage = element('video-stage');
+        const tile = element('ai-avatar-tile');
+        const badge = element('ai-avatar-badge');
+        const toggleBtn = element('avatar-toggle');
+        const info = window.InterviewerAvatar?.presetInfo?.(avatarPreset) || null;
+        const active3d = Boolean(info && avatarPreset !== 'off');
+        if (stage) stage.classList.toggle('has-3d-avatar', active3d && avatarReady);
+        if (tile) tile.hidden = !(active3d && avatarReady);
+        if (badge && info) badge.textContent = `${info.label} · 3D AI interviewer`;
+        if (toggleBtn) {
+            toggleBtn.textContent = avatarReady ? '3D on' : '3D off';
+            toggleBtn.setAttribute('aria-pressed', String(avatarReady));
+        }
+    }
+
+    async function ensureAvatarMounted() {
+        const stage = element('ai-avatar-stage');
+        const tile = element('ai-avatar-tile');
+        const loading = element('ai-avatar-loading');
+        const videoStage = element('video-stage');
+        const info = window.InterviewerAvatar?.presetInfo?.(avatarPreset) || null;
+        if (!stage || !info || avatarPreset === 'off') {
+            avatarReady = false;
+            window.InterviewerAvatar?.dispose?.();
+            syncAvatarUI();
+            return false;
+        }
+        if (tile) tile.hidden = false;
+        if (videoStage) videoStage.classList.add('has-3d-avatar');
+        if (loading) {
+            loading.textContent = `Loading ${info.label} (3D)…`;
+            loading.hidden = false;
+        }
+        const ok = await window.InterviewerAvatar.mount(stage, avatarPreset, {
+            onLoading: msg => { if (loading) { loading.textContent = msg; loading.hidden = false; } },
+            onReady: () => { if (loading) loading.hidden = true; },
+            onError: err => {
+                logError('3D interviewer unavailable, falling back to audio orb', err);
+                if (loading) loading.hidden = true;
+                avatarReady = false;
+                syncAvatarUI();
+                setStatus('3D interviewer unavailable here — continuing with audio orb.');
+            },
+        });
+        avatarReady = Boolean(ok);
+        if (loading) loading.hidden = true;
+        syncAvatarUI();
+        return avatarReady;
+    }
 
     const isExamMode = () => Boolean(session ? session.proctored : element('proctor-mode')?.value === 'exam');
 
@@ -261,6 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add('spoken-immersive-active');
         element('session')?.classList.add('spoken-immersive');
         updateModeControls();
+        ensureAvatarMounted().catch(() => null);
         if (proctoredActive) {
             const target = element('studio') || document.documentElement;
             if (target?.requestFullscreen && !document.fullscreenElement) {
@@ -279,6 +343,9 @@ document.addEventListener('DOMContentLoaded', () => {
         element('session')?.classList.remove('spoken-immersive');
         element('transcript-drawer')?.classList.add('hidden');
         element('stage-grid')?.classList.remove('has-drawer');
+        avatarReady = false;
+        window.InterviewerAvatar?.dispose?.();
+        syncAvatarUI();
         if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(() => null);
         }
@@ -449,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearAutoRecordTimer();
         clearSpeechTimers();
         setOrbState('idle');
+        window.InterviewerAvatar?.stopSpeaking?.();
         if (audio) {
             audio.onended = null;
             audio.onerror = null;
@@ -768,6 +836,17 @@ document.addEventListener('DOMContentLoaded', () => {
             completeOnce();
         };
         setOrbState('speaking');
+        if (avatarReady && window.InterviewerAvatar?.isMounted?.()) {
+            try {
+                speechWatchdog = setTimeout(completeOnce, 28000);
+                await window.InterviewerAvatar.speak(blob);
+                completeOnce();
+                return;
+            } catch (err) {
+                logError('3D avatar lip-sync playback failed, falling back to audio element', err);
+                clearSpeechTimers();
+            }
+        }
         await audio.play();
         const estMs = Number.isFinite(audio.duration) && audio.duration > 0 ? (audio.duration * 1000 + 1800) : 20000;
         speechWatchdog = setTimeout(completeOnce, Math.min(28000, Math.max(5000, estMs)));
@@ -1676,6 +1755,30 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // 3D interviewer appearance preference & mid-call toggle
+    const avatarSelect = element('avatar-preset');
+    if (avatarSelect) {
+        avatarSelect.value = avatarPreset;
+        avatarSelect.addEventListener('change', () => {
+            const val = VALID_AVATARS.has(avatarSelect.value) ? avatarSelect.value : 'hannah';
+            avatarPreset = val;
+            try { localStorage.setItem(AVATAR_PREF_KEY, val); } catch {}
+            syncAvatarUI();
+        });
+    }
+    element('avatar-toggle')?.addEventListener('click', async () => {
+        if (avatarReady || avatarPreset !== 'off' && window.InterviewerAvatar?.isMounted?.()) {
+            avatarReady = false;
+            window.InterviewerAvatar?.dispose?.();
+            syncAvatarUI();
+            setStatus('Switched to Audio Orb mode.');
+        } else {
+            if (avatarPreset === 'off') avatarPreset = 'hannah';
+            if (avatarSelect) avatarSelect.value = avatarPreset;
+            await ensureAvatarMounted();
+        }
+    });
 
     // Export completed evaluation report as Markdown or print to PDF
     element('export-md')?.addEventListener('click', () => {

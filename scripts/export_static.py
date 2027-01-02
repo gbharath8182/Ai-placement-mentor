@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
-ALLOW_DIRS = ("css", "js", "icons")
-ALLOW_EXTS = {".css", ".js", ".png", ".svg", ".webp", ".ico", ".woff2"}
+ALLOW_DIRS = ("css", "js", "icons", "models")
+ALLOW_EXTS = {".css", ".js", ".png", ".svg", ".webp", ".ico", ".woff2", ".glb", ".bin"}
 DEFAULT_APP_ORIGIN = "https://ai-placement-mentor-zo2w.onrender.com"
 
 
@@ -52,6 +52,12 @@ def export_static_bundle(out_dir: Path, app_origin: str = DEFAULT_APP_ORIGIN) ->
         "/static/*\n"
         f"  Access-Control-Allow-Origin: {origin}\n"
         "  Cache-Control: public, max-age=3600, stale-while-revalidate=86400\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  Referrer-Policy: no-referrer\n"
+        "\n"
+        "/static/models/*\n"
+        f"  Access-Control-Allow-Origin: {origin}\n"
+        "  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "  X-Content-Type-Options: nosniff\n"
         "  Referrer-Policy: no-referrer\n"
     )
